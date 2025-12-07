@@ -67,9 +67,9 @@ git fetch origin main || warning "Impossible de récupérer depuis git (peut-êt
 git pull origin main || error "Échec du git pull"
 
 # Vérifier s'il y a eu des changements
-if [ -n "$(git diff HEAD@{1} HEAD --name-only)" ]; then
+if [ -n "$(git diff HEAD@{1} HEAD --name-only 2>/dev/null)" ]; then
     success "Nouvelles modifications récupérées"
-    git diff HEAD@{1} HEAD --name-only | head -10
+    git diff HEAD@{1} HEAD --name-only 2>/dev/null | head -10
     echo ""
 else
     warning "Aucune nouvelle modification détectée"
@@ -115,32 +115,60 @@ export NODE_ENV=production
 npm run build || error "Échec du build"
 success "Application construite"
 
-# Étape 5 : Préparer les fichiers statiques
+# Étape 5 : Préparer les fichiers statiques pour standalone
 echo ""
 echo "📁 Préparation des fichiers statiques pour standalone..."
 if [ ! -d ".next/standalone" ]; then
     error "Le dossier .next/standalone n'existe pas. Le build a peut-être échoué."
 fi
 
-# Copier les fichiers statiques
-mkdir -p .next/standalone/.next/static
-mkdir -p .next/standalone/public
-
+# Copier les fichiers statiques Next.js
 if [ -d ".next/static" ]; then
-    cp -r .next/static .next/standalone/.next/static || warning "Impossible de copier .next/static"
+    mkdir -p .next/standalone/.next/static
+    cp -r .next/static/* .next/standalone/.next/static/ || warning "Impossible de copier .next/static"
     success "Fichiers statiques Next.js copiés"
 else
     warning ".next/static n'existe pas (normal si aucun asset statique)"
 fi
 
+# Copier le dossier public
 if [ -d "public" ]; then
-    cp -r public .next/standalone/public || warning "Impossible de copier public"
+    mkdir -p .next/standalone/public
+    cp -r public/* .next/standalone/public/ || warning "Impossible de copier public"
     success "Dossier public copié"
+fi
+
+# IMPORTANT: Copier le fichier .env dans le dossier standalone
+if [ -f ".env" ]; then
+    cp .env .next/standalone/.env || warning "Impossible de copier .env"
+    success "Fichier .env copié dans standalone"
+fi
+
+# IMPORTANT: Copier node_modules si nécessaire (pour les dépendances natives)
+# Next.js standalone devrait déjà les inclure, mais on vérifie
+if [ ! -d ".next/standalone/node_modules" ]; then
+    warning "node_modules manquant dans standalone, vérification..."
+    # Next.js devrait gérer cela automatiquement
 fi
 
 # Créer le dossier logs
 mkdir -p logs
 success "Dossier logs créé"
+
+# Vérifier la structure du dossier standalone
+echo ""
+echo "🔍 Vérification de la structure standalone..."
+if [ -f ".next/standalone/server.js" ]; then
+    success "server.js trouvé dans standalone"
+else
+    error "server.js manquant dans .next/standalone"
+fi
+
+if [ -d ".next/standalone/.next" ]; then
+    success "Dossier .next trouvé dans standalone"
+else
+    error "Dossier .next manquant dans standalone"
+fi
 
 # Étape 6 : Redémarrer PM2 (si disponible)
 echo ""
@@ -168,4 +196,5 @@ echo "📋 Vérifications:"
 echo "   - Vérifiez les logs: pm2 logs kaika-app"
 echo "   - Vérifiez le statut: pm2 status"
 echo "   - Testez l'application: curl http://localhost:3000"
+echo "   - Vérifiez les routes: curl http://localhost:3000/auth/login"
 echo ""
