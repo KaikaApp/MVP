@@ -34,11 +34,19 @@
   margin: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
   font-family: var(--font-plus-jakarta);
+  /* Optimisations de performance */
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
@@ -50,8 +58,8 @@ body {
   );
   min-height: 100vh;
   color: hsl(var(--foreground));
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Optimisations de performance */
+  will-change: scroll-position;
 }
 
 /* Premium Typography */

@@ -3,6 +3,7 @@
 import { motion, useScroll, useTransform, AnimatePresence, useMotionValueEvent } from "framer-motion";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { LandingPageJsonLd } from "@/components/seo/landing-page-json-ld";
 import { 
   Sparkles, 
   BookOpen, 
@@ -39,7 +40,7 @@ import {
   Menu,
   ArrowUp
 } from "lucide-react";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 
 const mainFeatures = [
   {
@@ -105,10 +106,42 @@ const mainFeatures = [
 ];
 
 const kaikaFeatures = [
-  { icon: PenLine, text: "Écrire pour soi (journal, notes, poésie, récits)" },
-  { icon: BookMarked, text: "Raconter votre vie en chapitres" },
-  { icon: Users, text: "Écrire à deux avec une personne importante" },
-  { icon: BookOpen, text: "Lire et partager des textes inspirants" },
+  { 
+    icon: PenLine, 
+    text: "Écrire pour soi", 
+    description: "Journal, notes, poésie, récits — votre espace d'expression libre",
+    gradient: "from-kaika-lavender-500 to-kaika-lavender-400",
+    bgGradient: "from-kaika-lavender-100 to-kaika-lavender-50",
+    iconBg: "bg-kaika-lavender-200 text-kaika-lavender-700",
+    emoji: "✍️"
+  },
+  { 
+    icon: BookMarked, 
+    text: "Raconter votre vie", 
+    description: "Transformez vos souvenirs en chapitres qui racontent votre histoire",
+    gradient: "from-kaika-peach-500 to-kaika-peach-400",
+    bgGradient: "from-kaika-peach-100 to-kaika-peach-50",
+    iconBg: "bg-kaika-peach-200 text-kaika-peach-700",
+    emoji: "📖"
+  },
+  { 
+    icon: Users, 
+    text: "Écrire à deux", 
+    description: "Partagez l'écriture avec une personne importante dans votre vie",
+    gradient: "from-kaika-mint-500 to-kaika-mint-400",
+    bgGradient: "from-kaika-mint-100 to-kaika-mint-50",
+    iconBg: "bg-kaika-mint-200 text-kaika-mint-700",
+    emoji: "💝"
+  },
+  { 
+    icon: BookOpen, 
+    text: "Lire & partager", 
+    description: "Découvrez des textes inspirants et partagez les vôtres avec la communauté",
+    gradient: "from-kaika-cream-500 to-kaika-cream-400",
+    bgGradient: "from-kaika-cream-100 to-kaika-cream-50",
+    iconBg: "bg-kaika-cream-300 text-kaika-cream-800",
+    emoji: "🌟"
+  },
 ];
 
 const whyKaika = [
@@ -166,6 +199,8 @@ export default function LandingPage() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   // Track scroll position for header and back-to-top button
   useMotionValueEvent(globalScrollProgress, "change", (latest) => {
@@ -186,6 +221,25 @@ export default function LandingPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // Detect mobile and reduced motion preference
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mediaQuery.matches);
+    const handleChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mediaQuery.addEventListener("change", handleChange);
+    
+    return () => {
+      window.removeEventListener("resize", checkMobile);
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
+
   useEffect(() => {
     // Check if user has already made a choice
     const consent = localStorage.getItem("kaika-cookie-consent");
@@ -195,6 +249,14 @@ export default function LandingPage() {
       return () => clearTimeout(timer);
     }
   }, []);
+
+  // Memoize animation settings for performance
+  const animationSettings = useMemo(() => ({
+    reduced: prefersReducedMotion,
+    mobile: isMobile,
+    duration: prefersReducedMotion ? 0 : (isMobile ? 0.3 : 0.5),
+    particles: isMobile ? 3 : 6,
+  }), [prefersReducedMotion, isMobile]);
 
   const handleCookieAccept = () => {
     localStorage.setItem("kaika-cookie-consent", "accepted");
@@ -208,6 +270,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden scroll-smooth">
+      <LandingPageJsonLd />
       {/* Progress Bar */}
       <motion.div
         className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 origin-left z-[60]"
@@ -320,53 +383,23 @@ export default function LandingPage() {
 
       {/* Hero Section */}
       <section ref={heroRef} className="relative min-h-screen flex flex-col pt-20">
-        {/* Animated Background */}
+        {/* Simplified Background - Static on mobile for performance */}
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <motion.div 
-            className="absolute top-0 -left-1/4 w-[600px] h-[600px] bg-kaika-lavender-200/50 rounded-full blur-[100px]"
-            animate={{ 
-              x: [0, 50, 0],
-              y: [0, 30, 0],
-            }}
-            transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <motion.div 
-            className="absolute top-1/4 -right-1/4 w-[500px] h-[500px] bg-kaika-peach-200/50 rounded-full blur-[100px]"
-            animate={{ 
-              x: [0, -30, 0],
-              y: [0, 50, 0],
-            }}
-            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <motion.div 
-            className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-kaika-mint-200/40 rounded-full blur-[100px]"
-            animate={{ 
-              x: [0, 40, 0],
-              y: [0, -30, 0],
-            }}
-            transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-          />
-          
-          {/* Floating particles */}
-          {[...Array(6)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-2 h-2 rounded-full bg-kaika-lavender-400/30"
-              style={{
-                left: `${20 + i * 15}%`,
-                top: `${30 + (i % 3) * 20}%`,
-              }}
-              animate={{
-                y: [0, -20, 0],
-                opacity: [0.3, 0.6, 0.3],
-              }}
-              transition={{
-                duration: 3 + i * 0.5,
-                repeat: Infinity,
-                delay: i * 0.3,
-              }}
-            />
-          ))}
+          {!animationSettings.mobile && !animationSettings.reduced && (
+            <>
+              <div className="absolute top-0 -left-1/4 w-[600px] h-[600px] bg-kaika-lavender-200/30 rounded-full blur-[100px]" />
+              <div className="absolute top-1/4 -right-1/4 w-[500px] h-[500px] bg-kaika-peach-200/30 rounded-full blur-[100px]" />
+              {!animationSettings.mobile && (
+                <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-kaika-mint-200/20 rounded-full blur-[100px]" />
+              )}
+            </>
+          )}
+          {animationSettings.mobile && (
+            <>
+              <div className="absolute top-0 -left-1/4 w-[400px] h-[400px] bg-kaika-lavender-200/20 rounded-full blur-[80px]" />
+              <div className="absolute top-1/4 -right-1/4 w-[300px] h-[300px] bg-kaika-peach-200/20 rounded-full blur-[80px]" />
+            </>
+          )}
         </div>
 
         <motion.div 
@@ -377,151 +410,134 @@ export default function LandingPage() {
           {/* Hero Content */}
           <div className="flex-1 flex items-center justify-center px-4 sm:px-6 py-12">
             <div className="text-center max-w-4xl mx-auto">
-            <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-                className="mb-8"
-              >
+            <div className="mb-8">
                 <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-kaika-lavender-100 to-kaika-peach-100 text-kaika-lavender-700 text-sm font-medium border border-kaika-lavender-200/50">
-                  <motion.span
-                    animate={{ rotate: [0, 15, -15, 0] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                  >
-                    🌸
-                  </motion.span>
+                  🌸
                   Écrire pour se révéler
               </span>
-            </motion.div>
+            </div>
 
-            <motion.h1
-                className="text-4xl sm:text-5xl lg:text-6xl font-bold text-kaika-slate-800 mb-8 leading-[1.15] tracking-tight"
-                initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.6 }}
-            >
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-kaika-slate-800 mb-8 leading-[1.15] tracking-tight">
                 Écrivez. Ressentez.{" "}
                 <br className="hidden sm:block" />
                 <span className="text-gradient">Explorez votre monde intérieur.</span>
-            </motion.h1>
+            </h1>
 
-            <motion.p
-                className="text-lg sm:text-xl text-kaika-slate-500 mb-12 max-w-3xl mx-auto leading-relaxed font-light"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-            >
+            <p className="text-lg sm:text-xl text-kaika-slate-500 mb-12 max-w-3xl mx-auto leading-relaxed font-light">
                 Kaika est l'application d'écriture émotionnelle qui vous aide à mieux vous comprendre, 
                 à raconter votre histoire et à partager des moments qui comptent.
-            </motion.p>
+            </p>
 
-            <motion.div
-              className="flex flex-col sm:flex-row items-center justify-center gap-4"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-            >
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link href="/auth/register">
-                  <Button variant="premium" size="xl" className="gap-3 group text-lg px-8 py-6 rounded-2xl shadow-kaika">
-                  <PenLine className="w-5 h-5" />
+                  <Button variant="premium" size="lg" className="gap-2 group text-base px-6 py-3 rounded-xl shadow-kaika">
+                  <PenLine className="w-4 h-4" />
                   Commencer gratuitement
-                    <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </Button>
               </Link>
                 <a href="#features">
-                  <Button variant="outline" size="xl" className="gap-2 text-lg px-8 py-6 rounded-2xl border-2">
+                  <Button variant="outline" size="lg" className="gap-2 text-base px-6 py-3 rounded-xl border-2">
                     Découvrir les fonctionnalités
-                    <ChevronDown className="w-5 h-5" />
+                    <ChevronDown className="w-4 h-4" />
                   </Button>
                 </a>
-            </motion.div>
+            </div>
 
             {/* Stats */}
-            <motion.div
-                className="flex flex-wrap items-center justify-center gap-8 sm:gap-16 mt-20"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7 }}
-            >
+            <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-16 mt-20">
                 {[
                   { value: "∞", label: "Entrées illimitées" },
                   { value: "100%", label: "Privé & sécurisé" },
                   { value: "0€", label: "Pour commencer" },
-                ].map((stat, i) => (
-                  <motion.div 
-                    key={stat.label}
-                    className="text-center"
-                    whileHover={{ scale: 1.05 }}
-                  >
+                ].map((stat) => (
+                  <div key={stat.label} className="text-center">
                     <p className="text-4xl sm:text-5xl font-bold text-gradient">{stat.value}</p>
                     <p className="text-sm text-kaika-slate-500 mt-1">{stat.label}</p>
-                  </motion.div>
+                  </div>
                 ))}
-              </motion.div>
+              </div>
             </div>
           </div>
 
           {/* Scroll indicator */}
-          <motion.div 
-            className="pb-8 flex justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1 }}
-          >
-            <motion.a 
+          <div className="pb-8 flex justify-center">
+            <a 
               href="#about"
               className="flex flex-col items-center gap-2 text-kaika-slate-400 hover:text-kaika-lavender-500 transition-colors"
-              animate={{ y: [0, 8, 0] }}
-              transition={{ duration: 2, repeat: Infinity }}
             >
               <span className="text-xs uppercase tracking-widest">Découvrir</span>
               <ChevronDown className="w-5 h-5" />
-            </motion.a>
-          </motion.div>
+            </a>
+          </div>
         </motion.div>
       </section>
 
       {/* Section 2 — Ce qu'est Kaika */}
-      <section id="about" className="py-32 relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-kaika-lavender-50/30 to-transparent -z-10" />
+      <section id="about" className="py-32 relative overflow-hidden">
+        {/* Enhanced background with subtle animations */}
+        <div className="absolute inset-0 -z-10">
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-kaika-lavender-200/20 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-kaika-peach-200/20 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-kaika-lavender-50/40 to-transparent" />
+        </div>
         
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <motion.div
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <span className="text-kaika-lavender-600 font-medium mb-4 block">🌿 Découvrez Kaika</span>
-            <h2 className="text-4xl sm:text-5xl font-bold text-kaika-slate-800 mb-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="text-center mb-20">
+            <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-kaika-lavender-100 to-kaika-peach-100 text-kaika-lavender-700 text-sm font-medium border border-kaika-lavender-200/50 mb-6">
+              🌿 Découvrez Kaika
+            </span>
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-kaika-slate-800 mb-6 leading-tight">
               Un espace intime et sécurisé
             </h2>
-            <p className="text-xl text-kaika-slate-500 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-xl sm:text-2xl text-kaika-slate-500 max-w-3xl mx-auto leading-relaxed">
               Kaika est un espace conçu pour vous permettre de vous reconnecter à vous-même.
               <br className="hidden sm:block" />
-              <span className="text-kaika-lavender-600 font-medium">Écrivez, relisez, partagez — à votre rythme.</span>
+              <span className="text-kaika-lavender-600 font-semibold">Écrivez, relisez, partagez — à votre rythme.</span>
             </p>
-          </motion.div>
+          </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {kaikaFeatures.map((feature, index) => (
-              <motion.div
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+            {kaikaFeatures.map((feature) => (
+              <div
                 key={feature.text}
-                className="group relative bg-white/80 backdrop-blur-sm rounded-3xl p-6 border border-kaika-slate-100 shadow-soft hover:shadow-premium transition-all duration-300"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ y: -5 }}
+                className="group relative bg-white/90 backdrop-blur-sm rounded-3xl p-8 border border-kaika-slate-100 shadow-soft hover:shadow-premium transition-all duration-300 overflow-hidden"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-kaika-lavender-100 to-kaika-peach-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <feature.icon className="w-7 h-7 text-kaika-lavender-600" />
+                {/* Gradient background on hover */}
+                <div className={`absolute inset-0 bg-gradient-to-br ${feature.bgGradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10`} />
+                
+                {/* Decorative corner element */}
+                <div className={`absolute top-0 right-0 w-24 h-24 bg-gradient-to-br ${feature.gradient} opacity-5 rounded-bl-[100px]`} />
+                
+                {/* Icon with enhanced design */}
+                <div className="relative mb-6">
+                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
+                    <feature.icon className="w-8 h-8 text-white" />
+                  </div>
+                  <div className="text-3xl absolute -top-2 -right-2 opacity-20 group-hover:opacity-40 transition-opacity">
+                    {feature.emoji}
+                  </div>
                 </div>
-                <p className="text-kaika-slate-700 font-medium leading-relaxed">
+                
+                {/* Content */}
+                <h3 className="text-xl font-bold text-kaika-slate-800 mb-3 leading-tight">
                   {feature.text}
+                </h3>
+                <p className="text-kaika-slate-600 leading-relaxed text-sm">
+                  {feature.description}
                 </p>
-              </motion.div>
+                
+                {/* Subtle bottom accent */}
+                <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${feature.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
+              </div>
             ))}
+          </div>
+          
+          {/* Additional call-to-action or info */}
+          <div className="mt-16 text-center">
+            <p className="text-kaika-slate-500 text-lg max-w-2xl mx-auto">
+              Chaque fonctionnalité a été pensée pour vous accompagner dans votre voyage d'écriture et de découverte de soi.
+            </p>
           </div>
         </div>
       </section>
@@ -546,21 +562,15 @@ export default function LandingPage() {
 
           <div className="space-y-24">
             {mainFeatures.map((feature, index) => (
-              <motion.div
+              <div
                 key={feature.id}
                 className={`flex flex-col ${index % 2 === 1 ? 'lg:flex-row-reverse' : 'lg:flex-row'} items-center gap-12 lg:gap-20`}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
               >
                 {/* Content */}
                 <div className="flex-1 max-w-xl">
-                  <motion.div
-                    className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 shadow-lg`}
-                    whileHover={{ scale: 1.1, rotate: 5 }}
-                  >
+                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 shadow-lg`}>
                     <feature.icon className="w-8 h-8 text-white" />
-                  </motion.div>
+                  </div>
                   
                   <h3 className="text-3xl sm:text-4xl font-bold text-kaika-slate-800 mb-4">
                     {feature.title}
@@ -571,31 +581,23 @@ export default function LandingPage() {
                   </p>
                   
                   <div className="grid sm:grid-cols-2 gap-4">
-                    {feature.features.map((item, i) => (
-                      <motion.div
+                    {feature.features.map((item) => (
+                      <div
                         key={item.text}
                         className="flex items-center gap-3 p-3 rounded-xl bg-white/60 border border-kaika-slate-100"
-                        initial={{ opacity: 0, x: -20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.1 }}
                       >
                         <div className={`w-8 h-8 rounded-lg ${feature.iconBg} flex items-center justify-center flex-shrink-0`}>
                           <item.icon className="w-4 h-4" />
                         </div>
                         <span className="text-sm text-kaika-slate-700 font-medium">{item.text}</span>
-                      </motion.div>
+                      </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Visual Card */}
                 <div className="flex-1 w-full max-w-lg">
-                  <motion.div
-                    className={`relative bg-gradient-to-br ${feature.bgGradient} rounded-3xl p-8 border border-white/40 shadow-premium overflow-hidden`}
-                    whileHover={{ scale: 1.02 }}
-                    transition={{ duration: 0.3 }}
-                  >
+                  <div className={`relative bg-gradient-to-br ${feature.bgGradient} rounded-3xl p-8 border border-white/40 shadow-premium overflow-hidden`}>
                     {/* Decorative elements */}
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-2xl" />
                     <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/30 rounded-full blur-xl" />
@@ -624,9 +626,9 @@ export default function LandingPage() {
                         ))}
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -655,15 +657,10 @@ export default function LandingPage() {
           </motion.div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {whyKaika.map((item, index) => (
-              <motion.div
+            {whyKaika.map((item) => (
+              <div
                 key={item.title}
                 className="group relative bg-white rounded-3xl p-8 border border-kaika-slate-100 shadow-soft hover:shadow-premium transition-all duration-300"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.08 }}
-                whileHover={{ y: -5 }}
               >
                 <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-kaika-lavender-100/50 to-transparent rounded-bl-[100px] -z-10" />
                 
@@ -677,7 +674,7 @@ export default function LandingPage() {
                 <p className="text-kaika-slate-500">
                   {item.description}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -885,21 +882,11 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* Content */}
-            <motion.div
-              className="text-center lg:text-left"
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-            >
-              <motion.div
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/20 text-white text-sm font-medium mb-6"
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-              >
+            <div className="text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/20 text-white text-sm font-medium mb-6">
                 <Smartphone className="w-4 h-4" />
                 Disponible sur mobile
-              </motion.div>
+              </div>
               
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6 leading-tight">
                 Emportez Kaika partout avec vous
@@ -912,11 +899,9 @@ export default function LandingPage() {
               
               {/* App Store Buttons */}
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-8">
-                <motion.a
+                <a
                   href="#"
                   className="group flex items-center gap-3 bg-black hover:bg-gray-900 text-white px-6 py-4 rounded-xl transition-all shadow-lg hover:shadow-xl"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
                 >
                   <svg className="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
@@ -925,13 +910,11 @@ export default function LandingPage() {
                     <div className="text-xs text-gray-300">Télécharger sur</div>
                     <div className="text-lg font-semibold">App Store</div>
                   </div>
-                </motion.a>
+                </a>
                 
-                <motion.a
+                <a
                   href="#"
                   className="group flex items-center gap-3 bg-black hover:bg-gray-900 text-white px-6 py-4 rounded-xl transition-all shadow-lg hover:shadow-xl"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
                 >
                   <svg className="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
@@ -940,7 +923,7 @@ export default function LandingPage() {
                     <div className="text-xs text-gray-300">Disponible sur</div>
                     <div className="text-lg font-semibold">Google Play</div>
                   </div>
-                </motion.a>
+                </a>
               </div>
               
               {/* Features list */}
@@ -958,22 +941,13 @@ export default function LandingPage() {
                   Mode hors-ligne
                 </span>
               </div>
-            </motion.div>
+            </div>
 
             {/* Phone Mockup */}
-            <motion.div
-              className="relative flex justify-center lg:justify-end"
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-            >
+            <div className="relative flex justify-center lg:justify-end">
               <div className="relative">
                 {/* Phone frame */}
-                <motion.div 
-                  className="relative w-64 sm:w-72 bg-gray-900 rounded-[3rem] p-3 shadow-2xl"
-                  animate={{ y: [0, -10, 0] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                >
+                <div className="relative w-64 sm:w-72 bg-gray-900 rounded-[3rem] p-3 shadow-2xl">
                   {/* Notch */}
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-7 bg-gray-900 rounded-b-2xl z-10" />
                   
@@ -1034,36 +1008,9 @@ export default function LandingPage() {
                       </div>
                     </div>
                   </div>
-                </motion.div>
-                
-                {/* Floating badges */}
-                <motion.div
-                  className="absolute -left-8 top-1/4 bg-white rounded-2xl p-3 shadow-premium"
-                  animate={{ y: [0, -5, 0], rotate: [-2, 2, -2] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-kaika-mint-100 flex items-center justify-center">
-                      <Cloud className="w-4 h-4 text-kaika-mint-600" />
-                    </div>
-                    <span className="text-xs font-medium text-kaika-slate-700">Sync</span>
-                  </div>
-                </motion.div>
-                
-                <motion.div
-                  className="absolute -right-4 bottom-1/3 bg-white rounded-2xl p-3 shadow-premium"
-                  animate={{ y: [0, 5, 0], rotate: [2, -2, 2] }}
-                  transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-kaika-peach-100 flex items-center justify-center">
-                      <Heart className="w-4 h-4 text-kaika-peach-600" />
-                    </div>
-                    <span className="text-xs font-medium text-kaika-slate-700">😊</span>
-                  </div>
-                </motion.div>
+                </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -1071,28 +1018,18 @@ export default function LandingPage() {
       {/* Section 7 — Témoignages */}
       <section className="py-32 relative">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <motion.div
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
+          <div className="text-center mb-16">
             <span className="text-kaika-lavender-600 font-medium mb-4 block">💬 Témoignages</span>
             <h2 className="text-4xl sm:text-5xl font-bold text-kaika-slate-800 mb-6">
               Ce qu'ils disent de Kaika
             </h2>
-          </motion.div>
+          </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((testimonial, index) => (
-              <motion.div
+            {testimonials.map((testimonial) => (
+              <div
                 key={testimonial.author}
                 className="relative bg-white rounded-3xl p-8 border border-kaika-slate-100 shadow-soft"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ y: -5 }}
               >
                 <Quote className="w-10 h-10 text-kaika-lavender-200 mb-4" />
                 
@@ -1109,7 +1046,7 @@ export default function LandingPage() {
                     <p className="text-sm text-kaika-slate-500">{testimonial.role}</p>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -1120,12 +1057,7 @@ export default function LandingPage() {
         <div className="absolute inset-0 bg-gradient-to-br from-kaika-lavender-50 via-white to-kaika-mint-50 -z-10" />
         
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <motion.div
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
+          <div className="text-center mb-16">
             <span className="text-kaika-peach-600 font-medium mb-4 block">💸 Tarifs</span>
             <h2 className="text-4xl sm:text-5xl font-bold text-kaika-slate-800 mb-6">
               Commencez gratuitement
@@ -1133,17 +1065,11 @@ export default function LandingPage() {
             <p className="text-xl text-kaika-slate-500 max-w-2xl mx-auto">
               Écrivez sans limite. Évoluez quand vous êtes prêt.
             </p>
-          </motion.div>
+          </div>
 
           <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             {/* Free Plan */}
-            <motion.div
-              className="bg-white rounded-3xl p-8 border border-kaika-slate-200 shadow-soft"
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              whileHover={{ y: -5 }}
-            >
+            <div className="bg-white rounded-3xl p-8 border border-kaika-slate-200 shadow-soft">
               <div className="mb-6">
                 <h3 className="text-2xl font-bold text-kaika-slate-800 mb-2">Gratuit</h3>
                 <p className="text-kaika-slate-500">Pour commencer votre voyage</p>
@@ -1176,16 +1102,10 @@ export default function LandingPage() {
                   Commencer gratuitement
                 </Button>
               </Link>
-            </motion.div>
+            </div>
 
             {/* Premium Plan */}
-            <motion.div
-              className="relative bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-3xl p-1"
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              whileHover={{ y: -5 }}
-            >
+            <div className="relative bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-3xl p-1">
               <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                 <span className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-kaika-lavender-600 text-white text-sm font-medium shadow-lg">
                   <Zap className="w-4 h-4" />
@@ -1230,7 +1150,7 @@ export default function LandingPage() {
                   </Button>
                 </Link>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -1238,22 +1158,12 @@ export default function LandingPage() {
       {/* Section 9 — Final CTA */}
       <section className="py-32">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <motion.div
-            className="relative bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-[2.5rem] p-12 sm:p-16 text-center shadow-kaika overflow-hidden"
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-          >
+            <div className="relative bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-[2.5rem] p-12 sm:p-16 text-center shadow-kaika overflow-hidden">
             {/* Decorative elements */}
             <div className="absolute top-0 left-0 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
             <div className="absolute bottom-0 right-0 w-60 h-60 bg-white/10 rounded-full blur-3xl" />
             
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="relative"
-            >
+            <div className="relative">
               <span className="text-5xl mb-6 block">📩</span>
               
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6 leading-tight">
@@ -1276,8 +1186,8 @@ export default function LandingPage() {
                   <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </Button>
             </Link>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1354,72 +1264,102 @@ export default function LandingPage() {
       <AnimatePresence>
       {showCookieBanner && (
         <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20, scale: 0.95 }}
-          className="fixed bottom-4 right-4 z-50 max-w-sm"
+          initial={animationSettings.reduced ? { opacity: 0 } : { opacity: 0, y: 100, scale: 0.9 }}
+          animate={animationSettings.reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+          exit={animationSettings.reduced ? { opacity: 0 } : { opacity: 0, y: 100, scale: 0.9 }}
+          transition={animationSettings.reduced ? {} : { type: "spring", damping: 25, stiffness: 300 }}
+          className="fixed bottom-0 left-0 right-0 sm:bottom-4 sm:left-auto sm:right-4 sm:max-w-md z-50 px-4 pb-4 sm:pb-0"
         >
-          <div className="bg-white rounded-2xl shadow-premium border border-kaika-slate-100 overflow-hidden">
-            {/* Header with gradient */}
-            <div className="bg-gradient-to-r from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-white">
-                  <Cookie className="w-5 h-5" />
-                  <span className="font-semibold">Cookies & Confidentialité</span>
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-kaika-slate-200/50 overflow-hidden backdrop-blur-xl">
+            {/* Enhanced Header */}
+            <div className="relative bg-gradient-to-r from-kaika-lavender-600 via-kaika-lavender-500 to-kaika-peach-500 p-5 overflow-hidden">
+              {/* Decorative elements */}
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
+              <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full blur-xl translate-y-1/2 -translate-x-1/2" />
+              
+              <div className="relative flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3 flex-1">
+                  <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
+                    <Cookie className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="flex-1 pt-1">
+                    <h3 className="text-white font-bold text-lg mb-1">Cookies & Confidentialité</h3>
+                    <p className="text-white/90 text-sm leading-relaxed">
+                      Nous respectons votre vie privée
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={() => setShowCookieBanner(false)}
-                  className="text-white/80 hover:text-white transition-colors"
+                  className="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-1.5 transition-all flex-shrink-0"
+                  aria-label="Fermer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
             
-            {/* Content */}
-            <div className="p-4">
-              <p className="text-sm text-kaika-slate-600 mb-4 leading-relaxed">
-                Nous utilisons des cookies pour améliorer votre expérience sur Kaika. 
-                Ils nous aident à comprendre comment vous utilisez notre application et à la rendre meilleure.
-              </p>
-              
-              {/* Buttons */}
-              <div className="flex flex-col gap-2">
-                <Button
-                  onClick={handleCookieAccept}
-                  variant="premium"
-                  className="w-full rounded-xl"
-                >
-                  <Check className="w-4 h-4 mr-2" />
-                  Accepter tous les cookies
-                </Button>
+            {/* Enhanced Content */}
+            <div className="p-6">
+              <div className="mb-6">
+                <p className="text-sm text-kaika-slate-700 leading-relaxed mb-3">
+                  Nous utilisons des cookies pour améliorer votre expérience sur Kaika. 
+                  Ils nous aident à comprendre comment vous utilisez notre application et à la rendre meilleure.
+                </p>
                 
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleCookieDecline}
-                    variant="outline"
-                    className="flex-1 rounded-xl text-sm"
-                  >
-                    Refuser
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="flex-1 rounded-xl text-sm"
-                    onClick={() => setShowCookieBanner(false)}
-                  >
-                    <Settings className="w-4 h-4 mr-1" />
-                    Personnaliser
-                  </Button>
+                {/* Cookie types info */}
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-kaika-lavender-50 text-kaika-lavender-700 text-xs font-medium">
+                    <Check className="w-3.5 h-3.5" />
+                    Essentiels
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-kaika-peach-50 text-kaika-peach-700 text-xs font-medium">
+                    <Check className="w-3.5 h-3.5" />
+                    Analytics
+                  </span>
                 </div>
               </div>
               
+              {/* Enhanced Buttons */}
+              <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                <Button
+                  onClick={handleCookieAccept}
+                  variant="default"
+                  size="lg"
+                  className="flex-1 rounded-xl font-semibold gap-2 bg-kaika-lavender-600 hover:bg-kaika-lavender-700 text-white shadow-lg hover:shadow-xl transition-all h-14 sm:h-12 text-base sm:text-sm py-4 sm:py-3"
+                >
+                  <Check className="w-5 h-5 sm:w-4 sm:h-4" />
+                  Tout accepter
+                </Button>
+                
+                <Button
+                  onClick={handleCookieDecline}
+                  variant="outline"
+                  size="lg"
+                  className="flex-1 rounded-xl border-2 border-kaika-slate-300 text-kaika-slate-700 hover:bg-kaika-slate-50 hover:border-kaika-slate-400 font-medium h-14 sm:h-12 text-base sm:text-sm py-4 sm:py-3"
+                >
+                  Refuser
+                </Button>
+              </div>
+              
+              {/* Customize option */}
+              <button
+                onClick={() => setShowCookieBanner(false)}
+                className="w-full text-center text-sm text-kaika-slate-500 hover:text-kaika-lavender-600 transition-colors py-2 flex items-center justify-center gap-2"
+              >
+                <Settings className="w-4 h-4" />
+                Personnaliser mes préférences
+              </button>
+              
               {/* Privacy link */}
-              <p className="text-xs text-kaika-slate-400 mt-3 text-center">
-                En savoir plus sur notre{" "}
-                <Link href="/privacy" className="text-kaika-lavender-600 hover:underline">
-                  politique de confidentialité
-                </Link>
-              </p>
+              <div className="pt-4 mt-4 border-t border-kaika-slate-100">
+                <p className="text-xs text-kaika-slate-400 text-center">
+                  En savoir plus sur notre{" "}
+                  <Link href="/privacy" className="text-kaika-lavender-600 hover:text-kaika-lavender-700 font-medium underline-offset-2 hover:underline transition-colors">
+                    politique de confidentialité
+                  </Link>
+                </p>
+              </div>
             </div>
           </div>
         </motion.div>

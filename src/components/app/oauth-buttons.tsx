@@ -43,7 +43,8 @@ interface OAuthButtonsProps {
 }
 
 export function OAuthButtons({ onError }: OAuthButtonsProps) {
-  const { signInWithGoogle, signInWithApple, oauthLoading } = useAuthStore();
+  const { signInWithGoogle, oauthLoading } = useAuthStore();
+  // Temporairement désactivé: signInWithApple
 
   const handleGoogleSignIn = async () => {
     const result = await signInWithGoogle();
@@ -52,12 +53,13 @@ export function OAuthButtons({ onError }: OAuthButtonsProps) {
     }
   };
 
-  const handleAppleSignIn = async () => {
-    const result = await signInWithApple();
-    if (!result.success && result.error) {
-      onError?.(result.error);
-    }
-  };
+  // Temporairement désactivé
+  // const handleAppleSignIn = async () => {
+  //   const result = await signInWithApple();
+  //   if (!result.success && result.error) {
+  //     onError?.(result.error);
+  //   }
+  // };
 
   return (
     <div className="flex flex-col gap-3">
@@ -83,7 +85,8 @@ export function OAuthButtons({ onError }: OAuthButtonsProps) {
         </Button>
       </motion.div>
 
-      <motion.div
+      {/* Temporairement désactivé - Bouton Apple */}
+      {/* <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
@@ -103,7 +106,7 @@ export function OAuthButtons({ onError }: OAuthButtonsProps) {
           )}
           Continuer avec Apple
         </Button>
-      </motion.div>
+      </motion.div> */}
     </div>
   );
 }

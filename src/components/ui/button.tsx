@@ -23,7 +23,7 @@ const buttonVariants = cva(
           "text-kaika-slate-600 hover:bg-kaika-lavender-50 hover:text-kaika-lavender-600 active:scale-[0.98]",
         link: "text-kaika-lavender-600 underline-offset-4 hover:underline",
         premium:
-          "bg-gradient-to-r from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 text-white shadow-kaika hover:shadow-glow active:scale-[0.98]",
+          "bg-gradient-to-r from-kaika-lavender-600 via-kaika-lavender-500 to-kaika-peach-500 text-white shadow-kaika hover:shadow-glow active:scale-[0.98]",
         peach:
           "bg-kaika-peach-500 text-white shadow-soft hover:bg-kaika-peach-600 hover:shadow-glow-peach active:scale-[0.98]",
         mint:

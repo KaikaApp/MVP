@@ -11,6 +11,23 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           "/dashboard/",
           "/journal/",
+          "/binders/",
+          "/daily/",
+          "/settings/",
+          "/auth/",
+          "/api/",
+          "/_next/",
+        ],
+      },
+      {
+        userAgent: "Googlebot",
+        allow: "/",
+        disallow: [
+          "/dashboard/",
+          "/journal/",
+          "/binders/",
+          "/daily/",
+          "/settings/",
           "/auth/",
           "/api/",
         ],

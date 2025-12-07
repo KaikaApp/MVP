@@ -106,6 +106,22 @@ export default function RootLayout({
   return (
     <html lang="fr" className={plusJakarta.variable}>
       <head>
+        {/* Resource Hints pour améliorer les performances */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+        
+        {/* Preload pour les fonts critiques */}
+        <link
+          rel="preload"
+          href="/fonts/plus-jakarta-sans.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        
+        {/* Structured Data */}
         <OrganizationJsonLd />
         <WebApplicationJsonLd />
         <FAQJsonLd />

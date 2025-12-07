@@ -28,6 +28,13 @@ const nextConfig = {
   experimental: {
     // Optimise les imports de packages
     optimizePackageImports: ['lucide-react', 'framer-motion', '@radix-ui/react-dialog', '@radix-ui/react-icons'],
+    // Optimise le rendu serveur
+    optimizeCss: true,
+    // Améliore le cache des pages
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
   },
   
   // Modularize imports pour réduire la taille du bundle
@@ -55,6 +62,10 @@ const nextConfig = {
             key: 'Referrer-Policy',
             value: 'origin-when-cross-origin',
           },
+          {
+            key: 'X-DNS-Prefetch-Control',
+            value: 'on',
+          },
         ],
       },
       // Cache pour les assets statiques
@@ -79,6 +90,25 @@ const nextConfig = {
       // Cache pour les images
       {
         source: '/icon.svg',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
+        source: '/og-image.svg',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      // Cache pour les assets JSON
+      {
+        source: '/manifest.json',
         headers: [
           {
             key: 'Cache-Control',
