@@ -11,8 +11,7 @@
     "copy:static": "cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public",
     "start:standalone": "cd .next/standalone && node server.js",
     "deploy:prepare": "npm run build:standalone && mkdir -p logs",
-    "deploy:build": "NODE_ENV=production npm ci --production=false && npm run deploy:prepare",
-    "postinstall": "echo 'Installation terminée. N\'oubliez pas de configurer vos variables d\'environnement dans .env'"
+    "deploy:build": "NODE_ENV=production npm ci --production=false && npm run deploy:prepare"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
