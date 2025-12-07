@@ -34,3 +34,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Hostinger / PM2
+/logs
+ecosystem.config.js.bak
+
+# Environment
+.env
+.env.local
+.env.production
+.env.production.local

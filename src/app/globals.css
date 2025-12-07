@@ -3,25 +3,198 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-plus-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
+  
+  /* Kaika Premium Theme */
+  --background: 30 25% 99%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 262 83% 58%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 14% 96%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 220 14% 96%;
+  --muted-foreground: 220 9% 46%;
+  --accent: 262 83% 95%;
+  --accent-foreground: 262 83% 35%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 13% 91%;
+  --input: 220 13% 91%;
+  --ring: 262 83% 58%;
+  --radius: 0.75rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  font-family: var(--font-plus-jakarta);
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(
+    135deg,
+    hsl(30 25% 99%) 0%,
+    hsl(262 50% 99%) 50%,
+    hsl(30 25% 99%) 100%
+  );
+  min-height: 100vh;
+  color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* Premium Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-plus-jakarta);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Premium Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(262 20% 85%);
+  border-radius: 100px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(262 30% 75%);
+}
+
+/* Selection */
+::selection {
+  background: hsl(262 83% 90%);
+  color: hsl(262 83% 35%);
+}
+
+/* Focus Ring Premium */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Premium Animations */
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
+  
+  .glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  
+  .glass-subtle {
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  
+  .gradient-lavender {
+    background: linear-gradient(135deg, #e9e2ff 0%, #d6c8ff 100%);
+  }
+  
+  .gradient-peach {
+    background: linear-gradient(135deg, #ffe4db 0%, #ffcfc0 100%);
+  }
+  
+  .gradient-mint {
+    background: linear-gradient(135deg, #ccfbee 0%, #9af5dd 100%);
+  }
+  
+  .gradient-kaika {
+    background: linear-gradient(
+      135deg,
+      #e9e2ff 0%,
+      #ffcfc0 50%,
+      #9af5dd 100%
+    );
+  }
+  
+  .text-gradient {
+    background: linear-gradient(135deg, #a17bff 0%, #ff8a6b 50%, #2dd4ae 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  .shadow-kaika {
+    box-shadow: 
+      0 4px 25px -5px rgba(161, 123, 255, 0.15),
+      0 10px 30px -10px rgba(255, 138, 107, 0.1);
+  }
+  
+  .border-gradient {
+    border: 1px solid transparent;
+    background: 
+      linear-gradient(white, white) padding-box,
+      linear-gradient(135deg, #d6c8ff, #ffcfc0, #9af5dd) border-box;
+  }
+}
+
+/* Textarea Premium */
+textarea {
+  font-family: var(--font-plus-jakarta);
+}
+
+/* Input Premium */
+input::placeholder,
+textarea::placeholder {
+  color: hsl(var(--muted-foreground));
+  opacity: 0.7;
+}
+
+/* Link Premium */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Loading Shimmer */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(220 14% 96%) 0%,
+    hsl(220 14% 92%) 50%,
+    hsl(220 14% 96%) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Mood Emoji Styling */
+.mood-emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+/* Page Transition */
+.page-enter {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.page-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 300ms ease-out, transform 300ms ease-out;
 }
