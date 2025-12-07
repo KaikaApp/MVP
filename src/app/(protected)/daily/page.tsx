@@ -10,13 +10,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { 
   CalendarDays, 
   Sparkles, 
-  TrendingUp, 
   Flame,
   BookOpen,
   Target,
   ChevronRight,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export default function DailyJournalPage() {
   const router = useRouter();
@@ -48,7 +46,7 @@ export default function DailyJournalPage() {
     // Calculer la série actuelle (jours consécutifs)
     let currentStreak = 0;
     const sortedDates = [...daysWithEntries].sort().reverse();
-    let checkDate = new Date(today);
+    const checkDate = new Date(today);
     
     for (const entryDate of sortedDates) {
       const checkDateString = checkDate.toISOString().split("T")[0];
@@ -71,7 +69,6 @@ export default function DailyJournalPage() {
         tempStreak = 1;
       } else {
         const prevDate = new Date(allDates[i - 1]);
-        const currDate = new Date(allDates[i]);
         prevDate.setDate(prevDate.getDate() + 1);
         
         if (prevDate.toISOString().split("T")[0] === allDates[i]) {
