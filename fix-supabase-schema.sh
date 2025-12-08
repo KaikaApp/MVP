@@ -69,3 +69,4 @@ echo ""
 success "Après avoir corrigé le schéma, redémarrez l'application:"
 echo "  pm2 restart kaika-app"
 echo ""
+

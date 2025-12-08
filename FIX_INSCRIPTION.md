@@ -85,3 +85,4 @@ Si l'erreur persiste :
 3. Vérifier les logs Supabase pour voir les warnings du trigger
 4. Vérifier la console du navigateur pour les erreurs détaillées
 5. Vérifier que les variables d'environnement Supabase sont correctement configurées
+

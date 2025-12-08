@@ -127,3 +127,4 @@ Email de contact technique : _______________
 ---
 
 **En cas de problème**, consultez le fichier `DEPLOY.md` pour le dépannage.
+

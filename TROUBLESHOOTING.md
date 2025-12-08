@@ -220,3 +220,4 @@ Si le problème persiste après avoir suivi ces étapes :
 2. Copiez les logs PM2 : `pm2 logs kaika-app --lines 100 > logs.txt`
 3. Vérifiez les erreurs dans la console du navigateur (F12)
 4. Vérifiez les erreurs dans les logs du serveur
+

@@ -60,3 +60,4 @@ CREATE TRIGGER update_journal_entries_updated_at_trigger
   BEFORE UPDATE ON journal_entries
   FOR EACH ROW
   EXECUTE FUNCTION update_journal_entries_updated_at();
+

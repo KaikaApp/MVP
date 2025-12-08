@@ -135,3 +135,4 @@ const handleSaveProfile = async () => {
 2. **Mets à jour le code** pour utiliser la table (Option B)
 3. **Teste la sauvegarde** des données de profil
 
+

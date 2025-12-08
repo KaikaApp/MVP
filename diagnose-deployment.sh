@@ -207,3 +207,4 @@ echo "   - Si les routes retournent 404, vérifiez que le build a bien été eff
 echo "   - Si les styles ne s'affichent pas, vérifiez que .next/static a été copié"
 echo "   - Si l'application ne démarre pas, vérifiez les logs: pm2 logs kaika-app"
 echo ""
+

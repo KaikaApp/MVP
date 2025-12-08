@@ -125,3 +125,4 @@ pm2 restart kaika-app
 ---
 
 **Important** : Après avoir corrigé le schéma, n'oubliez pas de **rebuild le schema cache** dans Supabase, sinon l'erreur persistera.
+

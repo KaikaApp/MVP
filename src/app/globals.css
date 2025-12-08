@@ -158,6 +158,26 @@ h1, h2, h3, h4, h5, h6 {
       linear-gradient(white, white) padding-box,
       linear-gradient(135deg, #d6c8ff, #ffcfc0, #9af5dd) border-box;
   }
+  
+  /* Optimisations de performance pour les animations */
+  .animate-optimized {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+  }
+  
+  /* Respect de prefers-reduced-motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* Textarea Premium */

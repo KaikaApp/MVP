@@ -219,3 +219,4 @@ export function OnboardingTutorial({ open, onClose }: OnboardingTutorialProps) {
     </Dialog>
   );
 }
+

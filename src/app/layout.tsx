@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { OrganizationJsonLd, WebApplicationJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
 import { plusJakarta } from "@/lib/fonts";
+import { NavigationLoadingWrapper } from "@/components/app/navigation-loading-wrapper";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.app";
 
@@ -127,6 +128,7 @@ export default function RootLayout({
         <FAQJsonLd />
       </head>
       <body className={`${plusJakarta.className} antialiased`}>
+        <NavigationLoadingWrapper />
         {children}
       </body>
     </html>

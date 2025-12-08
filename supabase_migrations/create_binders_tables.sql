@@ -122,3 +122,4 @@ CREATE TRIGGER update_binder_notes_updated_at_trigger
   BEFORE UPDATE ON binder_notes
   FOR EACH ROW
   EXECUTE FUNCTION update_binder_notes_updated_at();
+

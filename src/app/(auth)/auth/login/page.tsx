@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { AnimatedPage } from "@/components/app/animated-page";
 import { OAuthButtons, OAuthDivider } from "@/components/app/oauth-buttons";
 import { Mail, Lock, Sparkles, ArrowLeft } from "lucide-react";
+import { useNavigationLoading } from "@/contexts/navigation-loading-context";
 
 function LoginForm() {
   const router = useRouter();
@@ -19,6 +20,7 @@ function LoginForm() {
   const redirect = searchParams.get("redirect") || "/dashboard";
   
   const { signIn, loading } = useAuthStore();
+  const { startLoading } = useNavigationLoading();
   
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +33,7 @@ function LoginForm() {
     const result = await signIn(email, password);
     
     if (result.success) {
+      startLoading();
       router.push(redirect);
       router.refresh();
     } else {
