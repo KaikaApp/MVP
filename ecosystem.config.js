@@ -7,13 +7,22 @@
  *   pm2 reload ecosystem.config.js --env production
  */
 
+const path = require('path');
+
 module.exports = {
   apps: [
     {
       name: 'kaika-app',
       
-      // Script de démarrage (après build standalone)
-      script: './.next/standalone/server.js',
+      // Script de démarrage standalone (NE JAMAIS utiliser npm start ou next start)
+      // Chemin absolu vers le serveur standalone
+      script: path.join(__dirname, '.next', 'standalone', 'server.js'),
+      
+      // Répertoire de travail (où se trouve le projet)
+      cwd: __dirname,
+      
+      // Interpréteur explicite (Node.js directement, pas via npm)
+      interpreter: 'node',
       
       // Variables d'environnement
       env: {
@@ -41,9 +50,9 @@ module.exports = {
       max_memory_restart: '500M',
       
       // Logs
-      error_file: './logs/error.log',
-      out_file: './logs/out.log',
-      log_file: './logs/combined.log',
+      error_file: path.join(__dirname, 'logs', 'error.log'),
+      out_file: path.join(__dirname, 'logs', 'out.log'),
+      log_file: path.join(__dirname, 'logs', 'combined.log'),
       time: true,
       
       // Variables d'environnement à charger depuis .env
