@@ -387,34 +387,10 @@ export default function LandingPage() {
         <div className="absolute inset-0 -z-10 overflow-hidden">
           {!animationSettings.mobile && !animationSettings.reduced && (
             <>
-              <motion.div 
-                className="absolute top-0 -left-1/4 w-[600px] h-[600px] bg-kaika-lavender-200/30 rounded-full blur-[100px]"
-                animate={{ 
-                  x: [0, 30, 0],
-                  y: [0, 20, 0],
-                  scale: [1, 1.1, 1]
-                }}
-                transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-              />
-              <motion.div 
-                className="absolute top-1/4 -right-1/4 w-[500px] h-[500px] bg-kaika-peach-200/30 rounded-full blur-[100px]"
-                animate={{ 
-                  x: [0, -20, 0],
-                  y: [0, 30, 0],
-                  scale: [1, 1.15, 1]
-                }}
-                transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-              />
+              <div className="absolute top-0 -left-1/4 w-[600px] h-[600px] bg-kaika-lavender-200/30 rounded-full blur-[100px]" />
+              <div className="absolute top-1/4 -right-1/4 w-[500px] h-[500px] bg-kaika-peach-200/30 rounded-full blur-[100px]" />
               {!animationSettings.mobile && (
-                <motion.div 
-                  className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-kaika-mint-200/20 rounded-full blur-[100px]"
-                  animate={{ 
-                    x: [0, 25, 0],
-                    y: [0, -25, 0],
-                    scale: [1, 1.2, 1]
-                  }}
-                  transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
-                />
+                <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-kaika-mint-200/20 rounded-full blur-[100px]" />
               )}
             </>
           )}
@@ -434,120 +410,66 @@ export default function LandingPage() {
           {/* Hero Content */}
           <div className="flex-1 flex items-center justify-center px-4 sm:px-6 py-12">
             <div className="text-center max-w-4xl mx-auto">
-            <motion.div 
-              className="mb-8"
-              initial={animationSettings.reduced ? {} : { opacity: 0, y: 20 }}
-              animate={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-              transition={{ duration: animationSettings.duration, delay: 0.2 }}
-            >
-                <motion.span 
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-kaika-lavender-100 to-kaika-peach-100 text-kaika-lavender-700 text-sm font-medium border border-kaika-lavender-200/50"
-                  whileHover={animationSettings.reduced ? {} : { scale: 1.05 }}
-                  transition={{ duration: 0.2 }}
-                >
+            <div className="mb-8">
+                <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-kaika-lavender-100 to-kaika-peach-100 text-kaika-lavender-700 text-sm font-medium border border-kaika-lavender-200/50">
                   🌸
                   Écrire pour se révéler
-              </motion.span>
-            </motion.div>
+              </span>
+            </div>
 
-            <motion.h1 
-              className="text-4xl sm:text-5xl lg:text-6xl font-bold text-kaika-slate-800 mb-8 leading-[1.15] tracking-tight"
-              initial={animationSettings.reduced ? {} : { opacity: 0, y: 30 }}
-              animate={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-              transition={{ duration: animationSettings.duration, delay: 0.3 }}
-            >
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-kaika-slate-800 mb-8 leading-[1.15] tracking-tight">
                 Écrivez. Ressentez.{" "}
                 <br className="hidden sm:block" />
                 <span className="text-gradient">Explorez votre monde intérieur.</span>
-            </motion.h1>
+            </h1>
 
-            <motion.p 
-              className="text-lg sm:text-xl text-kaika-slate-500 mb-12 max-w-3xl mx-auto leading-relaxed font-light"
-              initial={animationSettings.reduced ? {} : { opacity: 0, y: 20 }}
-              animate={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-              transition={{ duration: animationSettings.duration, delay: 0.4 }}
-            >
+            <p className="text-lg sm:text-xl text-kaika-slate-500 mb-12 max-w-3xl mx-auto leading-relaxed font-light">
                 Kaika est l'application d'écriture émotionnelle qui vous aide à mieux vous comprendre, 
                 à raconter votre histoire et à partager des moments qui comptent.
-            </motion.p>
+            </p>
 
-            <motion.div 
-              className="flex flex-col sm:flex-row items-center justify-center gap-4"
-              initial={animationSettings.reduced ? {} : { opacity: 0, y: 20 }}
-              animate={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-              transition={{ duration: animationSettings.duration, delay: 0.5 }}
-            >
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link href="/auth/register">
-                  <motion.div
-                    whileHover={animationSettings.reduced ? {} : { scale: 1.02, y: -2 }}
-                    whileTap={animationSettings.reduced ? {} : { scale: 0.98 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <Button variant="premium" size="lg" className="gap-2 group text-base px-6 py-3 rounded-xl shadow-kaika">
-                      <PenLine className="w-4 h-4" />
-                      Commencer gratuitement
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                    </Button>
-                  </motion.div>
+                  <Button variant="premium" size="lg" className="gap-2 group text-base px-6 py-3 rounded-xl shadow-kaika">
+                  <PenLine className="w-4 h-4" />
+                  Commencer gratuitement
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </Button>
               </Link>
-                <motion.a 
-                  href="#features"
-                  whileHover={animationSettings.reduced ? {} : { scale: 1.02 }}
-                  whileTap={animationSettings.reduced ? {} : { scale: 0.98 }}
-                  transition={{ duration: 0.2 }}
-                >
+                <a href="#features">
                   <Button variant="outline" size="lg" className="gap-2 text-base px-6 py-3 rounded-xl border-2">
                     Découvrir les fonctionnalités
                     <ChevronDown className="w-4 h-4" />
                   </Button>
-                </motion.a>
-            </motion.div>
+                </a>
+            </div>
 
             {/* Stats */}
-            <motion.div 
-              className="flex flex-wrap items-center justify-center gap-8 sm:gap-16 mt-20"
-              initial={animationSettings.reduced ? {} : { opacity: 0 }}
-              animate={animationSettings.reduced ? {} : { opacity: 1 }}
-              transition={{ duration: animationSettings.duration, delay: 0.6 }}
-            >
+            <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-16 mt-20">
                 {[
                   { value: "∞", label: "Entrées illimitées" },
                   { value: "100%", label: "Privé & sécurisé" },
                   { value: "0€", label: "Pour commencer" },
-                ].map((stat, index) => (
-                  <motion.div 
-                    key={stat.label} 
-                    className="text-center"
-                    initial={animationSettings.reduced ? {} : { opacity: 0, y: 20 }}
-                    animate={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-                    transition={{ duration: animationSettings.duration, delay: 0.7 + index * 0.1 }}
-                    whileHover={animationSettings.reduced ? {} : { scale: 1.05 }}
-                  >
+                ].map((stat) => (
+                  <div key={stat.label} className="text-center">
                     <p className="text-4xl sm:text-5xl font-bold text-gradient">{stat.value}</p>
                     <p className="text-sm text-kaika-slate-500 mt-1">{stat.label}</p>
-                  </motion.div>
+                  </div>
                 ))}
-              </motion.div>
+              </div>
             </div>
           </div>
 
           {/* Scroll indicator */}
-          <motion.div 
-            className="pb-8 flex justify-center"
-            initial={animationSettings.reduced ? {} : { opacity: 0 }}
-            animate={animationSettings.reduced ? {} : { opacity: 1 }}
-            transition={{ duration: animationSettings.duration, delay: 1 }}
-          >
-            <motion.a 
+          <div className="pb-8 flex justify-center">
+            <a 
               href="#about"
               className="flex flex-col items-center gap-2 text-kaika-slate-400 hover:text-kaika-lavender-500 transition-colors"
-              animate={animationSettings.reduced ? {} : { y: [0, 8, 0] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
             >
               <span className="text-xs uppercase tracking-widest">Découvrir</span>
               <ChevronDown className="w-5 h-5" />
-            </motion.a>
-          </motion.div>
+            </a>
+          </div>
         </motion.div>
       </section>
 
@@ -555,52 +477,16 @@ export default function LandingPage() {
       <section id="about" className="py-32 relative overflow-hidden">
         {/* Enhanced background with subtle animations */}
         <div className="absolute inset-0 -z-10">
-          {!animationSettings.reduced && (
-            <>
-              <motion.div 
-                className="absolute top-0 left-1/4 w-96 h-96 bg-kaika-lavender-200/20 rounded-full blur-3xl"
-                animate={{ 
-                  x: [0, 20, 0],
-                  y: [0, 15, 0],
-                  scale: [1, 1.1, 1]
-                }}
-                transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-              />
-              <motion.div 
-                className="absolute bottom-0 right-1/4 w-96 h-96 bg-kaika-peach-200/20 rounded-full blur-3xl"
-                animate={{ 
-                  x: [0, -15, 0],
-                  y: [0, 20, 0],
-                  scale: [1, 1.15, 1]
-                }}
-                transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-              />
-            </>
-          )}
-          {animationSettings.reduced && (
-            <>
-              <div className="absolute top-0 left-1/4 w-96 h-96 bg-kaika-lavender-200/20 rounded-full blur-3xl" />
-              <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-kaika-peach-200/20 rounded-full blur-3xl" />
-            </>
-          )}
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-kaika-lavender-200/20 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-kaika-peach-200/20 rounded-full blur-3xl" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-kaika-lavender-50/40 to-transparent" />
         </div>
         
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <motion.div 
-            className="text-center mb-20"
-            initial={animationSettings.reduced ? {} : { opacity: 0, y: 30 }}
-            whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: animationSettings.duration }}
-          >
-            <motion.span 
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-kaika-lavender-100 to-kaika-peach-100 text-kaika-lavender-700 text-sm font-medium border border-kaika-lavender-200/50 mb-6"
-              whileHover={animationSettings.reduced ? {} : { scale: 1.05 }}
-              transition={{ duration: 0.2 }}
-            >
+          <div className="text-center mb-20">
+            <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-kaika-lavender-100 to-kaika-peach-100 text-kaika-lavender-700 text-sm font-medium border border-kaika-lavender-200/50 mb-6">
               🌿 Découvrez Kaika
-            </motion.span>
+            </span>
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-kaika-slate-800 mb-6 leading-tight">
               Un espace intime et sécurisé
             </h2>
@@ -609,18 +495,13 @@ export default function LandingPage() {
               <br className="hidden sm:block" />
               <span className="text-kaika-lavender-600 font-semibold">Écrivez, relisez, partagez — à votre rythme.</span>
             </p>
-          </motion.div>
+          </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-            {kaikaFeatures.map((feature, index) => (
-              <motion.div
+            {kaikaFeatures.map((feature) => (
+              <div
                 key={feature.text}
                 className="group relative bg-white/90 backdrop-blur-sm rounded-3xl p-8 border border-kaika-slate-100 shadow-soft hover:shadow-premium transition-all duration-300 overflow-hidden"
-                initial={animationSettings.reduced ? {} : { opacity: 0, y: 30 }}
-                whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: animationSettings.duration, delay: index * 0.1 }}
-                whileHover={animationSettings.reduced ? {} : { y: -5 }}
               >
                 {/* Gradient background on hover */}
                 <div className={`absolute inset-0 bg-gradient-to-br ${feature.bgGradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10`} />
@@ -630,20 +511,12 @@ export default function LandingPage() {
                 
                 {/* Icon with enhanced design */}
                 <div className="relative mb-6">
-                  <motion.div 
-                    className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-4 shadow-lg`}
-                    whileHover={animationSettings.reduced ? {} : { scale: 1.1, rotate: 5 }}
-                    transition={{ duration: 0.3, type: "spring", stiffness: 300 }}
-                  >
+                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
                     <feature.icon className="w-8 h-8 text-white" />
-                  </motion.div>
-                  <motion.div 
-                    className="text-3xl absolute -top-2 -right-2 opacity-20"
-                    whileHover={animationSettings.reduced ? {} : { opacity: 0.4, scale: 1.1 }}
-                    transition={{ duration: 0.2 }}
-                  >
+                  </div>
+                  <div className="text-3xl absolute -top-2 -right-2 opacity-20 group-hover:opacity-40 transition-opacity">
                     {feature.emoji}
-                  </motion.div>
+                  </div>
                 </div>
                 
                 {/* Content */}
@@ -656,7 +529,7 @@ export default function LandingPage() {
                 
                 {/* Subtle bottom accent */}
                 <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${feature.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-              </motion.div>
+              </div>
             ))}
           </div>
           
@@ -689,26 +562,15 @@ export default function LandingPage() {
 
           <div className="space-y-24">
             {mainFeatures.map((feature, index) => (
-              <motion.div
+              <div
                 key={feature.id}
                 className={`flex flex-col ${index % 2 === 1 ? 'lg:flex-row-reverse' : 'lg:flex-row'} items-center gap-12 lg:gap-20`}
-                initial={animationSettings.reduced ? {} : { opacity: 0, y: 50 }}
-                whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: animationSettings.duration, delay: index * 0.15 }}
               >
                 {/* Content */}
                 <div className="flex-1 max-w-xl">
-                  <motion.div 
-                    className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 shadow-lg`}
-                    initial={animationSettings.reduced ? {} : { opacity: 0, scale: 0.8 }}
-                    whileInView={animationSettings.reduced ? {} : { opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: animationSettings.duration, delay: index * 0.15 + 0.2 }}
-                    whileHover={animationSettings.reduced ? {} : { scale: 1.1, rotate: 5 }}
-                  >
+                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 shadow-lg`}>
                     <feature.icon className="w-8 h-8 text-white" />
-                  </motion.div>
+                  </div>
                   
                   <h3 className="text-3xl sm:text-4xl font-bold text-kaika-slate-800 mb-4">
                     {feature.title}
@@ -719,25 +581,16 @@ export default function LandingPage() {
                   </p>
                   
                   <div className="grid sm:grid-cols-2 gap-4">
-                    {feature.features.map((item, itemIndex) => (
-                      <motion.div
+                    {feature.features.map((item) => (
+                      <div
                         key={item.text}
                         className="flex items-center gap-3 p-3 rounded-xl bg-white/60 border border-kaika-slate-100"
-                        initial={animationSettings.reduced ? {} : { opacity: 0, x: -10 }}
-                        whileInView={animationSettings.reduced ? {} : { opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: animationSettings.duration, delay: index * 0.15 + 0.3 + itemIndex * 0.1 }}
-                        whileHover={animationSettings.reduced ? {} : { scale: 1.02, x: 4 }}
                       >
-                        <motion.div 
-                          className={`w-8 h-8 rounded-lg ${feature.iconBg} flex items-center justify-center flex-shrink-0`}
-                          whileHover={animationSettings.reduced ? {} : { scale: 1.1, rotate: 5 }}
-                          transition={{ duration: 0.2 }}
-                        >
+                        <div className={`w-8 h-8 rounded-lg ${feature.iconBg} flex items-center justify-center flex-shrink-0`}>
                           <item.icon className="w-4 h-4" />
-                        </motion.div>
+                        </div>
                         <span className="text-sm text-kaika-slate-700 font-medium">{item.text}</span>
-                      </motion.div>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -775,7 +628,7 @@ export default function LandingPage() {
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -804,25 +657,16 @@ export default function LandingPage() {
           </motion.div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {whyKaika.map((item, index) => (
-              <motion.div
+            {whyKaika.map((item) => (
+              <div
                 key={item.title}
                 className="group relative bg-white rounded-3xl p-8 border border-kaika-slate-100 shadow-soft hover:shadow-premium transition-all duration-300"
-                initial={animationSettings.reduced ? {} : { opacity: 0, y: 30 }}
-                whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: animationSettings.duration, delay: index * 0.1 }}
-                whileHover={animationSettings.reduced ? {} : { y: -5, scale: 1.02 }}
               >
                 <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-kaika-lavender-100/50 to-transparent rounded-bl-[100px] -z-10" />
                 
-                <motion.div 
-                  className="w-14 h-14 rounded-2xl bg-gradient-to-br from-kaika-lavender-100 via-kaika-peach-100 to-kaika-mint-100 flex items-center justify-center mb-5"
-                  whileHover={animationSettings.reduced ? {} : { scale: 1.1, rotate: 5 }}
-                  transition={{ duration: 0.3, type: "spring", stiffness: 300 }}
-                >
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-kaika-lavender-100 via-kaika-peach-100 to-kaika-mint-100 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
                   <item.icon className="w-7 h-7 text-kaika-lavender-600" />
-                </motion.div>
+                </div>
                 
                 <h3 className="text-xl font-bold text-kaika-slate-800 mb-2">
                   {item.title}
@@ -830,7 +674,7 @@ export default function LandingPage() {
                 <p className="text-kaika-slate-500">
                   {item.description}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -841,10 +685,9 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
             <motion.div
-              initial={animationSettings.reduced ? {} : { opacity: 0, x: -30 }}
-              whileInView={animationSettings.reduced ? {} : { opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: animationSettings.duration }}
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
             >
               <span className="text-kaika-lavender-600 font-medium mb-4 block">🔐 Sécurité</span>
               <h2 className="text-4xl sm:text-5xl font-bold text-kaika-slate-800 mb-6">
@@ -860,19 +703,14 @@ export default function LandingPage() {
                   <motion.div
                     key={feature.title}
                     className="flex gap-4 p-4 rounded-2xl bg-kaika-slate-50 border border-kaika-slate-100"
-                    initial={animationSettings.reduced ? {} : { opacity: 0, y: 20 }}
-                    whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    transition={{ duration: animationSettings.duration, delay: index * 0.1 }}
-                    whileHover={animationSettings.reduced ? {} : { scale: 1.02, y: -2 }}
+                    transition={{ delay: index * 0.1 }}
                   >
-                    <motion.div 
-                      className="w-12 h-12 rounded-xl bg-kaika-lavender-100 flex items-center justify-center flex-shrink-0"
-                      whileHover={animationSettings.reduced ? {} : { scale: 1.1, rotate: 5 }}
-                      transition={{ duration: 0.2 }}
-                    >
+                    <div className="w-12 h-12 rounded-xl bg-kaika-lavender-100 flex items-center justify-center flex-shrink-0">
                       <feature.icon className="w-6 h-6 text-kaika-lavender-600" />
-                    </motion.div>
+                    </div>
                     <div>
                       <h4 className="font-semibold text-kaika-slate-800 mb-1">{feature.title}</h4>
                       <p className="text-sm text-kaika-slate-500">{feature.description}</p>
@@ -884,25 +722,23 @@ export default function LandingPage() {
 
             <motion.div
               className="relative"
-              initial={animationSettings.reduced ? {} : { opacity: 0, x: 30 }}
-              whileInView={animationSettings.reduced ? {} : { opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: animationSettings.duration }}
+              initial={{ opacity: 0, x: 30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
             >
               <div className="relative bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-3xl p-1">
                 <div className="bg-white rounded-[22px] p-8 sm:p-12">
               <div className="text-center">
                     <motion.div
                       className="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-kaika-lavender-100 to-kaika-mint-100 flex items-center justify-center mb-6"
-                      animate={animationSettings.reduced ? {} : { 
+                      animate={{ 
                         boxShadow: [
                           "0 0 0 0 rgba(161, 123, 255, 0)",
                           "0 0 0 20px rgba(161, 123, 255, 0.1)",
                           "0 0 0 0 rgba(161, 123, 255, 0)"
-                        ],
-                        scale: [1, 1.05, 1]
+                        ]
                       }}
-                      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                      transition={{ duration: 2, repeat: Infinity }}
                     >
                       <Shield className="w-12 h-12 text-kaika-lavender-600" />
                     </motion.div>
@@ -951,10 +787,9 @@ export default function LandingPage() {
           {/* Mockup showcase */}
           <motion.div
             className="relative"
-            initial={animationSettings.reduced ? {} : { opacity: 0, y: 40 }}
-            whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: animationSettings.duration }}
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
           >
             <div className="bg-gradient-to-br from-kaika-lavender-100 via-kaika-peach-50 to-kaika-mint-100 rounded-3xl p-8 sm:p-12 border border-white/60 shadow-premium">
               <div className="grid md:grid-cols-3 gap-6">
@@ -1191,15 +1026,10 @@ export default function LandingPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((testimonial, index) => (
-              <motion.div
+            {testimonials.map((testimonial) => (
+              <div
                 key={testimonial.author}
                 className="relative bg-white rounded-3xl p-8 border border-kaika-slate-100 shadow-soft"
-                initial={animationSettings.reduced ? {} : { opacity: 0, y: 30 }}
-                whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: animationSettings.duration, delay: index * 0.15 }}
-                whileHover={animationSettings.reduced ? {} : { y: -5, scale: 1.02 }}
               >
                 <Quote className="w-10 h-10 text-kaika-lavender-200 mb-4" />
                 
@@ -1216,7 +1046,7 @@ export default function LandingPage() {
                     <p className="text-sm text-kaika-slate-500">{testimonial.role}</p>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -1239,14 +1069,7 @@ export default function LandingPage() {
 
           <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             {/* Free Plan */}
-            <motion.div 
-              className="bg-white rounded-3xl p-8 border border-kaika-slate-200 shadow-soft"
-              initial={animationSettings.reduced ? {} : { opacity: 0, x: -30 }}
-              whileInView={animationSettings.reduced ? {} : { opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: animationSettings.duration }}
-              whileHover={animationSettings.reduced ? {} : { y: -5, scale: 1.02 }}
-            >
+            <div className="bg-white rounded-3xl p-8 border border-kaika-slate-200 shadow-soft">
               <div className="mb-6">
                 <h3 className="text-2xl font-bold text-kaika-slate-800 mb-2">Gratuit</h3>
                 <p className="text-kaika-slate-500">Pour commencer votre voyage</p>
@@ -1279,17 +1102,10 @@ export default function LandingPage() {
                   Commencer gratuitement
                 </Button>
               </Link>
-            </motion.div>
+            </div>
 
             {/* Premium Plan */}
-            <motion.div 
-              className="relative bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-3xl p-1"
-              initial={animationSettings.reduced ? {} : { opacity: 0, x: 30 }}
-              whileInView={animationSettings.reduced ? {} : { opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: animationSettings.duration, delay: 0.1 }}
-              whileHover={animationSettings.reduced ? {} : { y: -5, scale: 1.02 }}
-            >
+            <div className="relative bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-3xl p-1">
               <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                 <span className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-kaika-lavender-600 text-white text-sm font-medium shadow-lg">
                   <Zap className="w-4 h-4" />
@@ -1334,7 +1150,7 @@ export default function LandingPage() {
                   </Button>
                 </Link>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -1347,23 +1163,8 @@ export default function LandingPage() {
             <div className="absolute top-0 left-0 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
             <div className="absolute bottom-0 right-0 w-60 h-60 bg-white/10 rounded-full blur-3xl" />
             
-            <motion.div 
-              className="relative"
-              initial={animationSettings.reduced ? {} : { opacity: 0, y: 30 }}
-              whileInView={animationSettings.reduced ? {} : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: animationSettings.duration }}
-            >
-              <motion.span 
-                className="text-5xl mb-6 block"
-                animate={animationSettings.reduced ? {} : { 
-                  rotate: [0, 10, -10, 0],
-                  scale: [1, 1.1, 1]
-                }}
-                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-              >
-                📩
-              </motion.span>
+            <div className="relative">
+              <span className="text-5xl mb-6 block">📩</span>
               
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6 leading-tight">
                 Prêt à transformer votre façon d'écrire ?
@@ -1376,22 +1177,16 @@ export default function LandingPage() {
               </p>
               
             <Link href="/auth/register">
-              <motion.div
-                whileHover={animationSettings.reduced ? {} : { scale: 1.05, y: -2 }}
-                whileTap={animationSettings.reduced ? {} : { scale: 0.98 }}
-                transition={{ duration: 0.2 }}
-              >
-                <Button
-                  size="xl"
-                    className="bg-white text-kaika-lavender-600 hover:bg-white/90 gap-3 group text-lg px-10 py-7 rounded-2xl shadow-premium font-semibold"
-                  >
-                    <PenLine className="w-6 h-6" />
-                    Créer mon espace d'écriture
-                    <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-                </Button>
-              </motion.div>
+              <Button
+                size="xl"
+                  className="bg-white text-kaika-lavender-600 hover:bg-white/90 gap-3 group text-lg px-10 py-7 rounded-2xl shadow-premium font-semibold"
+                >
+                  <PenLine className="w-6 h-6" />
+                  Créer mon espace d'écriture
+                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+              </Button>
             </Link>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>

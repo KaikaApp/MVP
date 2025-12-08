@@ -5,11 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node .next/standalone/server.js",
     "lint": "next lint",
     "build:standalone": "next build && npm run copy:static",
-    "copy:static": "cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public",
-    "start:standalone": "cd .next/standalone && node server.js",
+    "copy:static": "sh -c '[ -d .next/standalone ] && [ -d .next/static ] && cp -r .next/static .next/standalone/.next/static || true' && sh -c '[ -d .next/standalone ] && [ -d public ] && cp -r public .next/standalone/public || true'",
+    "start:standalone": "node .next/standalone/server.js",
     "deploy:prepare": "npm run build:standalone && mkdir -p logs",
     "deploy:build": "NODE_ENV=production npm ci --production=false && npm run deploy:prepare"
   },
