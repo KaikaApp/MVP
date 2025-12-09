@@ -10,5 +10,6 @@ export async function GET(request: Request) {
     await supabase.auth.exchangeCodeForSession(code)
   }
 
+  // URL en dur, pas requestUrl.origin
   return NextResponse.redirect('https://kaika.fr/dashboard')
 }

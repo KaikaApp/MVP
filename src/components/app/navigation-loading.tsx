@@ -31,15 +31,47 @@ export function NavigationLoadingInner() {
       clearTimeout(timeoutRef.current);
     }
     
-    // Petit délai pour s'assurer que la page est bien chargée
-    timeoutRef.current = setTimeout(() => {
-      setLocalLoading(false);
-      stopLoading();
-    }, 100);
+    // Fonction pour arrêter le chargement
+    const stopLoadingAnimation = () => {
+      // Utiliser requestAnimationFrame pour s'assurer que le rendu est terminé
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setLocalLoading(false);
+          stopLoading();
+        });
+      });
+    };
+
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    // Gérer l'arrêt du chargement
+    let loadHandler: (() => void) | null = null;
+
+    // Si le document est déjà complètement chargé
+    if (document.readyState === "complete") {
+      // Attendre un court délai pour laisser le rendu React se terminer
+      timeoutRef.current = setTimeout(stopLoadingAnimation, 100);
+    } else {
+      // Attendre que la page soit complètement chargée
+      loadHandler = () => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+        // Délai pour s'assurer que le rendu est terminé
+        timeoutRef.current = setTimeout(stopLoadingAnimation, 100);
+      };
+
+      window.addEventListener("load", loadHandler, { once: true });
+    }
 
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
+      }
+      if (loadHandler) {
+        window.removeEventListener("load", loadHandler);
       }
     };
   }, [pathname, searchParams, stopLoading]);
@@ -84,14 +116,6 @@ export function NavigationLoadingInner() {
           // Délai de 150ms avant d'afficher le loader (pour éviter les flashs sur navigations rapides)
           loadingTimeout = setTimeout(() => {
             setLocalLoading(true);
-            
-            // Vérifier périodiquement si la navigation s'est terminée
-            checkInterval = setInterval(() => {
-              if (window.location.pathname !== currentPathRef.current) {
-                // La navigation a commencé, on garde le loader
-                // Il sera arrêté par le useEffect qui surveille pathname
-              }
-            }, 50);
           }, 150);
         }
       }
