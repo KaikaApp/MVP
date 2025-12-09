@@ -71,9 +71,38 @@ fi
 success "Nginx est installé"
 
 # Vérifier que le fichier de configuration existe
-CONFIG_FILE="$PROJECT_PATH/nginx-kaika.conf"
-if [ ! -f "$CONFIG_FILE" ]; then
-    error "Le fichier nginx-kaika.conf n'existe pas dans $PROJECT_PATH"
+# Chercher dans plusieurs emplacements possibles
+CONFIG_FILE=""
+
+# 1. Dans le chemin du projet spécifié
+if [ -f "$PROJECT_PATH/nginx-kaika.conf" ]; then
+    CONFIG_FILE="$PROJECT_PATH/nginx-kaika.conf"
+# 2. Dans le répertoire où le script est exécuté
+elif [ -f "$(pwd)/nginx-kaika.conf" ]; then
+    CONFIG_FILE="$(pwd)/nginx-kaika.conf"
+# 3. Dans le répertoire où se trouve le script lui-même
+elif [ -f "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/nginx-kaika.conf" ]; then
+    SCRIPT_DIR="$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")"
+    CONFIG_FILE="$SCRIPT_DIR/nginx-kaika.conf"
+fi
+
+if [ -z "$CONFIG_FILE" ] || [ ! -f "$CONFIG_FILE" ]; then
+    error "Le fichier nginx-kaika.conf n'a pas été trouvé. Cherché dans:
+  - $PROJECT_PATH/nginx-kaika.conf
+  - $(pwd)/nginx-kaika.conf
+  - $(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/nginx-kaika.conf"
+fi
+
+info "Fichier de configuration trouvé: $CONFIG_FILE"
+
+# Si le fichier n'est pas dans le répertoire du projet, le copier là-bas pour référence future
+if [ "$CONFIG_FILE" != "$PROJECT_PATH/nginx-kaika.conf" ]; then
+    if [ ! -d "$PROJECT_PATH" ]; then
+        mkdir -p "$PROJECT_PATH"
+        info "Répertoire du projet créé: $PROJECT_PATH"
+    fi
+    cp "$CONFIG_FILE" "$PROJECT_PATH/nginx-kaika.conf"
+    info "Fichier de configuration copié vers $PROJECT_PATH pour référence future"
 fi
 
 # Créer une sauvegarde si la configuration existe déjà

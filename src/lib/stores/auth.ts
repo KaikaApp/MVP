@@ -200,7 +200,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: 'https://kaika.fr/auth/callback',
       },
     });
 
@@ -219,7 +219,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'apple',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: 'https://kaika.fr/auth/callback',
       },
     });
 
@@ -244,7 +244,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ loading: true, error: null });
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/reset-password`,
+      redirectTo: 'https://kaika.fr/auth/reset-password',
     });
 
     if (error) {
