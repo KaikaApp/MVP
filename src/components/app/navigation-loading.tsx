@@ -80,7 +80,7 @@ export function NavigationLoadingInner() {
     if (typeof window === "undefined") return;
 
     let loadingTimeout: NodeJS.Timeout | null = null;
-    let checkInterval: NodeJS.Timeout | null = null;
+    const checkInterval: NodeJS.Timeout | null = null;
 
     // Intercepter les clics sur les liens Next.js
     const handleClick = (e: MouseEvent) => {
