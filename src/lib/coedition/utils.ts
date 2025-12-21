@@ -226,7 +226,8 @@ export function parseTiptapContent(json: unknown): { type: 'doc'; content: unkno
 /**
  * Débounce une fonction
  */
-export function debounce<T extends (...args: unknown[]) => unknown>(
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function debounce<T extends (...args: any[]) => any>(
   fn: T,
   delay: number
 ): (...args: Parameters<T>) => void {
@@ -245,7 +246,8 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
 /**
  * Throttle une fonction
  */
-export function throttle<T extends (...args: unknown[]) => unknown>(
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function throttle<T extends (...args: any[]) => any>(
   fn: T,
   limit: number
 ): (...args: Parameters<T>) => void {
