@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Heart, ArrowLeft } from "lucide-react";
@@ -8,7 +8,7 @@ import { AnimatedPage } from "@/components/app/animated-page";
 import { DuoJoinForm } from "@/components/complice";
 import { useCompliceData } from "@/lib/stores/complice";
 
-export default function CompliceJoinPage() {
+function CompliceJoinContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const codeFromUrl = searchParams.get("code");
@@ -83,6 +83,18 @@ export default function CompliceJoinPage() {
         />
       </motion.div>
     </AnimatedPage>
+  );
+}
+
+export default function CompliceJoinPage() {
+  return (
+    <Suspense fallback={
+      <div className="px-4 py-8 sm:px-6 lg:px-8 max-w-md mx-auto flex items-center justify-center min-h-[50vh]">
+        <div className="animate-pulse text-text-muted">Chargement...</div>
+      </div>
+    }>
+      <CompliceJoinContent />
+    </Suspense>
   );
 }
 
