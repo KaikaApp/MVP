@@ -197,3 +197,5 @@ echo "   3. Vérifiez les logs PM2: pm2 logs kaika-app"
 echo "   4. Testez directement: curl http://localhost:3000/_next/static/css/"
 echo ""
 
+
+

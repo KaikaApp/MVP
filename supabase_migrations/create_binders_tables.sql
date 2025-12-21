@@ -123,3 +123,5 @@ CREATE TRIGGER update_binder_notes_updated_at_trigger
   FOR EACH ROW
   EXECUTE FUNCTION update_binder_notes_updated_at();
 
+
+

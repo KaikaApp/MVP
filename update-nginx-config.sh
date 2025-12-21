@@ -163,3 +163,5 @@ echo "   2. Vérifiez les logs: sudo tail -f /var/log/nginx/error.log"
 echo "   3. Redémarrez l'application si nécessaire: pm2 restart kaika-app"
 echo ""
 
+
+

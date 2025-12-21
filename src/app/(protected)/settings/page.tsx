@@ -656,7 +656,7 @@ interface ProfileSectionProps {
   avatarUrl: string;
   handleAvatarClick: () => void;
   handleAvatarChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  fileInputRef: React.RefObject<HTMLInputElement>;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
   savingProfile: boolean;
   savedProfile: boolean;
   handleSaveProfile: () => void;

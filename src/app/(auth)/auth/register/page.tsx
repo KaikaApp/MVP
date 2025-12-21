@@ -71,20 +71,20 @@ export default function RegisterPage() {
       if (isLoggedIn) {
         // Démarrer le compte à rebours
         const timer = setInterval(() => {
-          setCountdown((prev) => {
-            if (prev <= 1) {
-              clearInterval(timer);
-              router.push("/dashboard");
-              return 0;
-            }
-            return prev - 1;
-          });
+          setCountdown((prev) => prev - 1);
         }, 1000);
 
         return () => clearInterval(timer);
       }
     }
-  }, [success, hasSession, user, router]);
+  }, [success, hasSession, user]);
+
+  // Redirection quand le countdown atteint 0
+  useEffect(() => {
+    if (countdown <= 0 && success && (hasSession || (user && user.email_confirmed_at))) {
+      router.push("/dashboard");
+    }
+  }, [countdown, success, hasSession, user, router]);
 
   if (success) {
     // Utiliser hasSession pour déterminer si l'utilisateur est connecté

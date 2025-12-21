@@ -6,6 +6,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.app";
 
 export function LandingPageJsonLd() {
   useEffect(() => {
+    if (typeof document === "undefined") return;
+    
     // Structured Data pour la page d'accueil
     const jsonLd = {
       "@context": "https://schema.org",
@@ -63,4 +65,6 @@ export function LandingPageJsonLd() {
 
   return null;
 }
+
+
 

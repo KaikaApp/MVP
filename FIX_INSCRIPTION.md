@@ -86,3 +86,5 @@ Si l'erreur persiste :
 4. Vérifier la console du navigateur pour les erreurs détaillées
 5. Vérifier que les variables d'environnement Supabase sont correctement configurées
 
+
+

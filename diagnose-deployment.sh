@@ -208,3 +208,5 @@ echo "   - Si les styles ne s'affichent pas, vérifiez que .next/static a été 
 echo "   - Si l'application ne démarre pas, vérifiez les logs: pm2 logs kaika-app"
 echo ""
 
+
+

@@ -221,3 +221,5 @@ Si le problème persiste après avoir suivi ces étapes :
 3. Vérifiez les erreurs dans la console du navigateur (F12)
 4. Vérifiez les erreurs dans les logs du serveur
 
+
+

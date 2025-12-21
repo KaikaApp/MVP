@@ -314,3 +314,5 @@ Si vous rencontrez des problèmes :
 1. Vérifiez les logs : `pm2 logs kaika-app` et `sudo tail -f /var/log/nginx/kaika-error.log`
 2. Exécutez le script de vérification : `./verify-static-files.sh`
 3. Vérifiez la configuration : `sudo nginx -t`
+
+

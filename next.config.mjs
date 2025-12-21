@@ -16,6 +16,10 @@ const nextConfig = {
         protocol: 'https',
         hostname: '**.supabase.co',
       },
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+      },
     ],
     // Désactiver l'optimisation d'images si Hostinger ne la supporte pas
     unoptimized: process.env.NODE_ENV === 'production' && process.env.DISABLE_IMAGE_OPTIMIZATION === 'true',
@@ -26,21 +30,14 @@ const nextConfig = {
   
   // Optimisations expérimentales
   experimental: {
-    // Optimise les imports de packages
-    optimizePackageImports: ['lucide-react', 'framer-motion', '@radix-ui/react-dialog', '@radix-ui/react-icons'],
+    // Optimise les imports de packages (remplace modularizeImports déprécié)
+    optimizePackageImports: ['lucide-react', 'framer-motion', '@radix-ui/react-dialog', '@radix-ui/react-icons', '@radix-ui/react-select', '@radix-ui/react-label', '@radix-ui/react-slot'],
     // Optimise le rendu serveur
     optimizeCss: true,
     // Améliore le cache des pages
     staleTimes: {
       dynamic: 30,
       static: 180,
-    },
-  },
-  
-  // Modularize imports pour réduire la taille du bundle
-  modularizeImports: {
-    'lucide-react': {
-      transform: 'lucide-react/dist/esm/icons/{{ kebabCase member }}',
     },
   },
   

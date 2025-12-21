@@ -168,7 +168,33 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [require("daisyui")],
+  daisyui: {
+    themes: [
+      {
+        kaika: {
+          primary: "#a17bff", // kaika-lavender-500
+          secondary: "#ff8a6b", // kaika-peach-500
+          accent: "#2dd4ae", // kaika-mint-400
+          neutral: "#64748b", // kaika-slate-500
+          "base-100": "#ffffff",
+          "base-200": "#f8fafc", // kaika-slate-50
+          "base-300": "#f1f5f9", // kaika-slate-100
+          info: "#a17bff",
+          success: "#2dd4ae",
+          warning: "#ff8a6b",
+          error: "#e44d2e", // kaika-peach-700
+        },
+      },
+    ],
+    darkTheme: false,
+    base: true,
+    styled: true,
+    utils: true,
+    prefix: "",
+    logs: true,
+    themeRoot: ":root",
+  },
 };
 
 export default config;

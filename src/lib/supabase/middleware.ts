@@ -49,17 +49,19 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect to login if accessing protected route without auth
   if (!user && isProtectedRoute) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
-    url.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(url);
+    // Utiliser l'URL en dur pour la production
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
+    const redirectUrl = new URL('/auth/login', baseUrl);
+    redirectUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(redirectUrl);
   }
 
   // Redirect to dashboard if accessing auth routes while logged in
   if (user && isAuthRoute) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    // Utiliser l'URL en dur pour la production
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
+    const redirectUrl = new URL('/dashboard', baseUrl);
+    return NextResponse.redirect(redirectUrl);
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.

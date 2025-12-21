@@ -35,19 +35,19 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/screenshot-mobile.png",
         sizes: "750x1334",
         type: "image/png",
-        // @ts-expect-error - form_factor is valid but not in types
         form_factor: "narrow",
       },
       {
         src: "/screenshot-desktop.png",
         sizes: "1920x1080",
         type: "image/png",
-        // @ts-expect-error - form_factor is valid but not in types
         form_factor: "wide",
       },
     ],
   };
 }
+
+
 
 
 

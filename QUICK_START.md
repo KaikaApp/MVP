@@ -60,3 +60,5 @@ Tous les autres chemins sont proxifiés vers Next.js sur le port 3000.
 ## 📚 Documentation complète
 
 Voir `DEPLOY_NGINX_GUIDE.md` pour la documentation détaillée.
+
+

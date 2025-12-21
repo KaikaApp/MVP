@@ -199,3 +199,5 @@ echo "   - Testez l'application: curl http://localhost:3000"
 echo "   - Vérifiez les routes: curl http://localhost:3000/auth/login"
 echo ""
 
+
+
