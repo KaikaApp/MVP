@@ -71,7 +71,7 @@ export async function encryptContent(
   const encryptedBuffer = await crypto.subtle.encrypt(
     {
       name: ALGORITHM,
-      iv: iv,
+      iv: iv as BufferSource,
     },
     key,
     data
@@ -79,7 +79,7 @@ export async function encryptContent(
 
   // Convertir en base64 pour stockage
   const encrypted = arrayBufferToBase64(encryptedBuffer);
-  const ivBase64 = arrayBufferToBase64(iv.buffer);
+  const ivBase64 = arrayBufferToBase64(iv.buffer as ArrayBuffer);
 
   return { encrypted, iv: ivBase64 };
 }

@@ -234,7 +234,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       
       // Transformer en FableCardData
       const newFables: FableCardData[] = (data || []).map(fable => {
-        const sortedChapters = (fable.chapters || []).sort((a, b) => a.order - b.order);
+        const sortedChapters = (fable.chapters || []).sort((a: { order: number }, b: { order: number }) => a.order - b.order);
         const firstChapter = sortedChapters[0];
         
         return {
@@ -390,7 +390,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
         const fable = d.fable as unknown as Fable & {
           chapters: FableChapter[];
         };
-        const sortedChapters = (fable.chapters || []).sort((a, b) => a.order - b.order);
+        const sortedChapters = (fable.chapters || []).sort((a: { order: number }, b: { order: number }) => a.order - b.order);
         const firstChapter = sortedChapters[0];
         
         return {
@@ -611,7 +611,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       const chapter = chapters.find(c => c.id === id);
       if (chapter) chapter.order = order;
     });
-    chapters.sort((a, b) => a.order - b.order);
+    chapters.sort((a: { order: number }, b: { order: number }) => a.order - b.order);
     
     set({ chapters });
     return true;

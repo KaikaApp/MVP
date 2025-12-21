@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 
 interface TreeOfLifeProps {
   className?: string;
@@ -8,21 +8,21 @@ interface TreeOfLifeProps {
 }
 
 export function TreeOfLife({ className = "", animated = true }: TreeOfLifeProps) {
-  const pathVariants = {
+  const pathVariants: Variants = {
     hidden: { pathLength: 0, opacity: 0 },
     visible: {
       pathLength: 1,
       opacity: 1,
-      transition: { duration: 2, ease: "easeInOut" },
+      transition: { duration: 2, ease: "easeInOut" as const },
     },
   };
 
-  const leafVariants = {
+  const leafVariants: Variants = {
     hidden: { scale: 0, opacity: 0 },
     visible: (i: number) => ({
       scale: 1,
       opacity: 1,
-      transition: { delay: 1.5 + i * 0.1, duration: 0.5, ease: "easeOut" },
+      transition: { delay: 1.5 + i * 0.1, duration: 0.5, ease: "easeOut" as const },
     }),
   };
 

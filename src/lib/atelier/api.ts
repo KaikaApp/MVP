@@ -185,7 +185,7 @@ export async function fetchPackWithItems(packId: string): Promise<ApiResponse<At
   }
   
   const items = packItems
-    ?.map((pi: { atelier_items: AtelierItem }) => pi.atelier_items)
+    ?.map((pi) => (pi as unknown as { atelier_items: AtelierItem }).atelier_items)
     .filter(Boolean) as AtelierItem[] || [];
   
   return { 

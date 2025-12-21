@@ -98,7 +98,8 @@ export class SupabaseProvider {
     });
 
     // Écouter les changements locaux du document
-    doc.on("update", this.handleLocalUpdate.bind(this));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    doc.on("update", this.handleLocalUpdate.bind(this) as any);
 
     // Écouter les changements d'awareness
     awareness.on("change", this.handleAwarenessChange.bind(this));
@@ -209,7 +210,8 @@ export class SupabaseProvider {
     }
 
     if (this.doc) {
-      this.doc.off("update", this.handleLocalUpdate);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      this.doc.off("update", this.handleLocalUpdate as any);
       this.doc = null;
     }
 
