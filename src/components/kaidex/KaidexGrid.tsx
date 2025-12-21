@@ -27,11 +27,12 @@ export function KaidexGrid({
   const { filters, setFilters, resetFilters } = useKaidexFilters();
   const [showFilters, setShowFilters] = useState(false);
 
-  const hasActiveFilters =
+  const hasActiveFilters = Boolean(
     filters.rarity ||
     filters.discovered !== undefined ||
     filters.favorite ||
-    filters.searchQuery;
+    filters.searchQuery
+  );
 
   return (
     <div className="space-y-6">
