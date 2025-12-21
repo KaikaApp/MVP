@@ -296,13 +296,14 @@ function WeeklyAnswerCard({
   const [showReportModal, setShowReportModal] = useState(false);
 
   const getReactionCount = (type: WeeklyReactionType) => {
+    if (!answer.reactions) return 0;
     switch (type) {
       case "heart":
-        return answer.reactions_heart;
+        return answer.reactions.heart;
       case "sparkle":
-        return answer.reactions_sparkle;
+        return answer.reactions.sparkle;
       case "seedling":
-        return answer.reactions_seedling;
+        return answer.reactions.seedling;
       default:
         return 0;
     }
