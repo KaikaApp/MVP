@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { BookOpen, PenLine, Sparkles } from "lucide-react";
+import { BookOpen, PenLine } from "lucide-react";
+import { KaikaLogo } from "@/components/app/kaika-logo";
 
 interface EmptyStateProps {
   icon?: ReactNode;
@@ -33,7 +34,7 @@ export function EmptyState({
       {/* Decorative background */}
       <div className="relative mb-6">
         <motion.div
-          className="absolute inset-0 bg-gradient-to-br from-kaika-lavender-200 via-kaika-peach-200 to-kaika-mint-200 rounded-full blur-2xl opacity-50"
+          className="absolute inset-0 bg-gradient-to-br from-lilas-200 via-peach-200 to-kaika-mint-200 rounded-full blur-2xl opacity-50"
           animate={{
             scale: [1, 1.1, 1],
           }}
@@ -44,17 +45,17 @@ export function EmptyState({
           }}
         />
         <motion.div
-          className="relative w-20 h-20 bg-gradient-to-br from-kaika-lavender-100 to-kaika-peach-100 rounded-2xl flex items-center justify-center shadow-soft"
+          className="relative w-20 h-20 bg-gradient-to-br from-lilas-100 to-peach-100 rounded-2xl flex items-center justify-center shadow-soft"
           whileHover={{ rotate: 5, scale: 1.05 }}
         >
-          {icon || <BookOpen className="w-10 h-10 text-kaika-lavender-500" />}
+          {icon || <BookOpen className="w-10 h-10 text-lilas-500" />}
         </motion.div>
       </div>
 
-      <h3 className="text-xl font-semibold text-kaika-slate-800 mb-2">
+      <h3 className="text-xl font-serif text-text-primary mb-2">
         {title}
       </h3>
-      <p className="text-kaika-slate-500 max-w-sm mb-6">
+      <p className="text-text-muted max-w-sm mb-6">
         {description}
       </p>
 
@@ -81,7 +82,7 @@ export function EmptyState({
 export function JournalEmptyState() {
   return (
     <EmptyState
-      icon={<Sparkles className="w-10 h-10 text-kaika-lavender-500" />}
+      icon={<KaikaLogo size={40} className="rounded-xl" />}
       title="Commence ton voyage d'écriture"
       description="Ton journal est prêt à accueillir tes pensées, émotions et réflexions. Chaque entrée est un pas vers une meilleure compréhension de toi-même."
       actionLabel="Écrire ma première entrée"
@@ -89,9 +90,3 @@ export function JournalEmptyState() {
     />
   );
 }
-
-
-
-
-
-

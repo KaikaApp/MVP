@@ -33,12 +33,28 @@ export async function updateSession(request: NextRequest) {
   // supabase.auth.getUser(). A simple mistake could make it very hard to debug
   // issues with users being randomly logged out.
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch (error) {
+    // En cas d'erreur (token invalide, network error), on considère l'utilisateur comme non connecté
+    console.error("Auth error in middleware:", error);
+  }
 
-  // Protected routes
-  const protectedRoutes = ["/dashboard", "/journal"];
+  // Protected routes - Toutes les pages nécessitant une authentification
+  const protectedRoutes = [
+    "/dashboard",
+    "/journal",
+    "/daily",
+    "/binders",
+    "/fables/new",
+    "/fables/mine",
+    "/fables/saved",
+    "/story",
+    "/complice",
+    "/settings",
+  ];
   const authRoutes = ["/auth/login", "/auth/register"];
   const pathname = request.nextUrl.pathname;
 
@@ -49,18 +65,16 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect to login if accessing protected route without auth
   if (!user && isProtectedRoute) {
-    // Utiliser l'URL en dur pour la production
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
-    const redirectUrl = new URL('/auth/login', baseUrl);
+    // Utiliser l'origin de la requête pour respecter l'environnement (dev/prod)
+    const redirectUrl = new URL('/auth/login', request.nextUrl.origin);
     redirectUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(redirectUrl);
   }
 
   // Redirect to dashboard if accessing auth routes while logged in
   if (user && isAuthRoute) {
-    // Utiliser l'URL en dur pour la production
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
-    const redirectUrl = new URL('/dashboard', baseUrl);
+    // Utiliser l'origin de la requête pour respecter l'environnement (dev/prod)
+    const redirectUrl = new URL('/dashboard', request.nextUrl.origin);
     return NextResponse.redirect(redirectUrl);
   }
 

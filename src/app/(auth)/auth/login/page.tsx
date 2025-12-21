@@ -11,8 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { OAuthButtons, OAuthDivider } from "@/components/app/oauth-buttons";
-import { Mail, Lock, Sparkles, ArrowLeft } from "lucide-react";
+import { Mail, Lock, ArrowLeft } from "lucide-react";
 import { useNavigationLoading } from "@/contexts/navigation-loading-context";
+import { KaikaLogo } from "@/components/app/kaika-logo";
 
 function LoginForm() {
   const router = useRouter();
@@ -45,7 +46,7 @@ function LoginForm() {
     <AnimatedPage className="w-full max-w-md">
       <Link
         href="/"
-        className="inline-flex items-center gap-2 text-sm text-kaika-slate-500 hover:text-kaika-slate-700 transition-colors mb-4 group"
+        className="inline-flex items-center gap-2 text-sm text-text-muted hover:text-text-secondary transition-colors mb-4 group"
       >
         <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
         Retour à l&apos;accueil
@@ -53,12 +54,12 @@ function LoginForm() {
       <Card className="shadow-premium border-white/30">
         <CardHeader className="text-center pb-2">
           <motion.div
-            className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-kaika-lavender-400 via-kaika-peach-300 to-kaika-mint-400 flex items-center justify-center shadow-kaika mb-4"
+            className="mx-auto w-14 h-14 mb-4"
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.1, type: "spring", stiffness: 300 }}
           >
-            <Sparkles className="w-7 h-7 text-white" />
+            <KaikaLogo size={56} className="rounded-2xl shadow-rose" priority />
           </motion.div>
           <CardTitle className="text-2xl">Bon retour !</CardTitle>
           <CardDescription>
@@ -103,7 +104,7 @@ function LoginForm() {
                 <Label htmlFor="password">Mot de passe</Label>
                 <Link
                   href="/auth/reset-password"
-                  className="text-xs text-kaika-lavender-600 hover:text-kaika-lavender-700 transition-colors"
+                  className="text-xs text-lilas-500 hover:text-lilas-400 transition-colors"
                 >
                   Mot de passe oublié ?
                 </Link>
@@ -121,21 +122,20 @@ function LoginForm() {
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button
+            <button
               type="submit"
-              variant="premium"
-              size="lg"
-              className="w-full"
-              loading={loading}
+              disabled={loading}
+              className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-200 hover:shadow-glow-rose active:scale-[0.98] disabled:opacity-50"
+              style={{ background: "linear-gradient(to right, #a584d6, #b38b94, #ffba9e)" }}
             >
-              Se connecter
-            </Button>
+              {loading ? "Connexion..." : "Se connecter"}
+            </button>
 
-            <p className="text-sm text-kaika-slate-500 text-center">
+            <p className="text-sm text-text-muted text-center">
               Pas encore de compte ?{" "}
               <Link
                 href="/auth/register"
-                className="text-kaika-lavender-600 hover:text-kaika-lavender-700 font-medium transition-colors"
+                className="text-lilas-500 hover:text-lilas-400 font-medium transition-colors"
               >
                 Créer un compte
               </Link>

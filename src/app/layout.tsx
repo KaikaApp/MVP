@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { OrganizationJsonLd, WebApplicationJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
-import { plusJakarta } from "@/lib/fonts";
+import { serifDisplay, outfit } from "@/lib/fonts";
 import { NavigationLoadingWrapper } from "@/components/app/navigation-loading-wrapper";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.app";
@@ -88,10 +88,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-butterfly.svg", type: "image/svg+xml" },
+    ],
+    shortcut: [
+      { url: "/icon-butterfly.svg", type: "image/svg+xml" },
     ],
     apple: [
-      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-butterfly.svg", type: "image/svg+xml" },
     ],
   },
   manifest: "/manifest.json",
@@ -105,7 +108,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={plusJakarta.variable}>
+    <html lang="fr" className={`${serifDisplay.variable} ${outfit.variable}`}>
       <head>
         {/* Resource Hints pour améliorer les performances */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -113,21 +116,12 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
         
-        {/* Preload pour les fonts critiques */}
-        <link
-          rel="preload"
-          href="/fonts/plus-jakarta-sans.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        
         {/* Structured Data */}
         <OrganizationJsonLd />
         <WebApplicationJsonLd />
         <FAQJsonLd />
       </head>
-      <body className={`${plusJakarta.className} antialiased`}>
+      <body className={`${outfit.className} antialiased`}>
         <NavigationLoadingWrapper />
         {children}
       </body>

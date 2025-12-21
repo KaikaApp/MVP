@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- Dégradé pastel (moins saturé) pour éviter l'effet "flashy" -->
+    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f3edff"/>
+      <stop offset="55%" style="stop-color:#fde9ef"/>
+      <stop offset="100%" style="stop-color:#e8fbf6"/>
+    </linearGradient>
+    <!-- Léger halo pour donner de la profondeur sans agresser -->
+    <radialGradient id="softGlow" cx="35%" cy="25%" r="70%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Ombre douce pour améliorer la lisibilité en petit (favicon) -->
+    <filter id="butterflyShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#gradient)"/>
+  <rect width="512" height="512" rx="128" fill="url(#softGlow)"/>
+  <g fill="#3d3028" filter="url(#butterflyShadow)">
+    <!-- Papillon stylisé -->
+    <path
+      d="M256 276
+         C232 220 178 178 132 188
+         C86 198 78 260 112 308
+         C146 356 214 340 256 310
+         C242 342 214 372 178 392
+         C138 414 100 396 86 356
+         C70 312 94 250 140 216
+         C182 185 232 206 256 250
+         Z"
+      opacity="0.92"
+    />
+    <path
+      d="M256 276
+         C280 220 334 178 380 188
+         C426 198 434 260 400 308
+         C366 356 298 340 256 310
+         C270 342 298 372 334 392
+         C374 414 412 396 426 356
+         C442 312 418 250 372 216
+         C330 185 280 206 256 250
+         Z"
+      opacity="0.92"
+    />
+    <path
+      d="M256 186
+         C244 186 236 220 236 256
+         C236 292 244 326 256 326
+         C268 326 276 292 276 256
+         C276 220 268 186 256 186
+         Z"
+      opacity="0.95"
+    />
+    <path
+      d="M248 190 C232 162 208 146 184 140"
+      fill="none"
+      stroke="#3d3028"
+      stroke-width="14"
+      stroke-linecap="round"
+      opacity="0.9"
+    />
+    <path
+      d="M264 190 C280 162 304 146 328 140"
+      fill="none"
+      stroke="#3d3028"
+      stroke-width="14"
+      stroke-linecap="round"
+      opacity="0.9"
+    />
+  </g>
+</svg>
+
+

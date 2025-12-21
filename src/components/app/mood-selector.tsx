@@ -13,7 +13,7 @@ interface MoodSelectorProps {
 export function MoodSelector({ value, onChange, className }: MoodSelectorProps) {
   return (
     <div className={cn("space-y-3", className)}>
-      <label className="text-sm font-medium text-kaika-slate-700">
+      <label className="text-sm font-medium text-text-secondary">
         Comment te sens-tu ?
       </label>
       <div className="flex flex-wrap gap-2">
@@ -27,8 +27,8 @@ export function MoodSelector({ value, onChange, className }: MoodSelectorProps) 
               className={cn(
                 "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all border",
                 isSelected
-                  ? "bg-kaika-lavender-100 border-kaika-lavender-300 text-kaika-lavender-700 shadow-soft"
-                  : "bg-white border-kaika-slate-200 text-kaika-slate-600 hover:border-kaika-lavender-200 hover:bg-kaika-lavender-50"
+                  ? "bg-lilas-100 border-lilas-300 text-lilas-500 shadow-soft"
+                  : "bg-white border-cream-200 text-text-secondary hover:border-lilas-200 hover:bg-lilas-50"
               )}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -71,19 +71,16 @@ export function MoodBadge({ mood, className, showLabel = true }: MoodBadgeProps)
 
 function getMoodBgColor(mood: string): string {
   const colors: Record<string, string> = {
-    happy: "bg-kaika-peach-100 text-kaika-peach-700",
-    sad: "bg-kaika-lavender-100 text-kaika-lavender-700",
-    calm: "bg-kaika-mint-100 text-kaika-mint-700",
-    excited: "bg-kaika-peach-200 text-kaika-peach-800",
-    anxious: "bg-kaika-lavender-200 text-kaika-lavender-800",
-    grateful: "bg-kaika-mint-200 text-kaika-mint-800",
-    inspired: "bg-gradient-to-r from-kaika-lavender-100 to-kaika-peach-100 text-kaika-lavender-700",
-    reflective: "bg-kaika-slate-100 text-kaika-slate-700",
-    loved: "bg-kaika-peach-100 text-kaika-peach-700",
-    peaceful: "bg-kaika-mint-100 text-kaika-mint-700",
+    happy: "bg-peach-100 text-coral-400",
+    sad: "bg-lilas-100 text-lilas-500",
+    calm: "bg-kaika-mint-100 text-kaika-mint-600",
+    excited: "bg-peach-200 text-coral-400",
+    anxious: "bg-lilas-200 text-lilas-500",
+    grateful: "bg-kaika-mint-200 text-kaika-mint-700",
+    inspired: "bg-gradient-to-r from-lilas-100 to-peach-100 text-lilas-500",
+    reflective: "bg-cream-200 text-text-secondary",
+    loved: "bg-rose-100 text-rose-600",
+    peaceful: "bg-kaika-mint-100 text-kaika-mint-600",
   };
-  return colors[mood] || "bg-kaika-slate-100 text-kaika-slate-700";
+  return colors[mood] || "bg-cream-200 text-text-secondary";
 }
-
-
-

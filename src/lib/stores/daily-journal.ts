@@ -3,6 +3,28 @@ import { createClient } from "@/lib/supabase/client";
 import type { DailyEntry } from "@/lib/types";
 import { useShallow } from "zustand/react/shallow";
 
+function mapDailyError(error: { code?: string | null; message?: string | null } | null | undefined): string {
+  const code = error?.code || "";
+  const message = error?.message || "Une erreur est survenue.";
+
+  // Table manquante (Postgres) ou cache PostgREST
+  if (code === "42P01" || code === "PGRST205" || message.includes("schema cache")) {
+    return "La table daily_entries n'existe pas. Veuillez exécuter la migration SQL create_daily_entries_table.sql dans Supabase (puis rafraîchir le cache PostgREST si besoin).";
+  }
+
+  // RLS / permissions
+  if (code === "42501") {
+    return "Permission refusée. Vérifiez les politiques RLS (Row Level Security) pour daily_entries dans Supabase.";
+  }
+
+  // Conflit d'upsert : contrainte unique manquante sur (user_id, date)
+  if (code === "42P10" || message.toLowerCase().includes("onconflict")) {
+    return "Configuration Supabase incomplète : il faut une contrainte unique sur (user_id, date). Exécutez create_daily_entries_table.sql.";
+  }
+
+  return message;
+}
+
 interface DailyJournalState {
   entries: DailyEntry[];
   currentEntry: DailyEntry | null;
@@ -52,7 +74,7 @@ export const useDailyJournalStore = create<DailyJournalState>((set, get) => ({
       .order("date", { ascending: false });
 
     if (error) {
-      set({ loading: false, error: error.message });
+      set({ loading: false, error: mapDailyError(error) });
       return;
     }
 
@@ -74,7 +96,7 @@ export const useDailyJournalStore = create<DailyJournalState>((set, get) => ({
       .order("date", { ascending: false });
 
     if (error) {
-      set({ loading: false, error: error.message });
+      set({ loading: false, error: mapDailyError(error) });
       return [];
     }
 
@@ -100,7 +122,7 @@ export const useDailyJournalStore = create<DailyJournalState>((set, get) => ({
       .maybeSingle();
 
     if (error) {
-      set({ loading: false, error: error.message });
+      set({ loading: false, error: mapDailyError(error) });
       return null;
     }
 
@@ -136,7 +158,7 @@ export const useDailyJournalStore = create<DailyJournalState>((set, get) => ({
       .single();
 
     if (error) {
-      set({ saving: false, error: error.message });
+      set({ saving: false, error: mapDailyError(error) });
       return null;
     }
 
@@ -159,7 +181,7 @@ export const useDailyJournalStore = create<DailyJournalState>((set, get) => ({
     const { error } = await supabase.from("daily_entries").delete().eq("id", id);
 
     if (error) {
-      set({ loading: false, error: error.message });
+      set({ loading: false, error: mapDailyError(error) });
       return false;
     }
 

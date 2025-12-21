@@ -16,6 +16,7 @@ Kaika est une application d'écriture émotionnelle premium permettant d'exprime
 - 🔒 **Authentification sécurisée** - Via Supabase Auth
 - ✨ **UI Premium** - Design pastel élégant avec animations fluides
 - 📱 **Mobile-first** - Responsive et optimisé pour tous les écrans
+- 🌿 **Mode Story** - Dialogue guidé (Enfance → Adolescence → Aujourd’hui) + synthèse & export
 
 ## 🚀 Démarrage rapide
 
@@ -57,6 +58,18 @@ CONTACT_EMAIL=contact@kaika.app
 **Note :** 
 - `RESEND_FROM_EMAIL` doit être un domaine vérifié dans Resend. Pour le développement, tu peux utiliser `onboarding@resend.dev` (fourni par défaut).
 - `CONTACT_EMAIL` est l'adresse qui recevra les messages du formulaire de contact.
+
+### 3bis. Configuration Gemini (Mode Story)
+
+Le **Mode Story** peut générer ses questions via **Gemini** (côté serveur, via `POST /api/story/gemini`).
+
+Ajoute dans ton `.env.local` :
+
+```env
+GEMINI_API_KEY=your-gemini-api-key
+```
+
+Sans cette variable, l’application utilise un **fallback local** (le chat reste fonctionnel).
 
 ### 4. Création de la table
 
@@ -190,6 +203,7 @@ Police principale : **Plus Jakarta Sans**
 | `/journal/new` | Nouvelle entrée |
 | `/journal/[id]` | Voir une entrée |
 | `/journal/[id]/edit` | Modifier une entrée |
+| `/story` | Mode Story (dialogue guidé + arbre de vie + export) |
 
 ## 📄 License
 

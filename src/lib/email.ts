@@ -377,6 +377,43 @@ export async function sendWelcomeEmail(email: string, name?: string) {
 }
 
 /**
+ * Envoie un email générique
+ */
+export interface SendEmailData {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+}
+
+export async function sendEmail(data: SendEmailData) {
+  try {
+    if (!process.env.RESEND_API_KEY) {
+      console.warn("RESEND_API_KEY n'est pas configurée, email non envoyé");
+      return { success: false, error: "RESEND_API_KEY non configurée" };
+    }
+
+    const { data: emailData, error } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: data.to,
+      subject: data.subject,
+      html: data.html,
+      replyTo: data.replyTo,
+    });
+
+    if (error) {
+      console.error("Erreur Resend:", error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data: emailData };
+  } catch (error) {
+    console.error("Erreur lors de l'envoi de l'email:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Erreur inconnue" };
+  }
+}
+
+/**
  * Échappe les caractères HTML pour éviter les injections XSS
  */
 function escapeHtml(text: string): string {
@@ -389,6 +426,14 @@ function escapeHtml(text: string): string {
   };
   return text.replace(/[&<>"']/g, (m) => map[m]);
 }
+
+
+
+
+
+
+
+
 
 
 

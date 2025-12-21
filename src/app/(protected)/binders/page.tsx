@@ -42,6 +42,30 @@ const colorClasses: Record<string, string> = {
   slate: "from-kaika-slate-100 to-kaika-slate-50 border-kaika-slate-200",
 };
 
+// Couleurs de couverture style livre (identiques à BinderShell)
+const bookCoverColors: Record<string, { bg: string; spine: string; bgHex: string }> = {
+  lavender: {
+    bg: "from-[#9B8BB5] via-[#8A7BA4] to-[#7A6B94]",
+    spine: "from-[#6A5B84] to-[#5A4B74]",
+    bgHex: "#8A7BA4",
+  },
+  peach: {
+    bg: "from-[#D4A574] via-[#C49464] to-[#B48454]",
+    spine: "from-[#A47444] to-[#946434]",
+    bgHex: "#C49464",
+  },
+  mint: {
+    bg: "from-[#7DAF9A] via-[#6D9F8A] to-[#5D8F7A]",
+    spine: "from-[#4D7F6A] to-[#3D6F5A]",
+    bgHex: "#6D9F8A",
+  },
+  slate: {
+    bg: "from-[#8B9299] via-[#7B8289] to-[#6B7279]",
+    spine: "from-[#5B6269] to-[#4B5259]",
+    bgHex: "#7B8289",
+  },
+};
+
 export default function BindersPage() {
   const binders = useBindersStore((state) => state.binders);
   const loading = useBindersStore((state) => state.loading);
@@ -207,11 +231,9 @@ export default function BindersPage() {
 
       {/* Binders Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
           {[1, 2, 3, 4].map((i) => (
-            <Card key={i} className="border-kaika-slate-100/80 animate-pulse">
-              <CardContent className="p-6 h-48" />
-            </Card>
+            <div key={i} className="aspect-[3/4] rounded-xl bg-gradient-to-br from-kaika-slate-200 to-kaika-slate-100 animate-pulse" />
           ))}
         </div>
       ) : binders.length === 0 ? (
@@ -221,59 +243,61 @@ export default function BindersPage() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
         >
-          <Card className="max-w-md mx-auto border-kaika-slate-100/80">
-            <CardContent className="p-12">
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 200, delay: 0.5 }}
-                className="w-20 h-20 rounded-3xl bg-gradient-to-br from-kaika-peach-100 to-kaika-lavender-100 flex items-center justify-center mx-auto mb-6"
-              >
-                <FolderOpen className="w-10 h-10 text-kaika-slate-400" />
-              </motion.div>
-              <h3 className="text-xl font-semibold text-kaika-slate-900 mb-2">
-                Aucun classeur
-              </h3>
-              <p className="text-kaika-slate-500 mb-6">
-                Crée ton premier classeur pour organiser tes notes par thèmes
-              </p>
-              <Button
-                onClick={() => {
-                  resetForm();
-                  setShowCreateDialog(true);
-                }}
-                className="gap-2"
-              >
-                <Plus className="w-4 h-4" />
-                Créer mon premier classeur
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="max-w-md mx-auto">
+            {/* Mini livre preview */}
+            <motion.div
+              initial={{ scale: 0, rotateY: -30 }}
+              animate={{ scale: 1, rotateY: 0 }}
+              transition={{ type: "spring", stiffness: 200, delay: 0.5 }}
+              className="w-32 h-40 mx-auto mb-8 relative"
+              style={{ perspective: "500px" }}
+            >
+              <div className="absolute inset-0 rounded-l-sm rounded-r-xl bg-gradient-to-br from-kaika-lavender-300 via-kaika-lavender-400 to-kaika-lavender-500 shadow-xl">
+                <div className="absolute inset-3 border border-white/20 rounded-lg" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-4xl opacity-50">📚</span>
+                </div>
+              </div>
+              <div className="absolute right-0 top-0 bottom-0 w-3 rounded-r-xl bg-gradient-to-l from-kaika-lavender-600 to-kaika-lavender-500" />
+              <div className="absolute right-3 top-1 bottom-1 w-0.5 bg-zinc-100 opacity-80" />
+            </motion.div>
+            
+            <h3 className="text-xl font-semibold text-kaika-slate-900 mb-2">
+              Aucun classeur
+            </h3>
+            <p className="text-kaika-slate-500 mb-6">
+              Crée ton premier classeur pour organiser tes notes par thèmes
+            </p>
+            <Button
+              onClick={() => {
+                resetForm();
+                setShowCreateDialog(true);
+              }}
+              className="gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Créer mon premier classeur
+            </Button>
+          </div>
         </motion.div>
       ) : (
-        <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <StaggerContainer className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
           {binders.map((binder) => {
             const notesCount = getNotesByBinder(binder.id).length;
+            const colors = bookCoverColors[binder.color || "lavender"] || bookCoverColors.lavender;
+            
             return (
               <StaggerItem key={binder.id}>
-                <motion.div
-                  className={cn(
-                    "relative p-6 rounded-2xl border-2 bg-gradient-to-br shadow-soft transition-all duration-300 group cursor-pointer",
-                    colorClasses[binder.color || "lavender"],
-                    "hover:shadow-glow hover:scale-[1.02]"
-                  )}
-                  whileHover={{ y: -6 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  {/* Menu button */}
-                  <div className="absolute top-4 right-4 z-10">
+                <div className="relative group" style={{ perspective: "1000px" }}>
+                  {/* Menu button - au dessus du livre */}
+                  <div className="absolute -top-2 -right-2 z-30">
                     <motion.button
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         setMenuOpenId(menuOpenId === binder.id ? null : binder.id);
                       }}
-                      className="p-2 rounded-lg text-kaika-slate-400 hover:text-kaika-slate-700 hover:bg-white/80 transition-all duration-200 backdrop-blur-sm"
+                      className="p-2 rounded-full bg-white shadow-lg text-kaika-slate-400 hover:text-kaika-slate-700 transition-all duration-200"
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                     >
@@ -285,7 +309,7 @@ export default function BindersPage() {
                           initial={{ opacity: 0, scale: 0.95, y: -10 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                          className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-lg border border-kaika-slate-200/60 overflow-hidden z-20 min-w-[140px]"
+                          className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-lg border border-kaika-slate-200/60 overflow-hidden z-40 min-w-[140px]"
                         >
                           <button
                             onClick={(e) => {
@@ -314,29 +338,79 @@ export default function BindersPage() {
                     </AnimatePresence>
                   </div>
 
-                  <Link href={`/binders/${binder.id}`} className="block">
-                    <div className="mb-4">
-                      <span className="text-4xl block">{binder.icon || "📁"}</span>
-                    </div>
-                    <h3 className="text-lg font-semibold text-kaika-slate-900 mb-2 line-clamp-1">
-                      {binder.name}
-                    </h3>
-                    {binder.description && (
-                      <p className="text-sm text-kaika-slate-600 line-clamp-2 mb-4 leading-relaxed">
-                        {binder.description}
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between pt-4 border-t border-white/40">
-                      <div className="flex items-center gap-2 text-sm text-kaika-slate-600 font-medium">
-                        <FileText className="w-4 h-4" />
-                        <span>
-                          {notesCount} {notesCount === 1 ? "note" : "notes"}
-                        </span>
+                  <Link href={`/binders/${binder.slug || binder.id}`}>
+                    <motion.div
+                      className="relative cursor-pointer"
+                      whileHover={{ rotateY: -8, scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      transition={{ duration: 0.3 }}
+                      style={{ transformStyle: "preserve-3d" }}
+                    >
+                      {/* Couverture du livre */}
+                      <div 
+                        className={cn(
+                          "relative aspect-[3/4] rounded-l-sm rounded-r-xl overflow-hidden shadow-xl",
+                          "bg-gradient-to-br",
+                          colors.bg
+                        )}
+                      >
+                        {/* Texture */}
+                        <div className="absolute inset-0 opacity-15" 
+                          style={{
+                            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+                          }}
+                        />
+
+                        {/* Bordure décorative */}
+                        <div className="absolute inset-3 sm:inset-4 border border-white/20 rounded-lg pointer-events-none" />
+
+                        {/* Contenu */}
+                        <div className="relative z-10 h-full flex flex-col items-center justify-center p-3 sm:p-6 text-center">
+                          <span className="text-3xl sm:text-4xl mb-2 sm:mb-4 drop-shadow-lg">{binder.icon || "📁"}</span>
+                          <h3 className="text-sm sm:text-base font-serif font-semibold text-white mb-1 sm:mb-2 line-clamp-2 drop-shadow-md">
+                            {binder.name}
+                          </h3>
+                          {binder.description && (
+                            <p className="text-[10px] sm:text-xs text-white/70 line-clamp-2 font-light italic hidden sm:block">
+                              {binder.description}
+                            </p>
+                          )}
+                          
+                          {/* Ligne décorative */}
+                          <div className="w-12 sm:w-16 h-0.5 bg-white/30 mx-auto mt-3 sm:mt-4 rounded-full" />
+                          
+                          {/* Nombre de notes */}
+                          <div className="absolute bottom-3 sm:bottom-4 left-0 right-0 flex items-center justify-center gap-1 text-white/60">
+                            <FileText className="w-3 h-3" />
+                            <span className="text-[10px] sm:text-xs font-medium">
+                              {notesCount} {notesCount === 1 ? "note" : "notes"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Effet brillance au survol */}
+                        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                       </div>
-                      <ChevronRight className="w-4 h-4 text-kaika-slate-400 group-hover:translate-x-1 transition-transform duration-200" />
-                    </div>
+
+                      {/* Reliure du livre (spine) */}
+                      <div className={cn(
+                        "absolute right-0 top-0 bottom-0 w-3 sm:w-4 rounded-r-xl",
+                        "bg-gradient-to-l shadow-inner",
+                        colors.spine
+                      )}>
+                        <div className="absolute left-0.5 top-4 bottom-4 w-0.5 bg-black/25 rounded-full" />
+                        <div className="absolute left-1.5 top-4 bottom-4 w-px bg-white/10 rounded-full" />
+                      </div>
+
+                      {/* Ombre de profondeur */}
+                      <div className="absolute -right-1 sm:-right-2 top-3 bottom-3 w-2 sm:w-3 bg-gradient-to-r from-black/20 to-transparent rounded-r-full blur-sm" />
+                      
+                      {/* Effet de pages */}
+                      <div className="absolute right-3 sm:right-4 top-1 bottom-1 w-0.5 bg-zinc-100 rounded-sm opacity-80" />
+                      <div className="absolute right-4 sm:right-5 top-2 bottom-2 w-0.5 bg-zinc-200 rounded-sm opacity-60" />
+                    </motion.div>
                   </Link>
-                </motion.div>
+                </div>
               </StaggerItem>
             );
           })}

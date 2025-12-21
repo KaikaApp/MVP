@@ -3,7 +3,6 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { 
-  Sparkles, 
   ArrowLeft, 
   Mail, 
   MessageCircle, 
@@ -19,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
+import { KaikaLogo } from "@/components/app/kaika-logo";
 
 const contactReasons = [
   {
@@ -108,9 +108,7 @@ export default function ContactPage() {
           transition={{ duration: 0.5 }}
         >
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-lavender-400 via-kaika-peach-300 to-kaika-mint-400 flex items-center justify-center shadow-soft">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
+            <KaikaLogo size={40} className="rounded-xl shadow-soft" />
             <span className="text-xl font-bold text-kaika-slate-800 tracking-tight">
               Kaika
             </span>
@@ -161,11 +159,11 @@ export default function ContactPage() {
       >
         <Link href="/" className="flex items-center gap-3">
           <motion.div
-            className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-lavender-400 via-kaika-peach-300 to-kaika-mint-400 flex items-center justify-center shadow-soft"
+            className="w-10 h-10"
             whileHover={{ scale: 1.05, rotate: 5 }}
             whileTap={{ scale: 0.95 }}
           >
-            <Sparkles className="w-5 h-5 text-white" />
+            <KaikaLogo size={40} className="rounded-xl shadow-soft" />
           </motion.div>
           <span className="text-xl font-bold text-kaika-slate-800 tracking-tight">
             Kaika

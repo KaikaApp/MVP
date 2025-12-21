@@ -1,0 +1,134 @@
+import { NextRequest, NextResponse } from "next/server";
+import type { StoryPeriod } from "@/lib/story/types";
+
+type GeminiStoryRequest = {
+  period: StoryPeriod;
+  slotId?: string;
+  missingIntents?: string[];
+  metadata?: { location?: string; time?: string; emotion?: string };
+  history?: { role: "bot" | "user"; content: string }[];
+};
+
+type GeminiStoryResponse = {
+  question: string;
+  tagsPatch?: { location?: string; time?: string; emotion?: string };
+};
+
+const PERIOD_LABEL: Record<StoryPeriod, string> = {
+  childhood: "Enfance",
+  teenage: "Adolescence",
+  today: "Aujourd’hui",
+};
+
+function isStoryPeriod(x: unknown): x is StoryPeriod {
+  return x === "childhood" || x === "teenage" || x === "today";
+}
+
+function safeString(x: unknown, max = 2200): string | undefined {
+  if (typeof x !== "string") return undefined;
+  const s = x.trim();
+  if (!s) return undefined;
+  return s.slice(0, max);
+}
+
+function clampHistory(history: GeminiStoryRequest["history"]) {
+  const safe = Array.isArray(history) ? history : [];
+  return safe
+    .filter((m) => m && (m.role === "bot" || m.role === "user") && typeof m.content === "string")
+    .slice(-10)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 800) }));
+}
+
+function extractJson(text: string): unknown {
+  const trimmed = text.trim();
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    try {
+      return JSON.parse(trimmed.slice(start, end + 1));
+    } catch (e) {
+      // Fallback si le JSON est mal formé
+      return { question: trimmed };
+    }
+  }
+  return { question: text };
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return NextResponse.json({ error: "Clé API manquante" }, { status: 500 });
+
+    const body = (await request.json()) as GeminiStoryRequest;
+    if (!isStoryPeriod(body?.period)) {
+      return NextResponse.json({ error: "Période invalide" }, { status: 400 });
+    }
+
+    const history = clampHistory(body.history);
+    const model = "gemini-2.0-flash";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const prompt = `
+Tu es un bot narratif bienveillant et poétique pour une application d’introspection nommée Kaika.
+Tu mènes un dialogue guidé, progressif, en 3 périodes : Enfance → Adolescence → Aujourd’hui.
+
+Ta mission :
+1. Analyse la DERNIÈRE réponse de l'utilisateur dans l'historique ci-dessous.
+2. Rebondis avec empathie et douceur sur ce qu'il vient de dire.
+3. Pose UNE seule question pour approfondir (lieu, émotion, contexte, détails sensoriels).
+4. Si l'utilisateur semble vouloir changer de sujet ou a fini de répondre, respecte son rythme.
+
+Contexte :
+- Période actuelle : ${PERIOD_LABEL[body.period]}
+- Tags déjà connus : lieu="${body.metadata?.location ?? ""}", temps="${body.metadata?.time ?? ""}", émotion="${body.metadata?.emotion ?? ""}"
+
+Historique du dialogue :
+${history.length ? history.map((m) => `${m.role.toUpperCase()}: ${m.content}`).join("\n") : "(Début de la conversation)"}
+
+Consignes techniques :
+- Ton : doux, poétique, introspectif.
+- Format de réponse : Un objet JSON STRICT avec "question" et optionnellement "tagsPatch" si tu détectes un nouveau lieu, temps ou émotion.
+- NE PAS ajouter de texte avant ou après le JSON.
+
+Exemple de format :
+{
+  "question": "C'est touchant... et dans cette maison dont tu parles, y avait-il une odeur particulière qui te revient ?",
+  "tagsPatch": { "location": "La maison d'été", "emotion": "Nostalgie douce" }
+}
+`.trim();
+
+    const geminiRes = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.8,
+          responseMimeType: "application/json"
+        }
+      })
+    });
+
+    if (!geminiRes.ok) {
+      const err = await geminiRes.text();
+      console.error("[Gemini API] Erreur Google:", geminiRes.status, err);
+      return NextResponse.json({ error: "Erreur Google" }, { status: 502 });
+    }
+
+    const data = await geminiRes.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    
+    if (!rawText) throw new Error("Réponse vide de Gemini");
+
+    const parsed = extractJson(rawText) as any;
+    
+    return NextResponse.json({
+      question: parsed.question || "Je t'écoute...",
+      tagsPatch: parsed.tagsPatch
+    });
+
+  } catch (error: any) {
+    console.error("[Gemini Story] Erreur route:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

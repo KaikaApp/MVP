@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useJournalStore } from "@/lib/stores/journal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { MoodSelector } from "@/components/app/mood-selector";
 import { ArrowLeft, Save, Edit2 } from "lucide-react";
+import { RichJournalEditor } from "@/components/journal/rich-journal-editor";
+import type { JournalEditorMeta, JournalTemplate } from "@/lib/journal/types";
+import { decodeJournalContent, encodeJournalContentRich, textToMinimalHtml } from "@/lib/journal/codec";
 
 export default function EditEntryPage() {
   const params = useParams();
@@ -22,10 +24,45 @@ export default function EditEntryPage() {
   const { currentEntry, loading, fetchEntry, updateEntry } = useJournalStore();
   
   const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
   const [mood, setMood] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [initialHtml, setInitialHtml] = useState<string>("");
+  const [html, setHtml] = useState("");
+  const [text, setText] = useState("");
+  const [meta, setMeta] = useState<JournalEditorMeta | null>(null);
+
+  const templates: JournalTemplate[] = useMemo(
+    () => [
+      {
+        id: "journal-du-jour",
+        label: "Journal du jour",
+        html: `
+          <h2>Ce que je ressens</h2>
+          <p></p>
+          <h2>Ce qui a compté aujourd’hui</h2>
+          <ul><li></li><li></li><li></li></ul>
+          <h2>Une petite victoire</h2>
+          <p></p>
+          <h2>Demain, je veux…</h2>
+          <ul><li></li><li></li></ul>
+        `,
+      },
+      {
+        id: "gratitude",
+        label: "Gratitude",
+        html: `
+          <h2>3 choses pour lesquelles je suis reconnaissant(e)</h2>
+          <ol><li></li><li></li><li></li></ol>
+          <h2>Pourquoi ça compte</h2>
+          <p></p>
+          <h2>Une intention pour demain</h2>
+          <p></p>
+        `,
+      },
+    ],
+    []
+  );
 
   useEffect(() => {
     fetchEntry(id);
@@ -34,7 +71,12 @@ export default function EditEntryPage() {
   useEffect(() => {
     if (currentEntry) {
       setTitle(currentEntry.title || "");
-      setContent(currentEntry.content || "");
+      const decoded = decodeJournalContent(currentEntry.content);
+      const nextHtml = decoded.html || textToMinimalHtml(decoded.text);
+      setInitialHtml(nextHtml);
+      setHtml(nextHtml);
+      setText(decoded.text || "");
+      setMeta(decoded.meta);
       setMood(currentEntry.mood || "");
     }
   }, [currentEntry]);
@@ -44,7 +86,7 @@ export default function EditEntryPage() {
     setError("");
     setSaving(true);
 
-    if (!content.trim()) {
+    if (!text.trim()) {
       setError("Le contenu ne peut pas être vide");
       setSaving(false);
       return;
@@ -52,7 +94,21 @@ export default function EditEntryPage() {
 
     const entry = await updateEntry(id, {
       title: title.trim() || "Sans titre",
-      content: content.trim(),
+      content: encodeJournalContentRich({
+        html,
+        meta: meta || {
+          fontFamily: "sans",
+          fontSize: 16,
+          lineHeight: 1.7,
+          textAlign: "left",
+          textColor: "#3d3028",
+          highlightColor: "#ffe8db",
+          themeId: "papier-cream",
+          frameId: "none",
+          bookmarks: [],
+          ambience: { enabled: false, preset: "pluie", volume: 0.18 },
+        },
+      }),
       mood,
     });
 
@@ -163,15 +219,19 @@ export default function EditEntryPage() {
             {/* Content */}
             <div className="space-y-2">
               <Label htmlFor="content">Contenu</Label>
-              <Textarea
-                id="content"
-                placeholder="Qu'est-ce qui te traverse l'esprit aujourd'hui ?"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                autoResize
-                className="min-h-[300px] text-base leading-relaxed"
-                required
-              />
+              <div className="pt-2">
+                <RichJournalEditor
+                  initialHtml={initialHtml}
+                  initialMeta={meta || undefined}
+                  templates={templates}
+                  placeholder="Qu'est-ce qui te traverse l'esprit aujourd'hui ?"
+                  onChange={(v) => {
+                    setHtml(v.html);
+                    setText(v.text);
+                    setMeta(v.meta);
+                  }}
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

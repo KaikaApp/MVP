@@ -12,22 +12,22 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-kaika-lavender-500 text-white shadow-soft hover:bg-kaika-lavender-600 hover:shadow-glow active:scale-[0.98]",
+          "bg-lilas-500 text-white shadow-soft hover:bg-lilas-400 hover:shadow-glow-lilas active:scale-[0.98]",
         destructive:
           "bg-red-500 text-white shadow-soft hover:bg-red-600 active:scale-[0.98]",
         outline:
-          "border border-kaika-lavender-200 bg-transparent text-kaika-lavender-600 hover:bg-kaika-lavender-50 hover:border-kaika-lavender-300 active:scale-[0.98]",
+          "border border-lavender-200 bg-transparent text-lilas-500 hover:bg-lavender-100 hover:border-lavender-300 active:scale-[0.98]",
         secondary:
-          "bg-kaika-cream-100 text-kaika-slate-700 hover:bg-kaika-cream-200 active:scale-[0.98]",
+          "bg-cream-100 text-text-secondary hover:bg-cream-200 active:scale-[0.98]",
         ghost:
-          "text-kaika-slate-600 hover:bg-kaika-lavender-50 hover:text-kaika-lavender-600 active:scale-[0.98]",
-        link: "text-kaika-lavender-600 underline-offset-4 hover:underline",
+          "text-text-secondary hover:bg-lavender-100 hover:text-lilas-500 active:scale-[0.98]",
+        link: "text-lilas-500 underline-offset-4 hover:underline",
         premium:
-          "bg-gradient-to-r from-kaika-lavender-600 via-kaika-lavender-500 to-kaika-peach-500 text-white shadow-kaika hover:shadow-glow active:scale-[0.98]",
+          "bg-dusty text-white shadow-rose hover:bg-dusty-dark hover:shadow-glow-rose active:scale-[0.98]",
         peach:
-          "bg-kaika-peach-500 text-white shadow-soft hover:bg-kaika-peach-600 hover:shadow-glow-peach active:scale-[0.98]",
+          "bg-peach-400 text-white shadow-soft hover:bg-peach-300 active:scale-[0.98]",
         mint:
-          "bg-kaika-mint-500 text-white shadow-soft hover:bg-kaika-mint-600 hover:shadow-glow-mint active:scale-[0.98]",
+          "bg-dusty-light text-white shadow-soft hover:bg-dusty active:scale-[0.98]",
       },
       size: {
         default: "h-11 px-6 py-2",

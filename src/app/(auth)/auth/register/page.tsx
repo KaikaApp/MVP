@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { OAuthButtons, OAuthDivider } from "@/components/app/oauth-buttons";
-import { Mail, Lock, Sparkles, Check, ArrowLeft, User } from "lucide-react";
+import { Mail, Lock, Check, ArrowLeft, User } from "lucide-react";
+import { KaikaLogo } from "@/components/app/kaika-logo";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -95,29 +96,30 @@ export default function RegisterPage() {
         <Card className="shadow-premium border-white/30">
           <CardContent className="pt-8 pb-8 text-center">
             <motion.div
-              className="mx-auto w-16 h-16 rounded-full bg-kaika-mint-100 flex items-center justify-center mb-4"
+              className="mx-auto w-16 h-16 rounded-full bg-rose-100 flex items-center justify-center mb-4"
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
-              <Check className="w-8 h-8 text-kaika-mint-600" />
+              <Check className="w-8 h-8 text-dusty" />
             </motion.div>
-            <h2 className="text-xl font-semibold text-kaika-slate-800 mb-2">
+            <h2 className="text-xl font-semibold text-text-primary mb-2">
               Inscription réussie !
             </h2>
             {(hasSession || (user && user.email_confirmed_at)) ? (
               <>
-                <p className="text-kaika-slate-500 mb-6">
-                  Redirection vers ton tableau de bord dans <span className="font-semibold text-kaika-lavender-600">{countdown}</span> seconde{countdown > 1 ? "s" : ""}...
+                <p className="text-text-muted mb-6">
+                  Redirection vers ton tableau de bord dans <span className="font-semibold text-lilas-500">{countdown}</span> seconde{countdown > 1 ? "s" : ""}...
                 </p>
                 <div className="flex flex-col gap-3">
-                  <Button
-                    variant="premium"
-                    className="w-full"
+                  <button
+                    type="button"
                     onClick={() => router.push("/dashboard")}
+                    className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-200 hover:shadow-glow-rose active:scale-[0.98]"
+                    style={{ background: "linear-gradient(to right, #a584d6, #b38b94, #ffba9e)" }}
                   >
                     Aller au tableau de bord maintenant
-                  </Button>
+                  </button>
                   <Link href="/auth/login">
                     <Button variant="outline" className="w-full">
                       Retour à la connexion
@@ -127,14 +129,18 @@ export default function RegisterPage() {
               </>
             ) : (
               <>
-                <p className="text-kaika-slate-500 mb-6">
+                <p className="text-text-muted mb-6">
                   Vérifie ta boîte mail pour confirmer ton compte.
                 </p>
                 <div className="flex flex-col gap-3">
                   <Link href="/auth/login">
-                    <Button variant="premium" className="w-full">
+                    <button
+                      type="button"
+                      className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-200 hover:shadow-glow-rose active:scale-[0.98]"
+                      style={{ background: "linear-gradient(to right, #a584d6, #b38b94, #ffba9e)" }}
+                    >
                       Se connecter
-                    </Button>
+                    </button>
                   </Link>
                   <Link href="/">
                     <Button variant="outline" className="w-full">
@@ -154,7 +160,7 @@ export default function RegisterPage() {
     <AnimatedPage className="w-full max-w-md">
       <Link
         href="/"
-        className="inline-flex items-center gap-2 text-sm text-kaika-slate-500 hover:text-kaika-slate-700 transition-colors mb-4 group"
+        className="inline-flex items-center gap-2 text-sm text-text-muted hover:text-text-secondary transition-colors mb-4 group"
       >
         <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
         Retour à l&apos;accueil
@@ -162,12 +168,12 @@ export default function RegisterPage() {
       <Card className="shadow-premium border-white/30">
         <CardHeader className="text-center pb-2">
           <motion.div
-            className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-kaika-lavender-400 via-kaika-peach-300 to-kaika-mint-400 flex items-center justify-center shadow-kaika mb-4"
+            className="mx-auto w-14 h-14 mb-4"
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.1, type: "spring", stiffness: 300 }}
           >
-            <Sparkles className="w-7 h-7 text-white" />
+            <KaikaLogo size={56} className="rounded-2xl shadow-rose" priority />
           </motion.div>
           <CardTitle className="text-2xl">Bienvenue sur Kaika</CardTitle>
           <CardDescription>
@@ -196,7 +202,7 @@ export default function RegisterPage() {
           <CardContent className="space-y-4 pt-0">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label htmlFor="firstName" className="text-sm font-medium leading-none text-kaika-slate-700">
+                <label htmlFor="firstName" className="text-sm font-medium leading-none text-text-secondary">
                   Prénom
                 </label>
                 <Input
@@ -210,7 +216,7 @@ export default function RegisterPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label htmlFor="lastName" className="text-sm font-medium leading-none text-kaika-slate-700">
+                <label htmlFor="lastName" className="text-sm font-medium leading-none text-text-secondary">
                   Nom
                 </label>
                 <Input
@@ -249,7 +255,7 @@ export default function RegisterPage() {
                 icon={<Lock className="w-4 h-4" />}
                 required
               />
-              <p className="text-xs text-kaika-slate-400">
+              <p className="text-xs text-text-muted">
                 Minimum 6 caractères
               </p>
             </div>
@@ -269,21 +275,20 @@ export default function RegisterPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button
+            <button
               type="submit"
-              variant="premium"
-              size="lg"
-              className="w-full"
-              loading={loading}
+              disabled={loading}
+              className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-200 hover:shadow-glow-rose active:scale-[0.98] disabled:opacity-50"
+              style={{ background: "linear-gradient(to right, #a584d6, #b38b94, #ffba9e)" }}
             >
-              Créer mon compte
-            </Button>
+              {loading ? "Création..." : "Créer mon compte"}
+            </button>
 
-            <p className="text-sm text-kaika-slate-500 text-center">
+            <p className="text-sm text-text-muted text-center">
               Déjà un compte ?{" "}
               <Link
                 href="/auth/login"
-                className="text-kaika-lavender-600 hover:text-kaika-lavender-700 font-medium transition-colors"
+                className="text-lilas-500 hover:text-lilas-400 font-medium transition-colors"
               >
                 Se connecter
               </Link>

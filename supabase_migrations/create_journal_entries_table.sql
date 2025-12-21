@@ -63,3 +63,11 @@ CREATE TRIGGER update_journal_entries_updated_at_trigger
 
 
 
+
+
+
+
+
+
+
+

@@ -316,3 +316,11 @@ Si vous rencontrez des problèmes :
 3. Vérifiez la configuration : `sudo nginx -t`
 
 
+
+
+
+
+
+
+
+

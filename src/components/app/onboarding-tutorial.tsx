@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Sparkles,
   CalendarDays,
   FolderOpen,
   BookOpen,
@@ -22,12 +21,14 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { KaikaLogo } from "@/components/app/kaika-logo";
 
 interface TutorialStep {
   title: string;
   description: string;
   icon: React.ReactNode;
-  gradient: string;
+  iconBg: string;
+  accentColor: string;
 }
 
 const tutorialSteps: TutorialStep[] = [
@@ -35,43 +36,49 @@ const tutorialSteps: TutorialStep[] = [
     title: "Bienvenue sur Kaika ! ✨",
     description:
       "Kaika est ton journal personnel pour capturer tes pensées, tes émotions et tes moments précieux. Commençons par découvrir les fonctionnalités principales.",
-    icon: <Sparkles className="w-12 h-12" />,
-    gradient: "from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400",
+    icon: <KaikaLogo size={32} className="rounded-xl" />,
+    iconBg: "bg-violet-100",
+    accentColor: "text-violet-600",
   },
   {
     title: "Nouvelle entrée",
     description:
       "Clique sur 'Nouvelle entrée' pour créer une entrée de journal. Tu peux écrire librement, ajouter ton humeur du jour et organiser tes pensées.",
-    icon: <Sparkles className="w-12 h-12" />,
-    gradient: "from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400",
+    icon: <BookOpen className="w-8 h-8" />,
+    iconBg: "bg-amber-50",
+    accentColor: "text-amber-600",
   },
   {
     title: "Journal quotidien",
     description:
       "Le journal quotidien te permet de suivre tes journées au fil du temps. Une entrée par jour pour garder une trace de ton parcours.",
-    icon: <CalendarDays className="w-12 h-12" />,
-    gradient: "from-kaika-lavender-200 to-kaika-lavender-400",
+    icon: <CalendarDays className="w-8 h-8" />,
+    iconBg: "bg-sky-50",
+    accentColor: "text-sky-600",
   },
   {
     title: "Mes classeurs",
     description:
       "Organise tes entrées dans des classeurs thématiques. Crée des collections pour différents sujets ou périodes de ta vie.",
-    icon: <FolderOpen className="w-12 h-12" />,
-    gradient: "from-kaika-peach-200 to-kaika-peach-400",
+    icon: <FolderOpen className="w-8 h-8" />,
+    iconBg: "bg-emerald-50",
+    accentColor: "text-emerald-600",
   },
   {
     title: "Ton parcours",
     description:
       "Suis tes statistiques : nombre d'entrées écrites, humeur dominante, et bientôt ton streak quotidien pour rester motivé(e) !",
-    icon: <Heart className="w-12 h-12" />,
-    gradient: "from-kaika-mint-200 to-kaika-mint-400",
+    icon: <Heart className="w-8 h-8" />,
+    iconBg: "bg-rose-50",
+    accentColor: "text-rose-500",
   },
   {
     title: "Paramètres",
     description:
       "Personnalise ton expérience dans les paramètres. Gère ton profil, tes préférences et tes données.",
-    icon: <Settings className="w-12 h-12" />,
-    gradient: "from-kaika-slate-200 to-kaika-slate-400",
+    icon: <Settings className="w-8 h-8" />,
+    iconBg: "bg-slate-100",
+    accentColor: "text-slate-600",
   },
 ];
 
@@ -138,87 +145,105 @@ export function OnboardingTutorial({ open, onClose }: OnboardingTutorialProps) {
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleComplete()}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden">
-        <div className={`bg-gradient-to-br ${currentStepData.gradient} p-8 text-white`}>
-          <DialogHeader className="space-y-4">
+      <DialogContent className="max-w-lg p-0 overflow-hidden border-0 shadow-2xl [&>button]:hidden">
+        {/* Header avec design épuré */}
+        <div className="relative px-8 pt-10 pb-8 bg-gradient-to-b from-stone-50 to-white">
+          {/* Bouton fermer */}
+          <button
+            onClick={handleComplete}
+            className="absolute top-4 right-4 p-2 rounded-full bg-stone-100 hover:bg-stone-200 transition-colors"
+            aria-label="Fermer"
+          >
+            <X className="w-4 h-4 text-stone-500" />
+          </button>
+          
+          <DialogHeader className="space-y-5">
             <motion.div
               key={currentStep}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className="flex flex-col items-center text-center space-y-4"
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="flex flex-col items-center text-center space-y-5"
             >
-              <div className="p-4 bg-white/20 rounded-2xl backdrop-blur-sm">
-                {currentStepData.icon}
+              {/* Icône avec fond subtil */}
+              <div className={`p-5 rounded-2xl ${currentStepData.iconBg}`}>
+                <div className={currentStepData.accentColor}>
+                  {currentStepData.icon}
+                </div>
               </div>
-              <DialogTitle className="text-2xl sm:text-3xl font-bold text-white">
-                {currentStepData.title}
-              </DialogTitle>
-              <DialogDescription className="text-white/90 text-base sm:text-lg max-w-md">
-                {currentStepData.description}
-              </DialogDescription>
+              
+              <div className="space-y-3">
+                <DialogTitle className="!text-2xl !font-semibold !text-stone-800 !tracking-tight">
+                  {currentStepData.title}
+                </DialogTitle>
+                <DialogDescription className="!text-stone-500 !text-base !leading-relaxed max-w-sm mx-auto">
+                  {currentStepData.description}
+                </DialogDescription>
+              </div>
             </motion.div>
           </DialogHeader>
         </div>
 
-        {/* Progress indicators */}
-        <div className="px-8 py-4 bg-white border-b border-kaika-slate-100">
-          <div className="flex items-center justify-center gap-2">
+        {/* Progress indicators - style minimaliste */}
+        <div className="px-8 py-5 bg-white border-t border-stone-100">
+          <div className="flex items-center justify-center gap-1.5">
             {tutorialSteps.map((_, index) => (
               <motion.div
                 key={index}
-                className={`h-2 rounded-full transition-all ${
+                className={`h-1.5 rounded-full transition-all duration-300 ${
                   index === currentStep
-                    ? "bg-kaika-lavender-500 w-8"
+                    ? "bg-stone-800 w-6"
                     : index < currentStep
-                    ? "bg-kaika-lavender-300 w-2"
-                    : "bg-kaika-slate-200 w-2"
+                    ? "bg-stone-400 w-1.5"
+                    : "bg-stone-200 w-1.5"
                 }`}
                 initial={false}
                 animate={{
-                  width: index === currentStep ? 32 : index < currentStep ? 8 : 8,
+                  width: index === currentStep ? 24 : 6,
                 }}
               />
             ))}
           </div>
-          <p className="text-center text-sm text-kaika-slate-500 mt-2">
+          <p className="text-center text-xs text-stone-400 mt-3 font-medium tracking-wide uppercase">
             Étape {currentStep + 1} sur {tutorialSteps.length}
           </p>
         </div>
 
-        {/* Navigation buttons */}
-        <div className="px-8 py-6 bg-white flex items-center justify-between">
-          <Button
-            variant="ghost"
+        {/* Navigation buttons - design raffiné */}
+        <div className="px-8 py-5 bg-white border-t border-stone-100 flex items-center justify-between">
+          <button
             onClick={handleSkip}
-            className="text-kaika-slate-500 hover:text-kaika-slate-700"
+            className="text-sm text-stone-400 hover:text-stone-600 transition-colors font-medium"
           >
             Passer
-          </Button>
+          </button>
 
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
+          <div className="flex items-center gap-2">
+            <button
               onClick={handlePrevious}
               disabled={isFirstStep}
-              className="flex items-center gap-2"
+              className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-stone-600 hover:text-stone-800 hover:bg-stone-50 rounded-full transition-all disabled:opacity-40 disabled:cursor-not-allowed border border-stone-200"
             >
               <ChevronLeft className="w-4 h-4" />
               Précédent
-            </Button>
-            <Button
+            </button>
+            <button
               onClick={handleNext}
-              className="flex items-center gap-2 bg-gradient-to-r from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 text-white hover:opacity-90"
+              className="flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-stone-800 hover:bg-stone-700 rounded-full transition-all shadow-sm"
             >
               {isLastStep ? "Commencer" : "Suivant"}
               {!isLastStep && <ChevronRight className="w-4 h-4" />}
-            </Button>
+            </button>
           </div>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
+
+
+
 
 
 

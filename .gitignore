@@ -44,3 +44,6 @@ ecosystem.config.js.bak
 .env.local
 .env.production
 .env.production.local
+
+# Cursor IDE
+.cursor/

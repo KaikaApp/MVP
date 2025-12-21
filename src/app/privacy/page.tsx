@@ -4,7 +4,6 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { 
-  Sparkles, 
   ArrowLeft, 
   Shield, 
   Eye, 
@@ -16,6 +15,7 @@ import {
   Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { KaikaLogo } from "@/components/app/kaika-logo";
 
 const sections = [
   {
@@ -158,11 +158,11 @@ export default function PrivacyPage() {
       >
         <Link href="/" className="flex items-center gap-3">
           <motion.div
-            className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-lavender-400 via-kaika-peach-300 to-kaika-mint-400 flex items-center justify-center shadow-soft"
+            className="w-10 h-10"
             whileHover={{ scale: 1.05, rotate: 5 }}
             whileTap={{ scale: 0.95 }}
           >
-            <Sparkles className="w-5 h-5 text-white" />
+            <KaikaLogo size={40} className="rounded-xl shadow-soft" />
           </motion.div>
           <span className="text-xl font-bold text-kaika-slate-800 tracking-tight">
             Kaika

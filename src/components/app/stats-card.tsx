@@ -14,15 +14,15 @@ interface StatsCardProps {
 }
 
 const gradients = {
-  lavender: "from-kaika-lavender-100 to-kaika-lavender-50",
-  peach: "from-kaika-peach-100 to-kaika-peach-50",
+  lavender: "from-lilas-100 to-lilas-50",
+  peach: "from-peach-100 to-peach-200/30",
   mint: "from-kaika-mint-100 to-kaika-mint-50",
 };
 
 const iconBgs = {
-  lavender: "bg-kaika-lavender-200 text-kaika-lavender-700",
-  peach: "bg-kaika-peach-200 text-kaika-peach-700",
-  mint: "bg-kaika-mint-200 text-kaika-mint-700",
+  lavender: "bg-lilas-200 text-lilas-500",
+  peach: "bg-peach-200 text-coral-400",
+  mint: "bg-kaika-mint-200 text-kaika-mint-600",
 };
 
 export const StatsCard = memo(function StatsCard({
@@ -57,15 +57,15 @@ export const StatsCard = memo(function StatsCard({
         >
           {icon}
         </div>
-        <div className="flex-1">
-          <p className="text-sm font-medium text-kaika-slate-500 mb-1">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-text-muted mb-1">
             {label}
           </p>
-          <p className="text-2xl font-bold text-kaika-slate-800">
+          <p className="text-2xl font-bold text-text-primary truncate">
             {value}
           </p>
           {sublabel && (
-            <p className="text-xs text-kaika-slate-400 mt-0.5">
+            <p className="text-xs text-text-light mt-0.5">
               {sublabel}
             </p>
           )}
@@ -88,4 +88,3 @@ export function StatsGrid({ children, className }: StatsGridProps) {
     </div>
   );
 }
-

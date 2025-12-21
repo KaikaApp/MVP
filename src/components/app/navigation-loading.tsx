@@ -3,8 +3,8 @@
 import { useEffect, useState, useRef, useContext } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles } from "lucide-react";
 import { NavigationLoadingContext } from "@/contexts/navigation-loading-context";
+import { KaikaLogo } from "@/components/app/kaika-logo";
 
 // Composant interne exporté pour être utilisé dans le wrapper
 export function NavigationLoadingInner() {
@@ -152,7 +152,7 @@ export function NavigationLoadingInner() {
           >
             {/* Logo animé */}
             <motion.div
-              className="w-16 h-16 rounded-2xl bg-gradient-to-br from-kaika-lavender-400 via-kaika-peach-300 to-kaika-mint-400 flex items-center justify-center shadow-kaika"
+              className="w-16 h-16"
               animate={{
                 scale: [1, 1.1, 1],
                 rotate: [0, 5, -5, 0],
@@ -163,7 +163,7 @@ export function NavigationLoadingInner() {
                 ease: "easeInOut",
               }}
             >
-              <Sparkles className="w-8 h-8 text-white" />
+              <KaikaLogo size={64} className="rounded-2xl shadow-kaika" priority />
             </motion.div>
 
             {/* Barre de progression */}
