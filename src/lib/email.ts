@@ -1,7 +1,14 @@
 import { Resend } from "resend";
 
-// Initialisation du client Resend
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Initialisation lazy du client Resend (évite l'erreur au build time)
+let resendInstance: Resend | null = null;
+
+function getResend(): Resend {
+  if (!resendInstance) {
+    resendInstance = new Resend(process.env.RESEND_API_KEY || "");
+  }
+  return resendInstance;
+}
 
 // Email de l'expéditeur (doit être vérifié dans Resend)
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
@@ -34,7 +41,7 @@ export async function sendContactEmail(data: ContactEmailData) {
     const reasonLabel = data.reason ? reasonLabels[data.reason] || data.reason : "Non spécifié";
 
     // Email pour l'équipe Kaika
-    const { data: emailData, error } = await resend.emails.send({
+    const { data: emailData, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to: CONTACT_EMAIL,
       replyTo: data.email,
@@ -121,7 +128,7 @@ export async function sendContactConfirmationEmail(email: string, name: string) 
       return; // Ne pas échouer si l'API key n'est pas configurée
     }
 
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
       subject: "Merci de nous avoir contactés - Kaika",
@@ -196,7 +203,7 @@ export async function sendLoginNotificationEmail(email: string, name?: string) {
       timeZone: "Europe/Paris",
     });
 
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
       subject: "🔐 Connexion détectée sur votre compte Kaika",
@@ -284,7 +291,7 @@ export async function sendWelcomeEmail(email: string, name?: string) {
 
     const displayName = name || email.split("@")[0];
 
-    await resend.emails.send({
+    await getResend().emails.send({
       from: FROM_EMAIL,
       to: email,
       subject: "✨ Bienvenue sur Kaika !",
@@ -393,7 +400,7 @@ export async function sendEmail(data: SendEmailData) {
       return { success: false, error: "RESEND_API_KEY non configurée" };
     }
 
-    const { data: emailData, error } = await resend.emails.send({
+    const { data: emailData, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to: data.to,
       subject: data.subject,
