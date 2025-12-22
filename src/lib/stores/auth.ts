@@ -32,6 +32,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   setError: (error) => set({ error }),
 
   signIn: async (email, password) => {
+    // #region agent log
+    console.log('[DEBUG-H1] signIn called with email:', email?.substring(0,3) + '***');
+    fetch('http://127.0.0.1:7244/ingest/0732d9b3-f95e-4664-b66e-39d12ae05d37',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'auth.ts:signIn:entry',message:'signIn function entry',data:{hasEmail:!!email},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
+    
     const supabase = createClient();
     set({ loading: true, error: null });
     
@@ -194,6 +199,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   signInWithGoogle: async () => {
+    // #region agent log
+    console.log('[DEBUG-H1] signInWithGoogle called');
+    fetch('http://127.0.0.1:7244/ingest/0732d9b3-f95e-4664-b66e-39d12ae05d37',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'auth.ts:signInWithGoogle:entry',message:'signInWithGoogle function entry',data:{},timestamp:Date.now(),sessionId:'debug-session',hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
+    
     const supabase = createClient();
     set({ oauthLoading: 'google', error: null });
 
