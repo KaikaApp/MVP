@@ -64,9 +64,9 @@ export default function DailyEntryPage() {
   const deleteEntry = useDailyJournalStore((state) => state.deleteEntry);
   const setCurrentEntry = useDailyJournalStore((state) => state.setCurrentEntry);
 
-  const dateObj = new Date(dateParam + "T12:00:00");
+  const dateObj = useMemo(() => new Date(dateParam + "T12:00:00"), [dateParam]);
   const isValidDate = !isNaN(dateObj.getTime());
-  const today = new Date().toISOString().split("T")[0];
+  const today = useMemo(() => new Date().toISOString().split("T")[0], []);
   const isFuture = dateParam > today;
 
   const defaultMeta: JournalEditorMeta = useMemo(

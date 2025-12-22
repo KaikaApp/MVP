@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useJournalStore, useDashboardData } from "@/lib/stores/journal";
 import { useAuthStore } from "@/lib/stores/auth";
@@ -87,12 +87,14 @@ export default function DashboardPage() {
   }, [user?.id, fetchDailyRitual]);
 
   // Activity criteria for header
-  const daysSinceLastEntry = dashboardData.activityState === "inactive" 
-    ? Math.floor(
-        (Date.now() - new Date(dashboardData.lastEntry?.created_at || Date.now()).getTime()) /
-          (1000 * 60 * 60 * 24)
-      )
-    : null;
+  const daysSinceLastEntry = useMemo(() => {
+    if (dashboardData.activityState !== "inactive") return null;
+    const now = Date.now();
+    const lastEntryDate = dashboardData.lastEntry?.created_at 
+      ? new Date(dashboardData.lastEntry.created_at).getTime() 
+      : now;
+    return Math.floor((now - lastEntryDate) / (1000 * 60 * 60 * 24));
+  }, [dashboardData.activityState, dashboardData.lastEntry?.created_at]);
 
   return (
     <AnimatedPage>
