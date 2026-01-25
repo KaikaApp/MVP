@@ -1,7 +1,79 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
+/**
+ * Feature Flags - Mode MVP
+ * 
+ * En mode MVP (true), les routes non-MVP sont bloquées et redirigent vers /dashboard
+ * Changer en false pour activer toutes les fonctionnalités
+ */
+const IS_MVP_MODE = true;
+
+// Routes bloquées en mode MVP (seront redirigées vers /dashboard)
+const NON_MVP_ROUTES = [
+  "/story",
+  "/fables",
+  "/complice",
+  "/coedition",
+  "/sos",
+  "/atelier/stickers",
+  "/atelier/totems",
+  "/atelier/packs",
+  "/atelier/inventory",
+];
+
+// APIs bloquées en mode MVP
+const NON_MVP_API_ROUTES = [
+  "/api/story",
+  "/api/fables",
+  "/api/complice",
+  "/api/coedition",
+  "/api/sos",
+  "/api/emma",
+];
+
+/**
+ * Vérifie si une route doit être bloquée en mode MVP
+ */
+function isRouteBlocked(pathname: string): boolean {
+  if (!IS_MVP_MODE) return false;
+
+  // Vérifier les routes pages
+  for (const route of NON_MVP_ROUTES) {
+    if (pathname === route || pathname.startsWith(route + "/")) {
+      return true;
+    }
+  }
+
+  // Vérifier les routes API
+  for (const route of NON_MVP_API_ROUTES) {
+    if (pathname === route || pathname.startsWith(route + "/")) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Vérifier si la route est bloquée en mode MVP
+  if (isRouteBlocked(pathname)) {
+    // Pour les API, retourner une erreur 404
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "Cette fonctionnalité n'est pas disponible dans cette version." },
+        { status: 404 }
+      );
+    }
+    
+    // Pour les pages, rediriger vers le dashboard
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    return NextResponse.redirect(url);
+  }
+
   try {
     return await updateSession(request);
   } catch (error) {

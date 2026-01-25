@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Calendar, Sparkles, Download } from "lucide-react";
+import { Calendar, Download } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCompliceStore } from "@/lib/stores/complice";
 import { WeeklyRecapCard } from "./CompliceStats";

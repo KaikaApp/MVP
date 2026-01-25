@@ -33,6 +33,8 @@ export interface Binder {
   slug: string; // URL-safe identifier (ex: "mon-classeur-a7x3")
   description?: string;
   icon?: string;
+  icon_image?: string; // URL de l'image d'icône (remplace emoji)
+  cover_image?: string; // URL de l'image de couverture
   color?: string;
   order: number;
   created_at: string;

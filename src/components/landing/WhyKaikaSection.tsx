@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { PenLine, Heart, TrendingUp, Users } from "lucide-react";
 import { FloatingBlobs } from "./illustrations/FloatingBlobs";
 
@@ -47,13 +46,7 @@ export function WhyKaikaSection() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
-        <motion.div
-          className="text-center mb-16 md:mb-20"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-16 md:mb-20">
           <span className="inline-block px-4 py-1.5 rounded-full bg-rose-100 text-dusty text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Notre mission
           </span>
@@ -65,38 +58,23 @@ export function WhyKaikaSection() {
             comprendre ses émotions et se reconnecter à elle-même. 
             <span className="text-dusty font-medium"> Kaika est ce refuge.</span>
           </p>
-        </motion.div>
+        </div>
 
         {/* Emotional quote */}
-        <motion.div
-          className="max-w-3xl mx-auto mb-16 text-center"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.2, duration: 0.6 }}
-        >
+        <div className="max-w-3xl mx-auto mb-16 text-center">
           <blockquote className="text-xl sm:text-2xl font-display text-text-primary italic leading-relaxed">
             "L'écriture est un acte de courage. Poser des mots sur ce que l'on ressent, 
             c'est déjà commencer à guérir."
           </blockquote>
-        </motion.div>
+        </div>
 
         {/* Pillars Grid */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {pillars.map((pillar, index) => {
+          {pillars.map((pillar) => {
             const IconComponent = pillar.icon;
             return (
-              <motion.div
-                key={pillar.title}
-                initial={{ opacity: 0, y: 25 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ delay: index * 0.1, duration: 0.5 }}
-              >
-                <motion.div
-                  className="card-feminine h-full text-center p-8"
-                  whileHover={{ y: -6 }}
-                >
+              <div key={pillar.title}>
+                <div className="card-feminine h-full text-center p-8 transition-transform duration-300 hover:-translate-y-1">
                   {/* Icon */}
                   <div
                     className={`w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br ${pillar.color} flex items-center justify-center shadow-lg`}
@@ -113,8 +91,8 @@ export function WhyKaikaSection() {
                   <p className="text-text-secondary leading-relaxed text-sm">
                     {pillar.description}
                   </p>
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -122,4 +100,3 @@ export function WhyKaikaSection() {
     </section>
   );
 }
-

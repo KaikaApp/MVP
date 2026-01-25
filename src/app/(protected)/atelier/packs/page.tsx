@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Package, Clock, Crown, Sparkles, Check } from "lucide-react";
+import { Package, Clock, Crown, Gift, Check } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { AtelierNav } from "@/components/atelier/AtelierNav";
 import { PackCard } from "@/components/atelier/PackCard";
@@ -163,7 +163,7 @@ export default function PacksPage() {
           className="mb-10"
         >
           <div className="flex items-center gap-3 mb-6">
-            <Sparkles className="w-5 h-5 text-kaika-lavender-500" />
+            <Gift className="w-5 h-5 text-kaika-lavender-500" />
             <h2 className="text-xl font-serif font-medium text-text-primary">
               Collections permanentes
             </h2>
@@ -425,7 +425,7 @@ function PackDetailModal({
           <div className="mt-8 space-y-3">
             {isComplete ? (
               <div className="flex items-center justify-center gap-2 py-4 text-kaika-mint-600 font-medium">
-                <Sparkles className="w-5 h-5" />
+                <Check className="w-5 h-5" />
                 <span>Collection complète !</span>
               </div>
             ) : isLocked ? (
@@ -446,7 +446,7 @@ function PackDetailModal({
                 loading={acquireLoading}
                 className="w-full"
               >
-                <Sparkles className="w-4 h-4 mr-2" />
+                <Gift className="w-4 h-4 mr-2" />
                 Débloquer ce pack
               </Button>
             )}
@@ -460,4 +460,5 @@ function PackDetailModal({
     </>
   );
 }
+
 

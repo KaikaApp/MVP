@@ -46,3 +46,4 @@ CREATE TRIGGER update_binder_folders_updated_at_trigger
   EXECUTE FUNCTION update_binders_updated_at();
 
 
+

@@ -145,7 +145,8 @@ export default function JoinProjectPage() {
             {isAuthenticated ? (
               <button
                 onClick={handleJoin}
-                className="w-full py-3 px-4 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
+                className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] flex items-center justify-center gap-2"
+                style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)" }}
               >
                 <span>Rejoindre le projet</span>
                 <ArrowRight className="w-5 h-5" />
@@ -157,13 +158,15 @@ export default function JoinProjectPage() {
                 </p>
                 <Link
                   href={`/auth/login?redirect=/coedition/join/${token}`}
-                  className="block w-full py-3 px-4 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-medium transition-colors text-center"
+                  className="block w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] text-center leading-[3rem]"
+                  style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)" }}
                 >
                   Se connecter
                 </Link>
                 <Link
                   href={`/auth/register?redirect=/coedition/join/${token}`}
-                  className="block w-full py-3 px-4 bg-cream-100 hover:bg-cream-200 text-text-primary rounded-xl font-medium transition-colors text-center"
+                  className="block w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] text-center leading-[3rem]"
+                  style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)" }}
                 >
                   Créer un compte
                 </Link>
@@ -226,4 +229,5 @@ export default function JoinProjectPage() {
     </div>
   );
 }
+
 

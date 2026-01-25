@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,27 +20,47 @@ import {
   BookOpen,
   Heart,
   HeartHandshake,
-  Sparkles,
+  Cat,
   Users,
+  Palette,
 } from "lucide-react";
 import { KaikaLogo } from "@/components/app/kaika-logo";
+import { isFeatureEnabled, Feature, isMvpMode } from "@/lib/feature-flags";
 
 interface AppShellProps {
   children: ReactNode;
 }
 
-const navItems = [
-  { href: "/dashboard", icon: Home, label: "Accueil", color: "text-dusty" },
-  { href: "/daily", icon: CalendarDays, label: "Journal quotidien", color: "text-lilas-500" },
-  { href: "/binders", icon: FolderOpen, label: "Classeurs", color: "text-gold-500" },
-  { href: "/complice", icon: Heart, label: "Complice", color: "text-dusty" },
-  { href: "/coedition", icon: Users, label: "Co-édition", color: "text-indigo-500" },
-  { href: "/sos", icon: HeartHandshake, label: "Entraide", color: "text-rose-500" },
-  { href: "/fables", icon: BookOpen, label: "Fables", color: "text-coral-400" },
-  { href: "/kaidex", icon: Sparkles, label: "Kaidex", color: "text-lilas-500" },
-  { href: "/story", icon: MessageCircle, label: "Mode Story", color: "text-plum-500" },
-  { href: "/journal/new", icon: PenLine, label: "Nouvelle entrée", color: "text-coral-400" },
+interface NavItem {
+  href: string;
+  icon: React.ElementType;
+  label: string;
+  color: string;
+  feature?: Feature;
+}
+
+// Tous les items de navigation avec leur feature associée
+const allNavItems: NavItem[] = [
+  { href: "/dashboard", icon: Home, label: "Accueil", color: "text-dusty", feature: "dashboard" },
+  { href: "/daily", icon: CalendarDays, label: "Journal quotidien", color: "text-lilas-500", feature: "daily" },
+  { href: "/binders", icon: FolderOpen, label: "Classeurs", color: "text-gold-500", feature: "binders" },
+  { href: "/complice", icon: Heart, label: "Complice", color: "text-dusty", feature: "complice" },
+  { href: "/coedition", icon: Users, label: "Co-édition", color: "text-indigo-500", feature: "coedition" },
+  { href: "/sos", icon: HeartHandshake, label: "Entraide", color: "text-rose-500", feature: "sos" },
+  { href: "/fables", icon: BookOpen, label: "Fables", color: "text-coral-400", feature: "fables" },
+  { href: "/kaidex", icon: Cat, label: "Kaidex", color: "text-lilas-500", feature: "kaidex" },
+  { href: "/story", icon: MessageCircle, label: "Mode Story", color: "text-plum-500", feature: "story" },
+  { href: "/atelier", icon: Palette, label: "Atelier", color: "text-amber-500", feature: "atelier" },
+  { href: "/journal/new", icon: PenLine, label: "Nouvelle entrée", color: "text-coral-400", feature: "journal" },
 ];
+
+// Filtrer les items selon les features activées
+function getFilteredNavItems(): NavItem[] {
+  return allNavItems.filter(item => {
+    if (!item.feature) return true;
+    return isFeatureEnabled(item.feature);
+  });
+}
 
 const bottomNavItems = [
   { href: "/settings", icon: Settings, label: "Paramètres" },
@@ -52,6 +72,9 @@ export function AppShell({ children }: AppShellProps) {
   const { user, signOut } = useAuthStore();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Filtrer les items de navigation selon le mode (MVP/Full)
+  const navItems = useMemo(() => getFilteredNavItems(), []);
 
   const handleSignOut = async () => {
     await signOut();
@@ -59,10 +82,17 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   const getUserInitial = () => {
+    if (user?.user_metadata?.first_name) {
+      return user.user_metadata.first_name[0].toUpperCase();
+    }
     if (user?.user_metadata?.full_name) {
       return user.user_metadata.full_name[0].toUpperCase();
     }
     return user?.email?.[0]?.toUpperCase() || "?";
+  };
+
+  const getUserAvatarUrl = () => {
+    return user?.user_metadata?.avatar_url || null;
   };
 
   const getUserName = () => {
@@ -215,9 +245,17 @@ export function AppShell({ children }: AppShellProps) {
                 "flex items-center gap-3 p-2 rounded-xl bg-cream-50",
                 !sidebarCollapsed && "pr-3"
               )}>
-                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-dusty-light to-lilas-300 flex items-center justify-center text-white font-medium text-sm flex-shrink-0">
-                  {getUserInitial()}
-                </div>
+                {getUserAvatarUrl() ? (
+                  <img 
+                    src={getUserAvatarUrl()!} 
+                    alt="Avatar" 
+                    className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-dusty-light to-lilas-300 flex items-center justify-center text-white font-medium text-sm flex-shrink-0">
+                    {getUserInitial()}
+                  </div>
+                )}
                 <AnimatePresence>
                   {!sidebarCollapsed && (
                     <motion.div
@@ -339,9 +377,17 @@ export function AppShell({ children }: AppShellProps) {
                   <>
                     <div className="border-t border-cream-200 my-3" />
                     <div className="flex items-center gap-3 px-4 py-2">
-                      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-dusty-light to-lilas-300 flex items-center justify-center text-white font-medium text-sm">
-                        {getUserInitial()}
-                      </div>
+                      {getUserAvatarUrl() ? (
+                        <img 
+                          src={getUserAvatarUrl()!} 
+                          alt="Avatar" 
+                          className="w-9 h-9 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-dusty-light to-lilas-300 flex items-center justify-center text-white font-medium text-sm">
+                          {getUserInitial()}
+                        </div>
+                      )}
                       <div className="flex-1">
                         <p className="text-sm font-medium text-text-primary">
                           {getUserName()}

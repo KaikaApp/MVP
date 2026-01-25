@@ -119,3 +119,4 @@ export function NoteCard({ note, onClick }: { note: any; onClick: () => void }) 
 
 
 
+

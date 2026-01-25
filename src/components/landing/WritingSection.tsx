@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { BookOpen, FolderOpen, Search, TreePine, MessageCircle, FileText, Download } from "lucide-react";
 import { TreeOfLife } from "./illustrations/TreeOfLife";
 import { NotebookIllustration } from "./illustrations/NotebookIllustration";
@@ -16,13 +15,7 @@ export function WritingSection() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
-        <motion.div
-          className="text-center mb-16 md:mb-20"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-16 md:mb-20">
           <span className="inline-block px-4 py-1.5 rounded-full bg-rose-100 text-dusty text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Écriture & Introspection
           </span>
@@ -32,17 +25,12 @@ export function WritingSection() {
           <p className="text-lg text-text-secondary max-w-lg mx-auto">
             Journal, classeurs, ou exploration guidée de votre histoire personnelle
           </p>
-        </motion.div>
+        </div>
 
         {/* Two columns layout */}
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
           {/* Journal & Classeurs */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <div>
             <div className="card-feminine h-full">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400 to-dusty flex items-center justify-center">
@@ -70,30 +58,21 @@ export function WritingSection() {
                 ].map((item, index) => {
                   const IconComponent = item.icon;
                   return (
-                    <motion.div
+                    <div
                       key={index}
                       className="flex items-center gap-3 p-3 rounded-xl bg-cream-50/50"
-                      initial={{ opacity: 0, x: -10 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.3 + index * 0.1 }}
                     >
                       <IconComponent className="w-4 h-4 text-dusty shrink-0" />
                       <span className="text-sm text-text-secondary">{item.text}</span>
-                    </motion.div>
+                    </div>
                   );
                 })}
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Story Mode - Tree of Life */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
+          <div>
             <div className="card-feminine h-full relative overflow-hidden">
               {/* Decorative gradient */}
               <div className="absolute top-0 right-0 w-32 h-32 bg-lilas-100/30 rounded-full blur-3xl" />
@@ -113,7 +92,7 @@ export function WritingSection() {
 
                 {/* Tree illustration */}
                 <div className="mb-6 flex justify-center">
-                  <TreeOfLife className="w-40 h-56" />
+                  <TreeOfLife className="w-40 h-56" animated={false} />
                 </div>
 
                 {/* Description */}
@@ -132,26 +111,21 @@ export function WritingSection() {
                   ].map((item, index) => {
                     const IconComponent = item.icon;
                     return (
-                      <motion.div
+                      <div
                         key={index}
                         className="flex items-center gap-3 p-3 rounded-xl bg-lilas-50/50"
-                        initial={{ opacity: 0, x: 10 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: 0.4 + index * 0.1 }}
                       >
                         <IconComponent className="w-4 h-4 text-lilas-500 shrink-0" />
                         <span className="text-sm text-text-secondary">{item.text}</span>
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
-

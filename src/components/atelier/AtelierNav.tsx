@@ -3,62 +3,80 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import { useMemo } from "react";
 import { 
   Palette, 
   Scroll, 
   Sticker, 
-  Sparkles, 
+  Home, 
   Package, 
   Archive,
   ArrowLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isFeatureEnabled, Feature } from "@/lib/feature-flags";
 
 interface NavItem {
   href: string;
   label: string;
   icon: React.ElementType;
   color: string;
+  feature?: Feature;
 }
 
-const NAV_ITEMS: NavItem[] = [
+// Tous les items de navigation Atelier avec leur feature associée
+const ALL_NAV_ITEMS: NavItem[] = [
   { 
     href: "/atelier", 
     label: "Accueil", 
-    icon: Sparkles, 
-    color: "text-amber-500" 
+    icon: Home, 
+    color: "text-amber-500",
+    feature: "atelier"
   },
   { 
     href: "/atelier/themes", 
     label: "Thèmes", 
     icon: Palette, 
-    color: "text-pink-500" 
+    color: "text-pink-500",
+    feature: "atelier_themes"
   },
   { 
     href: "/atelier/stickers", 
     label: "Stickers", 
     icon: Sticker, 
-    color: "text-purple-500" 
+    color: "text-purple-500",
+    feature: "atelier_stickers"
   },
   { 
     href: "/atelier/totems", 
     label: "Totems", 
     icon: Scroll, 
-    color: "text-indigo-500" 
+    color: "text-indigo-500",
+    feature: "atelier_totems"
   },
   { 
     href: "/atelier/packs", 
     label: "Packs", 
     icon: Package, 
-    color: "text-blue-500" 
+    color: "text-blue-500",
+    feature: "atelier_packs"
   },
   { 
     href: "/atelier/inventory", 
     label: "Inventaire", 
     icon: Archive, 
-    color: "text-teal-500" 
+    color: "text-teal-500",
+    feature: "atelier_inventory"
   },
 ];
+
+// Filtrer les items selon les features activées
+function getFilteredNavItems(): NavItem[] {
+  return ALL_NAV_ITEMS.filter(item => {
+    if (!item.feature) return true;
+    return isFeatureEnabled(item.feature);
+  });
+}
 
 interface AtelierNavProps {
   showBackButton?: boolean;
@@ -66,6 +84,9 @@ interface AtelierNavProps {
 
 export function AtelierNav({ showBackButton = true }: AtelierNavProps) {
   const pathname = usePathname();
+  
+  // Filtrer les items selon le mode (MVP/Full)
+  const navItems = useMemo(() => getFilteredNavItems(), []);
   
   return (
     <div className="mb-8">
@@ -82,7 +103,7 @@ export function AtelierNav({ showBackButton = true }: AtelierNavProps) {
       
       {/* Navigation tabs */}
       <nav className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
-        {NAV_ITEMS.map((item, index) => {
+        {navItems.map((item, index) => {
           const isActive = 
             item.href === "/atelier" 
               ? pathname === "/atelier" 
@@ -132,10 +153,13 @@ export function AtelierNav({ showBackButton = true }: AtelierNavProps) {
 export function AtelierNavCompact() {
   const pathname = usePathname();
   
+  // Filtrer les items selon le mode (MVP/Full)
+  const navItems = useMemo(() => getFilteredNavItems(), []);
+  
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/80 backdrop-blur-lg border-t border-cream-200 px-2 py-2 safe-area-pb md:hidden">
       <nav className="flex items-center justify-around">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const isActive = 
             item.href === "/atelier" 
               ? pathname === "/atelier" 
@@ -174,4 +198,5 @@ export function AtelierNavCompact() {
     </div>
   );
 }
+
 

@@ -2,7 +2,7 @@
 
 import { memo, useRef, useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Minus, Send, Sparkles, Wind, PenLine } from "lucide-react";
+import { X, Minus, Send, Wind, PenLine } from "lucide-react";
 import { useEmmaStore, useEmmaMessages, useEmmaLoading } from "@/lib/stores/emma";
 import type { EmmaMessage } from "@/lib/emma/types";
 import { EMOTION_LABELS } from "@/lib/emma/types";
@@ -203,7 +203,6 @@ const MessageBubble = memo(function MessageBubble({ message }: { message: EmmaMe
         {/* Badge émotion détectée (discret) */}
         {isEmma && message.analysis && (
           <div className="mt-2 flex items-center gap-1 text-xs text-text-muted">
-            <Sparkles className="w-3 h-3" />
             <span>
               {EMOTION_LABELS[message.analysis.emotion_primary]?.emoji}{" "}
               {EMOTION_LABELS[message.analysis.emotion_primary]?.label}
@@ -216,4 +215,5 @@ const MessageBubble = memo(function MessageBubble({ message }: { message: EmmaMe
 });
 
 export default EmmaChat;
+
 

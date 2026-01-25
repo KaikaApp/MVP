@@ -432,3 +432,4 @@ GRANT EXECUTE ON FUNCTION check_kaidex_discoveries(UUID) TO authenticated;
 
 
 
+

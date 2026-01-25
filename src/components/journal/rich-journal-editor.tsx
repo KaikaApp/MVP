@@ -1,25 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
   Bold,
-  Eraser,
-  Heading1,
   Heading2,
-  Heading3,
   Image as ImageIcon,
   List,
   ListOrdered,
   Link as LinkIcon,
   Music,
-  Palette,
   Quote,
   Settings2,
-  Video,
-  Bookmark,
+  Clock,
+  Flame,
+  PenLine,
+  Target,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -54,8 +54,29 @@ const DEFAULT_META: JournalEditorMeta = {
   ambience: { enabled: false, preset: "pluie", volume: 0.18 },
 };
 
+// Options de polices façon Gmail
+const FONT_OPTIONS = [
+  { id: "sans", label: "Sans Serif", fontFamily: "var(--font-outfit), system-ui, sans-serif" },
+  { id: "serif", label: "Serif", fontFamily: "var(--font-serif-display), Georgia, serif" },
+  { id: "mono", label: "Monospace", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+  { id: "cursive", label: "Cursive", fontFamily: "'Comic Sans MS', cursive" },
+  { id: "georgia", label: "Georgia", fontFamily: "Georgia, 'Times New Roman', serif" },
+  { id: "arial", label: "Arial", fontFamily: "Arial, Helvetica, sans-serif" },
+  { id: "verdana", label: "Verdana", fontFamily: "Verdana, Geneva, sans-serif" },
+  { id: "trebuchet", label: "Trebuchet", fontFamily: "'Trebuchet MS', sans-serif" },
+] as const;
+
+// Options de tailles façon Gmail
+const SIZE_OPTIONS = [
+  { id: "xs", label: "Très petit", size: 12 },
+  { id: "sm", label: "Petit", size: 14 },
+  { id: "md", label: "Normal", size: 16 },
+  { id: "lg", label: "Grand", size: 18 },
+  { id: "xl", label: "Très grand", size: 22 },
+  { id: "xxl", label: "Énorme", size: 26 },
+] as const;
+
 function mapFontSizeToExecCommand(px: number): string {
-  // execCommand fontSize: 1..7 (approx)
   if (px <= 12) return "2";
   if (px <= 14) return "3";
   if (px <= 16) return "4";
@@ -65,20 +86,12 @@ function mapFontSizeToExecCommand(px: number): string {
   return "7";
 }
 
-/**
- * Génère la classe CSS du thème de l'éditeur
- * Supporte les thèmes de base et les thèmes de l'Atelier
- */
 function themeClass(meta: JournalEditorMeta) {
   const themeId = meta.themeId;
-  
-  // Thèmes de base
   if (themeId === "minimal") return "journal-theme-minimal";
   if (themeId === "papier-rose") return "journal-theme-paper-rose";
   if (themeId === "papier-lilas") return "journal-theme-paper-lilas";
   if (themeId === "papier-cream") return "journal-theme-paper-cream";
-  
-  // Thèmes premium de l'Atelier (papiers)
   if (themeId === "parchemin-ancien") return "journal-paper-parchemin";
   if (themeId === "kraft-naturel") return "journal-paper-kraft";
   if (themeId === "floral-subtil") return "journal-paper-floral";
@@ -87,46 +100,59 @@ function themeClass(meta: JournalEditorMeta) {
   if (themeId === "neige-douce") return "journal-paper-snow";
   if (themeId === "prairie-fleurie") return "journal-paper-meadow";
   if (themeId === "ciel-etoile") return "journal-paper-starry";
-  
-  // Par défaut
   return "journal-theme-paper-cream";
 }
 
-/**
- * Génère la classe CSS du cadre de l'éditeur
- * Supporte les cadres de base et les cadres de l'Atelier
- */
 function frameClass(meta: JournalEditorMeta) {
   const frameId = meta.frameId;
-  
-  // Cadres de base
   if (frameId === "gold" || frameId === "simple-gold") return "journal-frame-gold";
   if (frameId === "rose" || frameId === "simple-rose") return "journal-frame-rose";
   if (frameId === "none") return "journal-frame-none";
-  
-  // Cadres premium de l'Atelier
   if (frameId === "vintage-coins") return "journal-frame-vintage";
   if (frameId === "art-nouveau") return "journal-frame-art-nouveau";
   if (frameId === "floral-border") return "journal-frame-floral";
-  
-  // Par défaut
   return "journal-frame-none";
 }
 
-/**
- * Génère la classe CSS de l'ambiance visuelle
- */
 function ambianceClass(meta: JournalEditorMeta) {
   const ambianceId = (meta as any).ambianceId;
   if (!ambianceId) return "";
-  
   if (ambianceId === "sepia-doux") return "journal-ambiance-sepia";
   if (ambianceId === "lumiere-doree") return "journal-ambiance-golden";
   if (ambianceId === "brume-matinale") return "journal-ambiance-mist";
   if (ambianceId === "clair-de-lune") return "journal-ambiance-moonlight";
   if (ambianceId === "voie-lactee") return "journal-ambiance-milkyway";
-  
   return "";
+}
+
+// Hook pour compter les mots
+function useWordCount(text: string) {
+  return useMemo(() => {
+    if (!text.trim()) return 0;
+    return text.trim().split(/\s+/).filter(Boolean).length;
+  }, [text]);
+}
+
+// Hook pour le temps d'écriture
+function useWritingTime(isActive: boolean) {
+  const [seconds, setSeconds] = useState(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (isActive) {
+      intervalRef.current = setInterval(() => {
+        setSeconds((s) => s + 1);
+      }, 1000);
+    } else if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [isActive]);
+
+  const minutes = Math.floor(seconds / 60);
+  return { seconds, minutes };
 }
 
 export function RichJournalEditor({
@@ -135,12 +161,16 @@ export function RichJournalEditor({
   templates = [],
   placeholder = "Écris ici…",
   onChange,
+  streak = 0,
+  dailyGoal = 100,
 }: {
   initialHtml?: string;
   initialMeta?: Partial<JournalEditorMeta>;
   templates?: JournalTemplate[];
   placeholder?: string;
   onChange?: (value: JournalEditorValue) => void;
+  streak?: number;
+  dailyGoal?: number;
 }) {
   const editorRef = useRef<HTMLDivElement | null>(null);
   const lastEmittedRef = useRef<string>("");
@@ -150,6 +180,25 @@ export function RichJournalEditor({
   const [headings, setHeadings] = useState<JournalHeading[]>([]);
   const ambienceEngineRef = useRef<AmbienceEngine | null>(null);
   const [ambiencePlaying, setAmbiencePlaying] = useState(false);
+  const [currentText, setCurrentText] = useState("");
+  
+  // Floating toolbar
+  const [showFloatingToolbar, setShowFloatingToolbar] = useState(false);
+  const [toolbarPosition, setToolbarPosition] = useState({ top: 0, left: 0 });
+  const floatingToolbarRef = useRef<HTMLDivElement>(null);
+  
+  
+  // Dropdowns de formatage (style Gmail)
+  const [showFontMenu, setShowFontMenu] = useState(false);
+  const [showSizeMenu, setShowSizeMenu] = useState(false);
+  const fontMenuRef = useRef<HTMLDivElement>(null);
+  const sizeMenuRef = useRef<HTMLDivElement>(null);
+  
+  // Stats
+  const wordCount = useWordCount(currentText);
+  const { minutes } = useWritingTime(isFocused);
+  const progress = Math.min((wordCount / dailyGoal) * 100, 100);
+  
   const [activeFormats, setActiveFormats] = useState(() => ({
     bold: false,
     italic: false,
@@ -166,6 +215,20 @@ export function RichJournalEditor({
     link: false,
   }));
   const rafRef = useRef<number | null>(null);
+
+  // Fermer les menus de formatage en cliquant à l'extérieur
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (fontMenuRef.current && !fontMenuRef.current.contains(e.target as Node)) {
+        setShowFontMenu(false);
+      }
+      if (sizeMenuRef.current && !sizeMenuRef.current.contains(e.target as Node)) {
+        setShowSizeMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const selectionIsInsideEditor = () => {
     const root = editorRef.current;
@@ -189,19 +252,49 @@ export function RichJournalEditor({
 
   const normalizeFormatBlock = (value: string) => {
     const v = (value || "").toUpperCase().trim();
-    // Certains navigateurs renvoient "<H1>" etc.
     return v.replace(/[<>]/g, "");
   };
+
+  // Position de la toolbar flottante
+  const updateFloatingToolbarPosition = useCallback(() => {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+      setShowFloatingToolbar(false);
+      return;
+    }
+    
+    if (!selectionIsInsideEditor()) {
+      setShowFloatingToolbar(false);
+      return;
+    }
+
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const editorRect = editorRef.current?.getBoundingClientRect();
+    
+    if (!editorRect) return;
+    
+    // Position au-dessus de la sélection
+    const top = rect.top - editorRect.top - 50;
+    const left = rect.left - editorRect.left + (rect.width / 2) - 100;
+    
+    setToolbarPosition({
+      top: Math.max(0, top),
+      left: Math.max(0, Math.min(left, editorRect.width - 200)),
+    });
+    setShowFloatingToolbar(true);
+  }, []);
 
   const scheduleActiveRefresh = () => {
     if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     rafRef.current = window.requestAnimationFrame(() => {
       rafRef.current = null;
       if (!editorRef.current) return;
-      if (!selectionIsInsideEditor()) return;
+      if (!selectionIsInsideEditor()) {
+        setShowFloatingToolbar(false);
+        return;
+      }
 
-      // queryCommandState est legacy mais c’est la façon la + simple ici
-      // Legacy API (queryCommandState/queryCommandValue) — toujours supportée par les navigateurs
       const bold = document.queryCommandState("bold");
       const italic = document.queryCommandState("italic");
       const underline = document.queryCommandState("underline");
@@ -231,6 +324,8 @@ export function RichJournalEditor({
         alignRight: !!alignRight,
         link: isInLink,
       });
+      
+      updateFloatingToolbarPosition();
     });
   };
 
@@ -264,22 +359,20 @@ export function RichJournalEditor({
     if (!meta.ambience?.enabled && ambiencePlaying) {
       void stopAmbience();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta.ambience?.enabled]);
 
   useEffect(() => {
-    // Si on ajuste le preset/volume pendant la lecture, on redémarre pour appliquer
     if (!meta.ambience?.enabled) return;
     if (!ambiencePlaying) return;
     void (async () => {
       await stopAmbience();
       startAmbience();
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta.ambience?.preset, meta.ambience?.volume]);
 
   const metaStyle = useMemo(() => {
-    const fontFamily = meta.fontFamily === "serif" ? "var(--font-serif-display)" : "var(--font-outfit)";
+    const fontOption = FONT_OPTIONS.find((f) => f.id === meta.fontFamily);
+    const fontFamily = fontOption?.fontFamily || "var(--font-outfit), system-ui, sans-serif";
     return {
       fontFamily,
       fontSize: `${meta.fontSize}px`,
@@ -296,6 +389,7 @@ export function RichJournalEditor({
     const nextHeadings = extractHeadingsFromHtml(sanitized);
     setHeadings(nextHeadings);
     setIsEmpty(!text.trim());
+    setCurrentText(text);
     onChange?.({
       html: sanitized,
       text,
@@ -305,7 +399,6 @@ export function RichJournalEditor({
     lastEmittedRef.current = sanitized;
   };
 
-  // Initialiser le contenu une seule fois (et lors d’un changement explicite)
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
@@ -314,19 +407,19 @@ export function RichJournalEditor({
       el.innerHTML = html;
       lastEmittedRef.current = html;
       const h = extractHeadingsFromHtml(html);
+      const text = extractPlainTextFromHtml(html);
       setHeadings(h);
-      setIsEmpty(!extractPlainTextFromHtml(html).trim());
+      setIsEmpty(!text.trim());
+      setCurrentText(text);
       onChange?.({
         html,
-        text: extractPlainTextFromHtml(html),
+        text,
         headings: h,
         meta,
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialHtml]);
 
-  // Ré-émettre quand meta change (sans toucher au DOM -> pas de jump curseur)
   useEffect(() => {
     onChange?.({
       html: lastEmittedRef.current,
@@ -334,19 +427,15 @@ export function RichJournalEditor({
       headings,
       meta,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta]);
 
-  // Debounce input: éviter parse DOM à chaque frappe
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
     let t: number | undefined;
     const handler = () => {
-      // Placeholder UX: mise à jour immédiate de l’état "vide" (sinon on voit le texte après le placeholder)
       const txt = (editorRef.current?.textContent || "").replace(/\u00a0/g, " ").trim();
       setIsEmpty(!txt);
-
       window.clearTimeout(t);
       t = window.setTimeout(() => emit(), 250);
     };
@@ -355,14 +444,14 @@ export function RichJournalEditor({
       el.removeEventListener("input", handler);
       window.clearTimeout(t);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta]);
 
-  // Mettre à jour l’état “boutons actifs” quand la sélection change (clavier/souris)
   useEffect(() => {
     const onSelectionChange = () => scheduleActiveRefresh();
     const onKeyUp = () => scheduleActiveRefresh();
-    const onMouseUp = () => scheduleActiveRefresh();
+    const onMouseUp = () => {
+      setTimeout(() => scheduleActiveRefresh(), 10);
+    };
     document.addEventListener("selectionchange", onSelectionChange);
     document.addEventListener("keyup", onKeyUp);
     document.addEventListener("mouseup", onMouseUp);
@@ -373,11 +462,9 @@ export function RichJournalEditor({
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const exec = (command: string, value?: string) => {
-    // execCommand est legacy mais pragmatique pour V1
     document.execCommand("styleWithCSS", false, "true");
     document.execCommand(command, false, value);
     editorRef.current?.focus();
@@ -386,7 +473,6 @@ export function RichJournalEditor({
   };
 
   const insertHtml = (html: string) => {
-    // execCommand est legacy mais pragmatique pour V1
     document.execCommand("insertHTML", false, html);
     editorRef.current?.focus();
     scheduleActiveRefresh();
@@ -399,7 +485,7 @@ export function RichJournalEditor({
   };
 
   const handleInsertImage = () => {
-    const url = promptUrl("URL de l’image (https://...)");
+    const url = promptUrl("URL de l'image (https://...)");
     if (!url) return;
     insertHtml(`<img src="${url}" alt="Image" />`);
   };
@@ -409,7 +495,7 @@ export function RichJournalEditor({
     if (!url) return;
     const embed = youtubeEmbedUrl(url);
     if (!embed) {
-      window.alert("Vidéo non supportée (pour l’instant : YouTube uniquement).");
+      window.alert("Vidéo non supportée (pour l'instant : YouTube uniquement).");
       return;
     }
     insertHtml(
@@ -418,7 +504,7 @@ export function RichJournalEditor({
   };
 
   const handleInsertAudio = () => {
-    const url = promptUrl("URL de l’audio (https://... .mp3/.m4a/.ogg)");
+    const url = promptUrl("URL de l'audio (https://... .mp3/.m4a/.ogg)");
     if (!url) return;
     insertHtml(`<audio controls src="${url}"></audio>`);
   };
@@ -429,35 +515,30 @@ export function RichJournalEditor({
     exec("createLink", url);
   };
 
-  const applyTemplate = (tpl: JournalTemplate) => {
-    const ok = window.confirm(
-      "Appliquer ce modèle va remplacer le contenu actuel. Continuer ?"
-    );
-    if (!ok) return;
-    const html = sanitizeJournalHtml(tpl.html);
-    if (editorRef.current) editorRef.current.innerHTML = html;
-    lastEmittedRef.current = html;
-    emit();
-  };
+  // Bouton de toolbar flottante (compact)
+  const floatingButton = (
+    label: string,
+    icon: React.ReactNode,
+    onClick: () => void,
+    active?: boolean
+  ) => (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        "h-8 w-8 inline-flex items-center justify-center rounded-lg transition-all",
+        "hover:bg-white/30",
+        active ? "bg-white/40 text-kaika-lavender-700" : "text-white/90"
+      )}
+    >
+      {icon}
+    </button>
+  );
 
-  const toggleBookmark = (headingId: string) => {
-    setMeta((prev) => {
-      const set = new Set(prev.bookmarks);
-      if (set.has(headingId)) set.delete(headingId);
-      else set.add(headingId);
-      return { ...prev, bookmarks: Array.from(set) };
-    });
-  };
-
-  const scrollToHeading = (headingId: string) => {
-    const root = editorRef.current;
-    if (!root) return;
-    const el = root.querySelector<HTMLElement>(`#${CSS.escape(headingId)}`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.focus?.();
-  };
-
+  // Bouton de toolbar standard
   const toolbarButton = (
     label: string,
     icon: React.ReactNode,
@@ -468,7 +549,7 @@ export function RichJournalEditor({
       type="button"
       aria-label={label}
       title={label}
-      onMouseDown={(e) => e.preventDefault()} // éviter blur sélection
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
         "h-9 w-9 inline-flex items-center justify-center rounded-xl border text-kaika-slate-600 transition-all",
@@ -488,73 +569,132 @@ export function RichJournalEditor({
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+    <div className="relative">
       <div className={editorShellClasses}>
-        {/* Toolbar */}
-        <div className="journal-toolbar">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Barre de formatage unifiée */}
+        <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2.5 border-b border-kaika-slate-100 bg-white/80">
+          {/* Groupe gauche : formatage */}
+          <div className="flex items-center gap-1.5">
+            {/* Sélecteur de police */}
+            <div className="relative" ref={fontMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFontMenu(!showFontMenu);
+                  setShowSizeMenu(false);
+                }}
+                className={cn(
+                  "h-8 px-2.5 flex items-center gap-1.5 rounded-lg text-sm transition-all",
+                  "border border-kaika-slate-200 bg-white hover:bg-kaika-slate-50 hover:border-kaika-slate-300",
+                  "text-kaika-slate-700"
+                )}
+              >
+                <span className="truncate text-xs font-medium max-w-[80px]">
+                  {FONT_OPTIONS.find((f) => f.id === meta.fontFamily)?.label || "Sans Serif"}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-kaika-slate-400 shrink-0" />
+              </button>
+              {showFontMenu && (
+                <div className="absolute top-full left-0 mt-1 z-[100] bg-white rounded-xl shadow-lg border border-kaika-slate-200 py-1 min-w-[150px]">
+                  {FONT_OPTIONS.map((font) => (
+                    <button
+                      key={font.id}
+                      type="button"
+                      onClick={() => {
+                        setMeta((p) => ({ ...p, fontFamily: font.id }));
+                        setShowFontMenu(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm hover:bg-kaika-lavender-50 transition-colors",
+                        meta.fontFamily === font.id && "bg-kaika-lavender-50 text-kaika-lavender-700"
+                      )}
+                      style={{ fontFamily: font.fontFamily }}
+                    >
+                      {font.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Sélecteur de taille */}
+            <div className="relative" ref={sizeMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSizeMenu(!showSizeMenu);
+                  setShowFontMenu(false);
+                }}
+                className={cn(
+                  "h-8 px-2.5 flex items-center gap-1.5 rounded-lg text-sm transition-all",
+                  "border border-kaika-slate-200 bg-white hover:bg-kaika-slate-50 hover:border-kaika-slate-300",
+                  "text-kaika-slate-700"
+                )}
+              >
+                <span className="truncate text-xs font-medium">
+                  {SIZE_OPTIONS.find((s) => s.size === meta.fontSize)?.label || "Normal"}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-kaika-slate-400 shrink-0" />
+              </button>
+              {showSizeMenu && (
+                <div className="absolute top-full left-0 mt-1 z-[100] bg-white rounded-xl shadow-lg border border-kaika-slate-200 py-1 min-w-[120px]">
+                  {SIZE_OPTIONS.map((size) => (
+                    <button
+                      key={size.id}
+                      type="button"
+                      onClick={() => {
+                        setMeta((p) => ({ ...p, fontSize: size.size }));
+                        exec("fontSize", mapFontSizeToExecCommand(size.size));
+                        setShowSizeMenu(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm hover:bg-kaika-lavender-50 transition-colors",
+                        meta.fontSize === size.size && "bg-kaika-lavender-50 text-kaika-lavender-700"
+                      )}
+                    >
+                      {size.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Séparateur */}
+            <div className="w-px h-5 bg-kaika-slate-200 mx-0.5" />
+
+            {/* Boutons de formatage inline */}
             {toolbarButton("Gras", <Bold className="w-4 h-4" />, () => exec("bold"), activeFormats.bold)}
-            {toolbarButton(
-              "Italique",
-              <em className="not-italic"><span className="font-semibold italic">I</span></em>,
-              () => exec("italic"),
-              activeFormats.italic
-            )}
-            {toolbarButton("Souligné", <u className="text-sm font-semibold">U</u>, () => exec("underline"), activeFormats.underline)}
-            {toolbarButton("Citation", <Quote className="w-4 h-4" />, () => exec("formatBlock", "blockquote"), activeFormats.quote)}
-            {toolbarButton("Liste", <List className="w-4 h-4" />, () => exec("insertUnorderedList"), activeFormats.ul)}
-            {toolbarButton("Liste numérotée", <ListOrdered className="w-4 h-4" />, () => exec("insertOrderedList"), activeFormats.ol)}
-            {toolbarButton("H1", <Heading1 className="w-4 h-4" />, () => exec("formatBlock", "h1"), activeFormats.h1)}
-            {toolbarButton("H2", <Heading2 className="w-4 h-4" />, () => exec("formatBlock", "h2"), activeFormats.h2)}
-            {toolbarButton("H3", <Heading3 className="w-4 h-4" />, () => exec("formatBlock", "h3"), activeFormats.h3)}
-            {toolbarButton("Aligner à gauche", <AlignLeft className="w-4 h-4" />, () => exec("justifyLeft"), activeFormats.alignLeft)}
-            {toolbarButton("Centrer", <AlignCenter className="w-4 h-4" />, () => exec("justifyCenter"), activeFormats.alignCenter)}
-            {toolbarButton("Aligner à droite", <AlignRight className="w-4 h-4" />, () => exec("justifyRight"), activeFormats.alignRight)}
-            {toolbarButton("Lien", <LinkIcon className="w-4 h-4" />, handleInsertLink, activeFormats.link)}
-            {toolbarButton("Image", <ImageIcon className="w-4 h-4" />, handleInsertImage)}
-            {toolbarButton("Vidéo", <Video className="w-4 h-4" />, handleInsertVideo)}
-            {toolbarButton("Audio", <Music className="w-4 h-4" />, handleInsertAudio)}
-            {toolbarButton("Effacer le format", <Eraser className="w-4 h-4" />, () => exec("removeFormat"))}
+            {toolbarButton("Italique", <span className="font-semibold italic text-sm">I</span>, () => exec("italic"), activeFormats.italic)}
+            {toolbarButton("Souligné", <span className="text-sm font-semibold underline">U</span>, () => exec("underline"), activeFormats.underline)}
+            
+            {/* Séparateur - visible sur écrans moyens+ */}
+            <div className="w-px h-5 bg-kaika-slate-200 mx-0.5 hidden md:block" />
+            
+            {/* Alignement - visible sur écrans moyens+ */}
+            <div className="hidden md:flex items-center gap-0.5">
+              {toolbarButton("Aligner à gauche", <AlignLeft className="w-4 h-4" />, () => exec("justifyLeft"), activeFormats.alignLeft)}
+              {toolbarButton("Centrer", <AlignCenter className="w-4 h-4" />, () => exec("justifyCenter"), activeFormats.alignCenter)}
+              {toolbarButton("Aligner à droite", <AlignRight className="w-4 h-4" />, () => exec("justifyRight"), activeFormats.alignRight)}
+            </div>
+            
+            {/* Séparateur - visible sur grands écrans */}
+            <div className="w-px h-5 bg-kaika-slate-200 mx-0.5 hidden lg:block" />
+            
+            {/* Listes - visible sur grands écrans */}
+            <div className="hidden lg:flex items-center gap-0.5">
+              {toolbarButton("Liste à puces", <List className="w-4 h-4" />, () => exec("insertUnorderedList"), activeFormats.ul)}
+              {toolbarButton("Liste numérotée", <ListOrdered className="w-4 h-4" />, () => exec("insertOrderedList"), activeFormats.ol)}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {templates.length > 0 && (
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button type="button" variant="outline" size="sm" className="gap-2">
-                    <Palette className="w-4 h-4" />
-                    Modèles
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Modèles & prompts</DialogTitle>
-                    <DialogDescription>
-                      Choisis un modèle prêt à l’emploi (remplace le contenu actuel).
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="grid gap-2">
-                    {templates.map((tpl) => (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => applyTemplate(tpl)}
-                        className="text-left px-4 py-3 rounded-xl border border-kaika-slate-200 hover:border-kaika-lavender-200 hover:bg-kaika-lavender-50 transition-all"
-                      >
-                        <div className="font-medium text-kaika-slate-800">{tpl.label}</div>
-                        <div className="text-xs text-kaika-slate-500 mt-1">Appliquer</div>
-                      </button>
-                    ))}
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
-
+          {/* Groupe droite : Style settings */}
+          <div className="flex items-center shrink-0">
+            {/* Style settings */}
             <Dialog>
               <DialogTrigger asChild>
-                <Button type="button" variant="outline" size="sm" className="gap-2">
+                <Button type="button" variant="ghost" size="sm" className="h-8 px-2 gap-1.5">
                   <Settings2 className="w-4 h-4" />
-                  Style
+                  <span className="hidden sm:inline text-xs">Style</span>
                 </Button>
               </DialogTrigger>
               <DialogContent
@@ -566,54 +706,59 @@ export function RichJournalEditor({
                 )}
               >
                 <DialogHeader>
-                  <DialogTitle>Tiroir d’édition</DialogTitle>
+                  <DialogTitle>Tiroir d'édition</DialogTitle>
                   <DialogDescription>
                     Police, taille, couleurs, interligne, alignement, thème…
                   </DialogDescription>
                 </DialogHeader>
 
                 <div className="journal-drawer-scroll flex-1 min-h-0 overflow-y-auto pr-1 space-y-5">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMeta((p) => ({ ...p, fontFamily: "sans" }))}
-                      className={cn(
-                        "px-4 py-3 rounded-xl border text-sm transition-all",
-                        meta.fontFamily === "sans"
-                          ? "border-kaika-lavender-300 bg-kaika-lavender-50"
-                          : "border-kaika-slate-200 hover:border-kaika-lavender-200"
-                      )}
-                    >
-                      Sans
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMeta((p) => ({ ...p, fontFamily: "serif" }))}
-                      className={cn(
-                        "px-4 py-3 rounded-xl border text-sm transition-all font-display",
-                        meta.fontFamily === "serif"
-                          ? "border-kaika-lavender-300 bg-kaika-lavender-50"
-                          : "border-kaika-slate-200 hover:border-kaika-lavender-200"
-                      )}
-                    >
-                      Serif
-                    </button>
+                  {/* Police */}
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-kaika-slate-700">Police</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {FONT_OPTIONS.map((font) => (
+                        <button
+                          key={font.id}
+                          type="button"
+                          onClick={() => setMeta((p) => ({ ...p, fontFamily: font.id }))}
+                          className={cn(
+                            "px-3 py-2.5 rounded-xl border text-sm transition-all truncate",
+                            meta.fontFamily === font.id
+                              ? "border-kaika-lavender-300 bg-kaika-lavender-50"
+                              : "border-kaika-slate-200 hover:border-kaika-lavender-200"
+                          )}
+                          style={{ fontFamily: font.fontFamily }}
+                        >
+                          {font.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
+                  {/* Taille */}
                   <div className="space-y-2">
                     <div className="text-sm font-medium text-kaika-slate-700">Taille</div>
-                    <input
-                      type="range"
-                      min={14}
-                      max={22}
-                      value={meta.fontSize}
-                      onChange={(e) => {
-                        const px = Number(e.target.value);
-                        setMeta((p) => ({ ...p, fontSize: px }));
-                        exec("fontSize", mapFontSizeToExecCommand(px));
-                      }}
-                    />
-                    <div className="text-xs text-kaika-slate-500">{meta.fontSize}px</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {SIZE_OPTIONS.map((size) => (
+                        <button
+                          key={size.id}
+                          type="button"
+                          onClick={() => {
+                            setMeta((p) => ({ ...p, fontSize: size.size }));
+                            exec("fontSize", mapFontSizeToExecCommand(size.size));
+                          }}
+                          className={cn(
+                            "px-3 py-2.5 rounded-xl border text-sm transition-all",
+                            meta.fontSize === size.size
+                              ? "border-kaika-lavender-300 bg-kaika-lavender-50"
+                              : "border-kaika-slate-200 hover:border-kaika-lavender-200"
+                          )}
+                        >
+                          {size.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -729,9 +874,6 @@ export function RichJournalEditor({
                         </button>
                       ))}
                     </div>
-                    <div className="text-xs text-kaika-slate-500">
-                      Astuce : tu peux t’en servir comme “marque-page” visuel dans le texte.
-                    </div>
                   </div>
 
                   <div className="space-y-3">
@@ -834,16 +976,9 @@ export function RichJournalEditor({
                             <Music className="w-4 h-4" />
                             {ambiencePlaying ? "Stop" : "Tester"}
                           </Button>
-                          <div className="text-xs text-kaika-slate-500">
-                            Nécessite une interaction (bouton) pour démarrer.
-                          </div>
                         </div>
                       </div>
                     )}
-                  </div>
-
-                  <div className="text-xs text-kaika-slate-500">
-                    Astuce : sur mobile, tu as aussi une barre d’édition collée en bas pendant que tu écris.
                   </div>
                 </div>
               </DialogContent>
@@ -852,7 +987,38 @@ export function RichJournalEditor({
         </div>
 
         {/* Editor */}
-        <div className="journal-editor-wrap">
+        <div className="journal-editor-wrap relative">
+          {/* Floating Toolbar */}
+          <AnimatePresence>
+            {showFloatingToolbar && (
+              <motion.div
+                ref={floatingToolbarRef}
+                initial={{ opacity: 0, scale: 0.9, y: 5 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 5 }}
+                transition={{ duration: 0.15 }}
+                className="absolute z-50 pointer-events-auto"
+                style={{
+                  top: toolbarPosition.top,
+                  left: toolbarPosition.left,
+                }}
+                onMouseDown={(e) => e.preventDefault()}
+              >
+                <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-gradient-to-r from-kaika-slate-800 to-kaika-slate-700 shadow-xl backdrop-blur-sm border border-white/10">
+                  {floatingButton("Gras", <Bold className="w-4 h-4" />, () => exec("bold"), activeFormats.bold)}
+                  {floatingButton("Italique", <span className="font-semibold italic text-sm">I</span>, () => exec("italic"), activeFormats.italic)}
+                  {floatingButton("Souligné", <span className="text-sm font-semibold underline">U</span>, () => exec("underline"), activeFormats.underline)}
+                  <div className="w-px h-5 bg-white/20 mx-1" />
+                  {floatingButton("H2", <Heading2 className="w-4 h-4" />, () => exec("formatBlock", "h2"), activeFormats.h2)}
+                  {floatingButton("Citation", <Quote className="w-4 h-4" />, () => exec("formatBlock", "blockquote"), activeFormats.quote)}
+                  {floatingButton("Liste", <List className="w-4 h-4" />, () => exec("insertUnorderedList"), activeFormats.ul)}
+                  <div className="w-px h-5 bg-white/20 mx-1" />
+                  {floatingButton("Lien", <LinkIcon className="w-4 h-4" />, handleInsertLink, activeFormats.link)}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div
             ref={editorRef}
             className={cn("journal-editor", isEmpty && "is-empty")}
@@ -868,10 +1034,53 @@ export function RichJournalEditor({
             }}
             onBlur={() => {
               setIsFocused(false);
+              setTimeout(() => setShowFloatingToolbar(false), 200);
               const txt = (editorRef.current?.textContent || "").replace(/\u00a0/g, " ").trim();
               setIsEmpty(!txt);
             }}
           />
+        </div>
+
+        {/* Stats Bar */}
+        <div className="flex items-center justify-between gap-4 px-4 py-3 border-t border-kaika-slate-100 bg-white/50">
+          <div className="flex items-center gap-4 text-sm text-kaika-slate-500">
+            <div className="flex items-center gap-1.5">
+              <PenLine className="w-4 h-4" />
+              <span>{wordCount} mots</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Clock className="w-4 h-4" />
+              <span>{minutes} min</span>
+            </div>
+            {streak > 0 && (
+              <div className="flex items-center gap-1.5 text-amber-600">
+                <Flame className="w-4 h-4" />
+                <span>{streak}j</span>
+              </div>
+            )}
+          </div>
+          
+          {/* Progress indicator */}
+          <div className="flex items-center gap-2">
+            <div className="relative h-2 w-24 rounded-full bg-kaika-slate-100 overflow-hidden">
+              <motion.div
+                className="absolute inset-y-0 left-0 rounded-full"
+                style={{
+                  background: progress >= 100 
+                    ? "linear-gradient(90deg, #34d399, #10b981)" 
+                    : "linear-gradient(90deg, hsl(var(--dusty-rose-light)), hsl(var(--lilas-400)))",
+                }}
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+              />
+            </div>
+            {progress >= 100 ? (
+              <Target className="w-4 h-4 text-emerald-500" />
+            ) : (
+              <span className="text-xs text-kaika-slate-400">{Math.round(progress)}%</span>
+            )}
+          </div>
         </div>
 
         {/* Mobile smart bar */}
@@ -886,65 +1095,6 @@ export function RichJournalEditor({
           </div>
         </div>
       </div>
-
-      {/* Sommaire / marque-pages */}
-      <aside className="hidden lg:block">
-        <div className="sticky top-6">
-          <div className="bg-white/80 border border-kaika-slate-200 rounded-2xl p-4 shadow-soft">
-            <div className="flex items-center justify-between mb-3">
-              <div className="font-medium text-kaika-slate-800">Sommaire</div>
-              <div className="text-xs text-kaika-slate-400">{headings.length}</div>
-            </div>
-
-            {headings.length === 0 ? (
-              <div className="text-sm text-kaika-slate-500">
-                Ajoute des titres (H1/H2/H3) pour créer des chapitres.
-              </div>
-            ) : (
-              <div className="space-y-1">
-                {headings.map((h) => {
-                  const isBookmarked = meta.bookmarks.includes(h.id);
-                  return (
-                    <div
-                      key={h.id}
-                      className={cn(
-                        "flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-kaika-lavender-50 transition-all"
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => scrollToHeading(h.id)}
-                        className={cn(
-                          "flex-1 text-left text-sm text-kaika-slate-700",
-                          h.level === 2 && "pl-3",
-                          h.level === 3 && "pl-6"
-                        )}
-                      >
-                        {h.text}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleBookmark(h.id)}
-                        title={isBookmarked ? "Retirer des marque-pages" : "Ajouter aux marque-pages"}
-                        className={cn(
-                          "h-8 w-8 rounded-xl border inline-flex items-center justify-center transition-all",
-                          isBookmarked
-                            ? "border-kaika-lavender-300 bg-kaika-lavender-50 text-kaika-lavender-700"
-                            : "border-kaika-slate-200 text-kaika-slate-500 hover:border-kaika-lavender-200"
-                        )}
-                      >
-                        {isBookmarked ? <Bookmark className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      </aside>
     </div>
   );
 }
-
-

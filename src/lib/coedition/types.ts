@@ -540,3 +540,4 @@ export const ACTIVITY_LABELS: Record<ActivityAction, string> = {
   version_restored: 'a restauré une version',
 };
 
+

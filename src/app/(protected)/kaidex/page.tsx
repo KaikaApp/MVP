@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, HelpCircle, Lock, Search, Filter, ChevronDown } from "lucide-react";
+import { Cat, HelpCircle, Lock, Search, Filter, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Types simples
@@ -142,7 +142,7 @@ export default function KaidexPage() {
         <div>
           <div className="flex items-center gap-3 mb-2">
             <div className="p-2 rounded-xl bg-gradient-to-br from-lilas-100 to-dusty-light/30">
-              <Sparkles className="w-6 h-6 text-lilas-500" />
+              <Cat className="w-6 h-6 text-lilas-500" />
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl text-text-primary">
               Kaidex

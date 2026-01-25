@@ -1,7 +1,7 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "@/lib/stores/auth";
 import { createClient } from "@/lib/supabase/client";
@@ -32,7 +32,7 @@ import {
   Check,
   Loader2,
   Crown,
-  Sparkles,
+  Gift,
   Zap,
   ExternalLink,
   ChevronRight,
@@ -46,6 +46,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+// MVP: Autocomplete Google désactivé - à réactiver quand les APIs seront configurées
+// import { AddressAutocomplete, type AddressComponents } from "@/components/ui/address-autocomplete";
 
 // Types
 interface Plan {
@@ -59,7 +61,8 @@ interface Plan {
   current?: boolean;
 }
 
-type SettingsSection = "profile" | "security" | "subscription" | "notifications" | "appearance" | "privacy" | "danger";
+// MVP: "subscription" retiré - l'app est gratuite
+type SettingsSection = "profile" | "security" | "notifications" | "appearance" | "privacy" | "danger";
 
 // Configuration
 const PLANS: Plan[] = [
@@ -68,7 +71,7 @@ const PLANS: Plan[] = [
     name: "Gratuit",
     price: "0€",
     period: "/mois",
-    icon: <Sparkles className="w-5 h-5" />,
+    icon: <Gift className="w-5 h-5" />,
     features: [
       "5 entrées par mois",
       "2 classeurs",
@@ -129,11 +132,12 @@ const SECTION_GROUPS: SectionGroup[] = [
     id: "account",
     title: "Compte",
     icon: UserCircle,
-    description: "Gère ton profil et ton abonnement",
+    description: "Gère ton profil et ta sécurité",
     sections: [
       { id: "profile", label: "Profil", icon: User, color: "lavender" },
       { id: "security", label: "Sécurité", icon: Lock, color: "mint" },
-      { id: "subscription", label: "Abonnement", icon: CreditCard, color: "peach" },
+      // MVP: Abonnement masqué - l'app est gratuite
+      // { id: "subscription", label: "Abonnement", icon: CreditCard, color: "peach" },
     ],
   },
   {
@@ -175,7 +179,8 @@ export default function SettingsPage() {
   const [postalCode, setPostalCode] = useState(user?.user_metadata?.postal_code || "");
   const [country, setCountry] = useState(user?.user_metadata?.country || "");
   const [avatarUrl, setAvatarUrl] = useState(user?.user_metadata?.avatar_url || "");
-  const [currentPlan, setCurrentPlan] = useState("free");
+  // MVP: Abonnement masqué - l'app est gratuite
+  // const [currentPlan, setCurrentPlan] = useState("free");
   
   // États de sauvegarde
   const [savingProfile, setSavingProfile] = useState(false);
@@ -184,8 +189,9 @@ export default function SettingsPage() {
   
   // États des dialogues
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
+  // MVP: Abonnement masqué - l'app est gratuite
+  // const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
+  // const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   
   // États des mots de passe
   const [currentPassword, setCurrentPassword] = useState("");
@@ -199,6 +205,46 @@ export default function SettingsPage() {
   const [theme, setTheme] = useState("light");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Synchroniser les données utilisateur avec les champs du formulaire
+  useEffect(() => {
+    if (user) {
+      const metadata = user.user_metadata || {};
+      
+      // Gérer les différents formats de métadonnées (OAuth vs email signup)
+      // Google OAuth utilise: given_name, family_name, name, picture
+      // Email signup utilise: first_name, last_name, full_name, avatar_url
+      let newFirstName = metadata.first_name || metadata.given_name || "";
+      let newLastName = metadata.last_name || metadata.family_name || "";
+      
+      // Si prénom/nom non disponibles, essayer d'extraire du nom complet
+      const fullName = metadata.full_name || metadata.name || "";
+      if (!newFirstName && !newLastName && fullName) {
+        const nameParts = fullName.trim().split(/\s+/);
+        if (nameParts.length >= 2) {
+          newFirstName = nameParts[0];
+          newLastName = nameParts.slice(1).join(" ");
+        } else if (nameParts.length === 1) {
+          newFirstName = nameParts[0];
+        }
+      }
+      
+      const newDisplayName = fullName || 
+        (newFirstName && newLastName ? `${newFirstName} ${newLastName}` : newFirstName || newLastName || "");
+      const newAvatarUrl = metadata.avatar_url || metadata.picture || "";
+      
+      setFirstName(newFirstName);
+      setLastName(newLastName);
+      setDisplayName(newDisplayName);
+      setEmail(user.email || "");
+      setPhone(metadata.phone || "");
+      setAddress(metadata.address || "");
+      setCity(metadata.city || "");
+      setPostalCode(metadata.postal_code || "");
+      setCountry(metadata.country || "");
+      setAvatarUrl(newAvatarUrl);
+    }
+  }, [user]);
 
   const handleSaveProfile = async () => {
     setSavingProfile(true);
@@ -348,21 +394,65 @@ export default function SettingsPage() {
     fileInputRef.current?.click();
   };
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatarUrl(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file || !user) return;
+
+    setUploadingAvatar(true);
+
+    try {
+      const supabase = createClient();
+      
+      // Créer un nom de fichier unique
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+      const filePath = `avatars/${fileName}`;
+
+      // Uploader vers Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: true
+        });
+
+      if (uploadError) {
+        console.error("Erreur upload:", uploadError);
+        // Fallback : utiliser base64 pour une petite image uniquement
+        if (file.size < 50000) { // < 50KB seulement
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            setAvatarUrl(reader.result as string);
+            setUploadingAvatar(false);
+          };
+          reader.readAsDataURL(file);
+        } else {
+          alert("Erreur lors de l'upload de l'image. Veuillez réessayer avec une image plus petite.");
+          setUploadingAvatar(false);
+        }
+        return;
+      }
+
+      // Obtenir l'URL publique
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(filePath);
+
+      setAvatarUrl(publicUrl);
+      setUploadingAvatar(false);
+    } catch (error) {
+      console.error("Erreur lors de l'upload:", error);
+      setUploadingAvatar(false);
     }
   };
 
-  const handleUpgrade = (plan: Plan) => {
-    setSelectedPlan(plan);
-    setShowUpgradeDialog(true);
-  };
+  // MVP: Abonnement masqué - l'app est gratuite
+  // const handleUpgrade = (plan: Plan) => {
+  //   setSelectedPlan(plan);
+  //   setShowUpgradeDialog(true);
+  // };
 
   const handleDeleteAccount = async () => {
     await signOut();
@@ -398,6 +488,7 @@ export default function SettingsPage() {
             savingProfile={savingProfile}
             savedProfile={savedProfile}
             handleSaveProfile={handleSaveProfile}
+            uploadingAvatar={uploadingAvatar}
           />
         );
       case "security":
@@ -413,13 +504,14 @@ export default function SettingsPage() {
             handleChangePassword={handleChangePassword}
           />
         );
-      case "subscription":
-        return (
-          <SubscriptionSection
-            currentPlan={currentPlan}
-            handleUpgrade={handleUpgrade}
-          />
-        );
+      // MVP: Abonnement masqué - l'app est gratuite
+      // case "subscription":
+      //   return (
+      //     <SubscriptionSection
+      //       currentPlan={currentPlan}
+      //       handleUpgrade={handleUpgrade}
+      //     />
+      //   );
       case "notifications":
         return (
           <NotificationsSection
@@ -615,12 +707,14 @@ export default function SettingsPage() {
       </div>
 
       {/* Dialogs */}
+      {/* MVP: Abonnement masqué - l'app est gratuite
       <UpgradeDialog
         showUpgradeDialog={showUpgradeDialog}
         setShowUpgradeDialog={setShowUpgradeDialog}
         selectedPlan={selectedPlan}
         setCurrentPlan={setCurrentPlan}
       />
+      */}
       <DeleteAccountDialog
         showDeleteDialog={showDeleteDialog}
         setShowDeleteDialog={setShowDeleteDialog}
@@ -660,6 +754,7 @@ interface ProfileSectionProps {
   savingProfile: boolean;
   savedProfile: boolean;
   handleSaveProfile: () => void;
+  uploadingAvatar: boolean;
 }
 
 function ProfileSection({
@@ -688,6 +783,7 @@ function ProfileSection({
   savingProfile,
   savedProfile,
   handleSaveProfile,
+  uploadingAvatar,
 }: ProfileSectionProps) {
   return (
     <>
@@ -707,7 +803,10 @@ function ProfileSection({
         <div className="flex flex-col items-center gap-4 lg:items-start">
           <motion.div
             onClick={handleAvatarClick}
-            className="relative w-32 h-32 rounded-3xl bg-gradient-to-br from-kaika-lavender-200 to-kaika-peach-200 flex items-center justify-center cursor-pointer group overflow-hidden shadow-soft transition-all duration-300 hover:shadow-glow"
+            className={cn(
+              "relative w-32 h-32 rounded-3xl bg-gradient-to-br from-kaika-lavender-200 to-kaika-peach-200 flex items-center justify-center cursor-pointer group overflow-hidden shadow-soft transition-all duration-300 hover:shadow-glow",
+              uploadingAvatar && "pointer-events-none opacity-70"
+            )}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -718,9 +817,15 @@ function ProfileSection({
                 {firstName ? firstName[0].toUpperCase() : lastName ? lastName[0].toUpperCase() : displayName ? displayName[0].toUpperCase() : email?.[0]?.toUpperCase() || "?"}
               </span>
             )}
-            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center backdrop-blur-sm">
-              <Camera className="w-7 h-7 text-white" />
-            </div>
+            {uploadingAvatar ? (
+              <div className="absolute inset-0 bg-black/50 flex items-center justify-center backdrop-blur-sm">
+                <Loader2 className="w-7 h-7 text-white animate-spin" />
+              </div>
+            ) : (
+              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center backdrop-blur-sm">
+                <Camera className="w-7 h-7 text-white" />
+              </div>
+            )}
           </motion.div>
           <input
             ref={fileInputRef}
@@ -731,9 +836,13 @@ function ProfileSection({
           />
           <button
             onClick={handleAvatarClick}
-            className="text-sm font-medium text-kaika-lavender-600 hover:text-kaika-lavender-700 transition-colors duration-200"
+            disabled={uploadingAvatar}
+            className={cn(
+              "text-sm font-medium text-kaika-lavender-600 hover:text-kaika-lavender-700 transition-colors duration-200",
+              uploadingAvatar && "opacity-50 cursor-not-allowed"
+            )}
           >
-            Changer la photo
+            {uploadingAvatar ? "Chargement..." : "Changer la photo"}
           </button>
         </div>
 
@@ -1020,21 +1129,29 @@ function SecuritySection({
           </div>
         </div>
 
-        {/* Réinitialiser le mot de passe */}
+        {/* Changer le mot de passe */}
         <div className="p-6 bg-kaika-lavender-50/60 rounded-2xl border border-kaika-lavender-200/60">
           <div className="flex items-center gap-2 mb-3">
-            <Mail className="w-5 h-5 text-kaika-lavender-600" />
-            <h3 className="text-lg font-semibold text-kaika-slate-900">Mot de passe oublié ?</h3>
+            <Lock className="w-5 h-5 text-kaika-lavender-600" />
+            <h3 className="text-lg font-semibold text-kaika-slate-900">Mot de passe</h3>
           </div>
           <p className="text-sm text-kaika-slate-600 mb-4">
-            Si tu as oublié ton mot de passe, tu peux demander un lien de réinitialisation par email.
+            Change ton mot de passe actuel ou réinitialise-le par email si tu l&apos;as oublié.
           </p>
-          <Link href="/auth/reset-password">
-            <Button variant="outline" className="w-full sm:w-auto">
-              <Mail className="w-4 h-4 mr-2" />
-              Réinitialiser mon mot de passe
-            </Button>
-          </Link>
+          <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+            <Link href="/settings/change-password">
+              <Button variant="default" className="w-full sm:w-auto">
+                <Lock className="w-4 h-4 mr-2" />
+                Changer mon mot de passe
+              </Button>
+            </Link>
+            <Link href="/auth/reset-password">
+              <Button variant="outline" className="w-full sm:w-auto whitespace-nowrap">
+                <Mail className="w-4 h-4 mr-2" />
+                J&apos;ai oublié mon mot de passe
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
     </>

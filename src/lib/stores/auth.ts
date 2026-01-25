@@ -197,10 +197,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     const supabase = createClient();
     set({ oauthLoading: 'google', error: null });
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: 'https://kaika.fr/auth/callback',
+        redirectTo: `${siteUrl}/auth/callback`,
       },
     });
 
@@ -216,10 +217,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     const supabase = createClient();
     set({ oauthLoading: 'apple', error: null });
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'apple',
       options: {
-        redirectTo: 'https://kaika.fr/auth/callback',
+        redirectTo: `${siteUrl}/auth/callback`,
       },
     });
 
@@ -243,8 +245,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     const supabase = createClient();
     set({ loading: true, error: null });
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://kaika.fr/auth/reset-password',
+      redirectTo: `${siteUrl}/auth/reset-password`,
     });
 
     if (error) {

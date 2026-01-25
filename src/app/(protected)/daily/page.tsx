@@ -9,7 +9,7 @@ import { Calendar } from "@/components/app/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
   CalendarDays, 
-  Sparkles, 
+  PenLine, 
   Flame,
   BookOpen,
   Target,
@@ -125,19 +125,19 @@ export default function DailyJournalPage() {
 
   return (
     <AnimatedPage>
-      {/* Header - Premium spacing and typography */}
-      <div className="mb-12">
+      {/* Header - Monochrome dusty-rose */}
+      <div className="mb-10">
         <motion.div
           className="flex items-center gap-4 mb-3"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-kaika-lavender-400 to-kaika-mint-400 flex items-center justify-center shadow-soft">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-dusty-light to-dusty flex items-center justify-center shadow-soft">
             <CalendarDays className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl sm:text-5xl font-bold text-kaika-slate-900 tracking-tight">
+            <h1 className="text-3xl sm:text-4xl font-bold text-kaika-slate-800 tracking-tight">
               Journal Quotidien
             </h1>
           </div>
@@ -148,11 +148,11 @@ export default function DailyJournalPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          Une entrée par jour, chaque jour compte ✨
+          Une entrée par jour, chaque jour compte
         </motion.p>
       </div>
 
-      {/* Quick action - Premium design */}
+      {/* Quick action - Monochrome dusty-rose */}
       <motion.div
         className="mb-10"
         initial={{ opacity: 0, y: 20 }}
@@ -161,11 +161,12 @@ export default function DailyJournalPage() {
       >
         <motion.button
           onClick={handleTodayClick}
-          className="group w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 text-white font-semibold shadow-kaika hover:shadow-glow transition-all duration-300"
+          className="group w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl text-white font-semibold shadow-rose transition-all duration-300"
+          style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #8f6d75 100%)" }}
           whileHover={{ scale: 1.02, y: -2 }}
           whileTap={{ scale: 0.98 }}
         >
-          <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" />
+          <PenLine className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" />
           <span>Écrire pour aujourd&apos;hui</span>
           <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
         </motion.button>
@@ -183,7 +184,7 @@ export default function DailyJournalPage() {
           {loading ? (
             <Card className="h-[500px] flex items-center justify-center">
               <div className="flex flex-col items-center gap-3">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-kaika-lavender-500"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-dusty"></div>
                 <p className="text-sm text-kaika-slate-500">Chargement du calendrier...</p>
               </div>
             </Card>
@@ -200,23 +201,23 @@ export default function DailyJournalPage() {
           )}
         </motion.div>
 
-        {/* Stats - Right column */}
+        {/* Stats - Right column - Monochrome dusty-rose */}
         <motion.div
-          className="space-y-6"
+          className="space-y-4"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
         >
           {/* Current Streak */}
-          <Card className="border-kaika-slate-100/80">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-peach-100 to-kaika-peach-200 flex items-center justify-center">
-                  <Flame className="w-5 h-5 text-kaika-peach-600" />
+          <Card className="border-dusty-light/30">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-dusty-dark/10 flex items-center justify-center">
+                  <Flame className="w-5 h-5 text-dusty-dark" />
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-kaika-slate-500">Série actuelle</h3>
-                  <p className="text-2xl font-bold text-kaika-slate-900">
+                  <p className="text-2xl font-bold text-kaika-slate-800">
                     {stats.currentStreak}
                     <span className="text-base font-normal text-kaika-slate-500 ml-1">
                       {stats.currentStreak === 1 ? "jour" : "jours"}
@@ -228,24 +229,24 @@ export default function DailyJournalPage() {
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
-                  className="text-xs text-kaika-peach-600 font-medium"
+                  className="text-xs text-dusty-dark font-medium"
                 >
-                  🔥 Continue comme ça !
+                  Continue comme ça !
                 </motion.div>
               )}
             </CardContent>
           </Card>
 
           {/* This Month */}
-          <Card className="border-kaika-slate-100/80">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-lavender-100 to-kaika-lavender-200 flex items-center justify-center">
-                  <CalendarDays className="w-5 h-5 text-kaika-lavender-600" />
+          <Card className="border-dusty-light/30">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-dusty/10 flex items-center justify-center">
+                  <CalendarDays className="w-5 h-5 text-dusty" />
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-kaika-slate-500">Ce mois-ci</h3>
-                  <p className="text-2xl font-bold text-kaika-slate-900">
+                  <p className="text-2xl font-bold text-kaika-slate-800">
                     {stats.currentMonth}
                     <span className="text-base font-normal text-kaika-slate-500 ml-1">
                       {stats.currentMonth === 1 ? "entrée" : "entrées"}
@@ -258,22 +259,22 @@ export default function DailyJournalPage() {
                   initial={{ width: 0 }}
                   animate={{ width: `${(stats.currentMonth / 31) * 100}%` }}
                   transition={{ delay: 0.7, duration: 0.8 }}
-                  className="h-full bg-gradient-to-r from-kaika-lavender-400 to-kaika-peach-400 rounded-full"
+                  className="h-full bg-gradient-to-r from-dusty-light to-dusty-dark rounded-full"
                 />
               </div>
             </CardContent>
           </Card>
 
           {/* Total Entries */}
-          <Card className="border-kaika-slate-100/80">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-mint-100 to-kaika-mint-200 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-kaika-mint-600" />
+          <Card className="border-dusty-light/30">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-dusty-light/20 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-dusty-light" />
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-kaika-slate-500">Total</h3>
-                  <p className="text-2xl font-bold text-kaika-slate-900">
+                  <p className="text-2xl font-bold text-kaika-slate-800">
                     {stats.total}
                     <span className="text-base font-normal text-kaika-slate-500 ml-1">
                       {stats.total === 1 ? "entrée" : "entrées"}
@@ -286,15 +287,15 @@ export default function DailyJournalPage() {
 
           {/* Best Streak */}
           {stats.bestStreak > 0 && (
-            <Card className="border-kaika-slate-100/80">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-peach-100 to-kaika-lavender-100 flex items-center justify-center">
-                    <Target className="w-5 h-5 text-kaika-peach-600" />
+            <Card className="border-dusty-light/30">
+              <CardContent className="p-5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-dusty-dark/10 flex items-center justify-center">
+                    <Target className="w-5 h-5 text-dusty-dark" />
                   </div>
                   <div>
                     <h3 className="text-sm font-medium text-kaika-slate-500">Meilleure série</h3>
-                    <p className="text-2xl font-bold text-kaika-slate-900">
+                    <p className="text-2xl font-bold text-kaika-slate-800">
                       {stats.bestStreak}
                       <span className="text-base font-normal text-kaika-slate-500 ml-1">
                         {stats.bestStreak === 1 ? "jour" : "jours"}
@@ -306,9 +307,9 @@ export default function DailyJournalPage() {
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="text-xs text-kaika-mint-600 font-medium"
+                    className="text-xs text-dusty-dark font-medium"
                   >
-                    🎯 Record personnel !
+                    Record personnel !
                   </motion.div>
                 )}
               </CardContent>

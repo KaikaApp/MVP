@@ -25,6 +25,7 @@ function ResetPasswordContent() {
   const [success, setSuccess] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [hasHash, setHasHash] = useState(false);
+  const [isRecoverySession, setIsRecoverySession] = useState(false);
 
   // Vérifier si l'utilisateur arrive avec un token de réinitialisation
   // Supabase utilise des hash fragments (#) dans l'URL, pas des query params
@@ -32,14 +33,33 @@ function ResetPasswordContent() {
     const checkResetToken = async () => {
       const supabase = createClient();
       
+      // Écouter les événements d'authentification pour détecter PASSWORD_RECOVERY
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "PASSWORD_RECOVERY") {
+          setIsRecoverySession(true);
+          setIsResetting(true);
+          setHasHash(false);
+          // Nettoyer l'URL pour enlever le hash
+          if (typeof window !== "undefined") {
+            window.history.replaceState(null, "", window.location.pathname);
+          }
+        }
+      });
+      
       // Vérifier si l'URL contient un hash (Supabase utilise #access_token=...)
       if (typeof window !== "undefined" && window.location.hash) {
         setHasHash(true);
         const hash = window.location.hash.substring(1);
         const params = new URLSearchParams(hash);
         
-        // Si on a un access_token, Supabase doit échanger le token pour une session
-        if (params.get("access_token") || params.get("type") === "recovery") {
+        // Vérifier si c'est un lien de type recovery
+        const hashType = params.get("type");
+        const isRecoveryLink = hashType === "recovery" || params.get("access_token");
+        
+        if (isRecoveryLink) {
+          // Marquer comme session de récupération
+          setIsRecoverySession(true);
+          
           // Attendre un peu pour que Supabase traite le hash
           await new Promise(resolve => setTimeout(resolve, 500));
           
@@ -71,6 +91,7 @@ function ResetPasswordContent() {
       const token = searchParams.get("token");
       
       if (type === "recovery" && token) {
+        setIsRecoverySession(true);
         // Vérifier que l'utilisateur a une session active
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
@@ -78,18 +99,17 @@ function ResetPasswordContent() {
         }
       }
       
-      // Vérifier aussi si l'utilisateur a déjà une session (au cas où le hash a déjà été traité)
-      const { data: { session: existingSession } } = await supabase.auth.getSession();
-      if (existingSession && !isResetting) {
-        // Si l'utilisateur a une session mais qu'on n'est pas en mode reset,
-        // vérifier si c'est une session de réinitialisation
-        // Les sessions de réinitialisation ont généralement un type spécifique
-        setIsResetting(true);
-      }
+      // NE PAS permettre à un utilisateur normalement connecté de changer son mot de passe ici
+      // Il doit utiliser la page /settings/change-password pour cela
+      // On n'active le mode reset que si on a détecté un lien/token de recovery
+      
+      return () => {
+        subscription.unsubscribe();
+      };
     };
 
     checkResetToken();
-  }, [searchParams, isResetting]);
+  }, [searchParams]);
 
   const handleRequestReset = async (e: React.FormEvent) => {
     e.preventDefault();

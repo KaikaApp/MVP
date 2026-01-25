@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Archive, BarChart3, Crown, Sparkles } from "lucide-react";
+import { Archive, BarChart3, Crown, Palette } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { AtelierNav } from "@/components/atelier/AtelierNav";
 import { AtelierFilters } from "@/components/atelier/AtelierFilters";
@@ -289,7 +289,7 @@ export default function InventoryPage() {
           className="mb-10"
         >
           <div className="flex items-center gap-3 mb-4">
-            <Sparkles className="w-5 h-5 text-kaika-lavender-500" />
+            <Palette className="w-5 h-5 text-kaika-lavender-500" />
             <h2 className="text-lg font-medium text-text-primary">
               Éléments actifs
             </h2>
@@ -396,4 +396,5 @@ function ActiveItemBadge({
     </div>
   );
 }
+
 

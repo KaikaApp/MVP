@@ -7,7 +7,7 @@ import {
   Heart,
   Calendar,
   Link2,
-  Sparkles,
+  Star,
   BookOpen,
   Lock,
 } from "lucide-react";
@@ -167,7 +167,7 @@ export function AnimalDetailSheet({
                   {/* Symbolique */}
                   <section>
                     <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="w-4 h-4 text-lilas-400" />
+                      <Star className="w-4 h-4 text-lilas-400" />
                       <h3 className="font-medium text-text-primary">
                         Symbolique
                       </h3>
@@ -394,7 +394,7 @@ export function AnimalDetailModal({
                 <>
                   <section>
                     <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="w-4 h-4 text-lilas-400" />
+                      <Star className="w-4 h-4 text-lilas-400" />
                       <h3 className="font-medium text-text-primary">
                         Symbolique
                       </h3>
@@ -474,6 +474,7 @@ export function AnimalDetailModal({
     </AnimatePresence>
   );
 }
+
 
 
 

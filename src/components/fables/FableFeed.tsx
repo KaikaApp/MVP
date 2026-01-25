@@ -11,7 +11,7 @@ import {
   Clock,
   Bookmark,
   ArrowUpDown,
-  Sparkles,
+  Star,
 } from "lucide-react";
 import { FableCard, FableCardSkeleton } from "./FableCard";
 import { useFablesData, useFablesActions, useFablesFilters } from "@/lib/stores/fables";
@@ -161,7 +161,7 @@ export function FableFeed() {
                       active={!filters.category}
                       onClick={() => setFilters({ category: undefined })}
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Star className="w-3.5 h-3.5" />
                       Toutes
                     </FilterPill>
                     {FABLE_CATEGORIES.map((cat) => (
@@ -363,6 +363,7 @@ function EmptyState({
     </motion.div>
   );
 }
+
 
 
 

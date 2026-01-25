@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Lock, Heart, Sparkles } from "lucide-react";
+import { Lock, Heart, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { KaidexCollectionItem } from "@/lib/kaidex/types";
 import { RARITY_COLORS } from "@/lib/kaidex/types";
@@ -267,7 +267,7 @@ function SparkleEffect() {
           }}
           className="absolute top-1/2 left-1/2"
         >
-          <Sparkles className="w-3 h-3 text-amber-400" />
+          <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
         </motion.div>
       ))}
     </div>
@@ -286,6 +286,7 @@ export function AnimalCardSkeleton() {
     </div>
   );
 }
+
 
 
 

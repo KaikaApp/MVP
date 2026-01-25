@@ -1,8 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
-import { Heart, PenLine, ArrowRight, Sparkles } from "lucide-react";
+import { Heart, PenLine, ArrowRight } from "lucide-react";
 import { Fireflies } from "./illustrations/Fireflies";
 
 export function FinalCTASection() {
@@ -23,24 +22,16 @@ export function FinalCTASection() {
       <Fireflies count={10} className="opacity-50" />
 
       <div className="max-w-3xl mx-auto px-5 sm:px-8 text-center relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div>
           {/* Heart icon */}
-          <motion.div
-            className="w-20 h-20 mx-auto mb-8 rounded-3xl flex items-center justify-center"
+          <div
+            className="w-20 h-20 mx-auto mb-8 rounded-3xl flex items-center justify-center transition-transform duration-300 hover:scale-110 hover:rotate-12"
             style={{
               background: "linear-gradient(135deg, #fbb6c4 0%, #bfa3e6 100%)",
             }}
-            whileHover={{ scale: 1.1, rotate: 10 }}
-            animate={{ y: [0, -5, 0] }}
-            transition={{ duration: 4, repeat: Infinity }}
           >
             <Heart className="w-10 h-10 text-white" />
-          </motion.div>
+          </div>
 
           {/* Title */}
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-text-primary mb-6">
@@ -57,44 +48,31 @@ export function FinalCTASection() {
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
             <Link href="/auth/register">
-              <motion.button
-                className="group flex items-center gap-3 px-8 py-4 rounded-full font-medium text-white shadow-rose"
+              <button
+                className="group flex items-center gap-3 px-8 py-4 rounded-full font-medium text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5"
                 style={{
                   background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)",
                   backgroundSize: "200% 200%",
                 }}
-                whileHover={{ scale: 1.02, y: -2 }}
-                whileTap={{ scale: 0.98 }}
               >
                 <PenLine className="w-5 h-5" />
                 Commencer à écrire gratuitement
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </motion.button>
+              </button>
             </Link>
             <Link href="/contact">
-              <motion.button
-                className="flex items-center gap-2 px-6 py-4 text-text-secondary font-medium hover:text-dusty transition-colors"
-                whileHover={{ scale: 1.02 }}
-              >
+              <button className="flex items-center gap-2 px-6 py-4 text-text-secondary font-medium hover:text-dusty transition-colors">
                 Une question ?
-              </motion.button>
+              </button>
             </Link>
           </div>
 
           {/* Reassurance */}
-          <motion.div
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-sm border border-rose-100/50 text-sm text-text-muted"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.4 }}
-          >
-            <Sparkles className="w-4 h-4 text-gold-400" />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-sm border border-rose-100/50 text-sm text-text-muted">
             <span>Gratuit • Sans engagement • Sans pression</span>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
-

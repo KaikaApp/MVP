@@ -428,3 +428,4 @@ export const ITEM_TYPE_LABELS: Record<AtelierItemType, {
   },
 };
 
+

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Heart, Check, Lock, Sparkles, Crown } from "lucide-react";
+import { X, Heart, Check, Lock, Gift, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AtelierItemWithOwnership } from "@/lib/atelier/types";
 import { RARITY_COLORS, ITEM_TYPE_LABELS, TOTEM_EMOTIONS } from "@/lib/atelier/types";
@@ -277,7 +277,7 @@ export function ItemDetailSheet({
                   loading={loading}
                   className="w-full"
                 >
-                  <Sparkles className="w-4 h-4 mr-2" />
+                  <Gift className="w-4 h-4 mr-2" />
                   {item.is_free ? "Ajouter à ma collection" : "Débloquer avec Kaika+"}
                 </Button>
               )}
@@ -319,4 +319,5 @@ export function ItemDetailSheet({
     </AnimatePresence>
   );
 }
+
 

@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { WritingRitual } from "@/lib/types";
 import { RITUAL_TYPE_LABELS, RITUAL_CATEGORY_LABELS } from "@/lib/types";
-import { Sparkles, ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 
 interface DailyRitualProps {
   ritual: WritingRitual | null;
@@ -54,7 +54,6 @@ export const DailyRitual = memo(function DailyRitual({
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="flex items-center gap-2 text-text-muted">
-          <Sparkles className="w-5 h-5" />
           <span>Rituel du jour bientôt disponible</span>
         </div>
       </motion.div>
@@ -145,7 +144,6 @@ export const DailyRitual = memo(function DailyRitual({
         >
           <Link href={`/journal/new?ritual=${ritual.id}`}>
             <button className="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-dusty to-dusty-dark text-white font-medium text-sm shadow-rose hover:shadow-lg transition-all hover:scale-105">
-              <Sparkles className="w-4 h-4" />
               <span>Commencer ce rituel</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
@@ -172,5 +170,6 @@ export const DailyRitual = memo(function DailyRitual({
 });
 
 export default DailyRitual;
+
 
 

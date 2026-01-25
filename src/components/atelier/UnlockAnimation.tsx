@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AtelierItem } from "@/lib/atelier/types";
 import { RARITY_COLORS, ITEM_TYPE_LABELS } from "@/lib/atelier/types";
@@ -120,7 +120,7 @@ export function UnlockAnimation({
                     animate={{ scale: [1, 1.2, 1] }}
                     transition={{ duration: 0.5, repeat: Infinity }}
                   >
-                    <Sparkles className="w-12 h-12 text-amber-400 mx-auto mb-4" />
+                    <Star className="w-12 h-12 text-amber-400 mx-auto mb-4 fill-amber-400" />
                   </motion.div>
                   <p className="text-xl text-white font-medium">
                     Vous avez débloqué...
@@ -309,7 +309,7 @@ export function UnlockNotification({
               </p>
             </div>
             
-            <Sparkles className="w-5 h-5 text-amber-400" />
+            <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
             
             {onClose && (
               <button
@@ -325,4 +325,5 @@ export function UnlockNotification({
     </AnimatePresence>
   );
 }
+
 

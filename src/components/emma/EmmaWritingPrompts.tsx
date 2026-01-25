@@ -2,7 +2,7 @@
 
 import { memo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { X, PenLine, ArrowRight, Sparkles } from "lucide-react";
+import { X, PenLine, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEmmaStore } from "@/lib/stores/emma";
 
@@ -53,9 +53,8 @@ export const EmmaWritingPrompts = memo(function EmmaWritingPrompts() {
         <motion.p
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-sm text-text-secondary mb-4 flex items-center gap-2"
+          className="text-sm text-text-secondary mb-4"
         >
-          <Sparkles className="w-4 h-4 text-gold-400" />
           Voici quelques pistes pour toi...
         </motion.p>
         
@@ -106,4 +105,5 @@ export const EmmaWritingPrompts = memo(function EmmaWritingPrompts() {
 });
 
 export default EmmaWritingPrompts;
+
 

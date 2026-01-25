@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Copy, Check, Share2, Sparkles } from "lucide-react";
+import { Copy, Check, Share2, Heart } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface DuoCodeGeneratorProps {
@@ -86,7 +86,7 @@ export function DuoCodeGenerator({ code, onShare }: DuoCodeGeneratorProps) {
             className="mb-6"
           >
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-dusty/10 to-lilas-200/30 mb-3">
-              <Sparkles className="w-4 h-4 text-dusty" />
+              <Heart className="w-4 h-4 text-dusty" />
               <span className="text-sm font-medium text-dusty">
                 Ton code complice
               </span>

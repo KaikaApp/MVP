@@ -39,3 +39,4 @@ BEGIN
   RAISE NOTICE 'Toutes les tables et fonctions de co-édition ont été supprimées.';
 END $$;
 
+

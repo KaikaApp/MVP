@@ -204,3 +204,4 @@ export function summarizeHistory(messages: EmmaMessage[]): string {
   return `Émotions détectées : ${uniqueEmotions.join(", ")}. ${messages.length} messages échangés.`;
 }
 
+

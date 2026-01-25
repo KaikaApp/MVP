@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Heart, Lock, Check, Sparkles } from "lucide-react";
+import { Heart, Lock, Check, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AtelierItemWithOwnership } from "@/lib/atelier/types";
 import { RARITY_COLORS, ITEM_TYPE_LABELS } from "@/lib/atelier/types";
@@ -305,7 +305,7 @@ function SparkleEffect() {
           }}
           className="absolute top-1/2 left-1/2"
         >
-          <Sparkles className="w-3 h-3 text-amber-400" />
+          <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
         </motion.div>
       ))}
     </div>
@@ -324,4 +324,5 @@ export function ItemCardSkeleton() {
     </div>
   );
 }
+
 

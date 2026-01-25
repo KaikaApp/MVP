@@ -9,7 +9,6 @@ import {
   Scroll, 
   Package, 
   Archive,
-  Sparkles,
   Crown,
   ChevronRight,
 } from "lucide-react";
@@ -89,7 +88,7 @@ export default function AtelierPage() {
           transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
           className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-kaika-lavender-100 to-kaika-peach-100 mb-6"
         >
-          <Sparkles className="w-10 h-10 text-kaika-lavender-500" />
+          <Palette className="w-10 h-10 text-kaika-lavender-500" />
         </motion.div>
 
         <motion.h1

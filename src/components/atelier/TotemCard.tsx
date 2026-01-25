@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, Sparkles, Info } from "lucide-react";
+import { Heart, Star, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AtelierItemWithOwnership } from "@/lib/atelier/types";
 import { RARITY_COLORS, TOTEM_EMOTIONS } from "@/lib/atelier/types";
@@ -219,10 +219,10 @@ export function TotemCard({
                   </div>
                 )}
                 
-                {/* Effet particules */}
-                {totem.rarity === "legendary" && isHovered && (
-                  <TotemSparkles color={totemColor} />
-                )}
+                {/* Effet particules - TODO: implémenter TotemStars */}
+                {/* {totem.rarity === "legendary" && isHovered && (
+                  <TotemStars color={totemColor} />
+                )} */}
                 
                 {/* Flammes pour les totems animés */}
                 {totem.metadata?.flames && isHovered && (
@@ -289,7 +289,7 @@ export function TotemCard({
               animate={{ opacity: 1, scale: 1 }}
               className="flex items-center justify-center gap-1 text-xs font-medium text-kaika-mint-600"
             >
-              <Sparkles className="w-3 h-3" />
+              <Star className="w-3 h-3" />
               Totem actif
             </motion.div>
           )}
@@ -327,7 +327,7 @@ function TotemSparkles({ color }: { color: string }) {
           className="absolute top-1/2 left-1/2"
           style={{ color }}
         >
-          <Sparkles className="w-3 h-3" />
+          <Star className="w-3 h-3" />
         </motion.div>
       ))}
     </div>
@@ -363,4 +363,5 @@ function FlameEffect() {
     </div>
   );
 }
+
 

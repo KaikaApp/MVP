@@ -47,8 +47,19 @@ export type JournalAmbianceId =
   | "voie-lactee"
   | string;
 
+// Familles de polices disponibles
+export type JournalFontFamily = 
+  | "sans" 
+  | "serif" 
+  | "mono" 
+  | "cursive"
+  | "georgia"
+  | "arial"
+  | "verdana"
+  | "trebuchet";
+
 export type JournalEditorMeta = {
-  fontFamily: "sans" | "serif";
+  fontFamily: JournalFontFamily;
   fontSize: number; // px
   lineHeight: number; // 1.2..2.2
   textAlign: "left" | "center" | "right";

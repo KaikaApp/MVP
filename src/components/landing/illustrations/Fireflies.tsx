@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 
 interface FirefliesProps {
@@ -27,10 +26,8 @@ interface Firefly {
   size: number;
   left: number;
   top: number;
-  delay: number;
-  duration: number;
   color: string;
-  xOffset: number;
+  opacity: number;
 }
 
 export function Fireflies({ 
@@ -50,10 +47,8 @@ export function Fireflies({
         size: round(seededRandom(seed * 1) * 4 + 2),
         left: round(seededRandom(seed * 2) * 100),
         top: round(seededRandom(seed * 3) * 100),
-        delay: round(seededRandom(seed * 4) * 5),
-        duration: round(seededRandom(seed * 5) * 4 + 6),
         color: colors[Math.floor(seededRandom(seed * 6) * colors.length)],
-        xOffset: round(seededRandom(seed * 7) * 20 - 10),
+        opacity: round(seededRandom(seed * 7) * 0.6 + 0.2),
       };
     });
     setFireflies(generated);
@@ -68,7 +63,7 @@ export function Fireflies({
   return (
     <div className={`absolute inset-0 overflow-hidden pointer-events-none ${className}`}>
       {fireflies.map((firefly) => (
-        <motion.div
+        <div
           key={firefly.id}
           className={`absolute rounded-full ${firefly.color}`}
           style={{
@@ -76,24 +71,11 @@ export function Fireflies({
             height: firefly.size,
             left: `${firefly.left}%`,
             top: `${firefly.top}%`,
+            opacity: firefly.opacity,
             boxShadow: `0 0 ${firefly.size * 3}px ${firefly.size}px currentColor`,
-          }}
-          initial={{ opacity: 0 }}
-          animate={{
-            opacity: [0.2, 0.8, 0.2],
-            scale: [0.8, 1.2, 0.8],
-            y: [0, -30, 0],
-            x: [0, firefly.xOffset, 0],
-          }}
-          transition={{
-            duration: firefly.duration,
-            repeat: Infinity,
-            delay: firefly.delay,
-            ease: "easeInOut",
           }}
         />
       ))}
     </div>
   );
 }
-

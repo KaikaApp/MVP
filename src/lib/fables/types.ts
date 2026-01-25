@@ -229,3 +229,4 @@ export interface FableCardData extends Fable {
 
 
 
+

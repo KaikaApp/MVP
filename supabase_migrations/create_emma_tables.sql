@@ -148,3 +148,4 @@ COMMENT ON COLUMN emma_emotional_summaries.keywords IS
 COMMENT ON COLUMN emma_emotional_summaries.risk_level IS 
   'Niveau de risque: low (normal), medium (attention), high (détresse potentielle).';
 
+

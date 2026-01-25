@@ -9,7 +9,6 @@ import {
   Link2, 
   PenLine, 
   CalendarDays, 
-  Sparkles,
   Loader2,
   Settings,
   LogOut,
@@ -240,7 +239,7 @@ export default function ComplicePage() {
             }}
             className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-lilas-100 to-dusty/30 flex items-center justify-center"
           >
-            <Sparkles className="w-10 h-10 text-dusty" />
+            <Heart className="w-10 h-10 text-dusty" />
           </motion.div>
           <h1 className="text-3xl font-display text-text-primary mb-3">
             En attente de ton complice

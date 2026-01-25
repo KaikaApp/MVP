@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Package, Sparkles } from "lucide-react";
+import { Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AtelierItemWithOwnership, AtelierItemType, ItemRarity } from "@/lib/atelier/types";
 import { ITEM_TYPE_LABELS } from "@/lib/atelier/types";
@@ -260,4 +260,5 @@ export function InventoryPreview({
     </div>
   );
 }
+
 

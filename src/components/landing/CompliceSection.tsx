@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Users, Eye, EyeOff, CalendarDays, AlertCircle, Heart } from "lucide-react";
 
 export function CompliceSection() {
@@ -25,13 +24,7 @@ export function CompliceSection() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-white/10 text-rose-200 text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Écrire à deux
           </span>
@@ -42,28 +35,18 @@ export function CompliceSection() {
             Partagez un espace d'écriture avec quelqu'un de précieux, 
             sans jamais lire ce que l'autre écrit
           </p>
-        </motion.div>
+        </div>
 
         {/* Main content */}
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Illustration */}
-          <motion.div
-            className="order-2 lg:order-1"
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <div className="order-2 lg:order-1">
             <div className="relative">
               {/* Two notebooks side by side */}
               <div className="flex justify-center items-end gap-4">
                 {/* Notebook 1 */}
-                <motion.div
-                  className="w-32 h-44 rounded-xl bg-gradient-to-br from-rose-200 to-rose-300 shadow-xl p-3 relative"
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ duration: 4, repeat: Infinity }}
-                >
-                  <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-green-400 animate-pulse" />
+                <div className="w-32 h-44 rounded-xl bg-gradient-to-br from-rose-200 to-rose-300 shadow-xl p-3 relative">
+                  <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-green-400" />
                   <div className="space-y-2 mt-6">
                     <div className="h-1.5 w-full bg-white/40 rounded" />
                     <div className="h-1.5 w-4/5 bg-white/30 rounded" />
@@ -73,24 +56,16 @@ export function CompliceSection() {
                   <div className="absolute bottom-3 left-3">
                     <span className="text-xs text-white/70">Vous</span>
                   </div>
-                </motion.div>
+                </div>
 
                 {/* Heart connection */}
-                <motion.div
-                  className="flex items-center justify-center"
-                  animate={{ scale: [1, 1.1, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
+                <div className="flex items-center justify-center">
                   <Heart className="w-8 h-8 text-rose-400 fill-rose-400" />
-                </motion.div>
+                </div>
 
                 {/* Notebook 2 */}
-                <motion.div
-                  className="w-32 h-44 rounded-xl bg-gradient-to-br from-lilas-200 to-lilas-300 shadow-xl p-3 relative"
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ duration: 4, repeat: Infinity, delay: 0.5 }}
-                >
-                  <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-amber-400 animate-pulse" />
+                <div className="w-32 h-44 rounded-xl bg-gradient-to-br from-lilas-200 to-lilas-300 shadow-xl p-3 relative">
+                  <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-amber-400" />
                   <div className="space-y-2 mt-6">
                     <div className="h-1.5 w-4/5 bg-white/40 rounded" />
                     <div className="h-1.5 w-full bg-white/30 rounded" />
@@ -100,7 +75,7 @@ export function CompliceSection() {
                   <div className="absolute bottom-3 left-3">
                     <span className="text-xs text-white/70">Complice</span>
                   </div>
-                </motion.div>
+                </div>
               </div>
 
               {/* Presence indicators legend */}
@@ -115,16 +90,10 @@ export function CompliceSection() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Features */}
-          <motion.div
-            className="order-1 lg:order-2"
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
+          <div className="order-1 lg:order-2">
             <div className="space-y-4">
               {[
                 {
@@ -147,17 +116,12 @@ export function CompliceSection() {
                   title: "Bouton SOS",
                   description: "En cas de moment difficile, alertez votre complice discrètement pour recevoir du soutien.",
                 },
-              ].map((feature, index) => {
+              ].map((feature) => {
                 const IconComponent = feature.icon;
                 return (
-                  <motion.div
+                  <div
                     key={feature.title}
                     className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all duration-300"
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.2 + index * 0.1 }}
-                    whileHover={{ x: 5 }}
                   >
                     <div className="flex items-start gap-4">
                       <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
@@ -172,14 +136,13 @@ export function CompliceSection() {
                         </p>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
-

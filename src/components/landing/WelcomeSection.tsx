@@ -1,7 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Sun, Flame, Zap, Sparkles, Calendar, Award } from "lucide-react";
+import { Sun, Flame, Zap, PenLine, Calendar, Award } from "lucide-react";
 import { FloatingBlobs } from "./illustrations/FloatingBlobs";
 
 const features = [
@@ -27,7 +26,7 @@ const features = [
     bgColor: "bg-lilas-100",
   },
   {
-    icon: Sparkles,
+    icon: PenLine,
     title: "Rituel du jour",
     description: "Une suggestion d'écriture quotidienne pour nourrir votre pratique et votre créativité.",
     color: "text-peach-400",
@@ -61,15 +60,9 @@ export function WelcomeSection() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-lilas-100 text-lilas-500 text-xs uppercase tracking-[0.15em] font-medium mb-4">
-            Accueil intelligent
+            Accueil personnalisé
           </span>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-text-primary mb-5">
             Un accueil pensé pour vous
@@ -77,16 +70,10 @@ export function WelcomeSection() {
           <p className="text-lg text-text-secondary max-w-lg mx-auto">
             Dès votre arrivée, Kaika vous enveloppe de douceur et vous guide vers l'écriture
           </p>
-        </motion.div>
+        </div>
 
         {/* Momentum Gauge Illustration */}
-        <motion.div
-          className="max-w-md mx-auto mb-16"
-          initial={{ opacity: 0, scale: 0.9 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="max-w-md mx-auto mb-16">
           <div className="relative p-8 rounded-3xl bg-white/80 backdrop-blur-sm border border-rose-100/50 shadow-soft">
             <div className="text-center mb-6">
               <p className="text-sm text-text-muted mb-2">Votre élan d'écriture</p>
@@ -98,15 +85,12 @@ export function WelcomeSection() {
             
             {/* Gauge */}
             <div className="relative h-4 rounded-full bg-cream-200 overflow-hidden mb-4">
-              <motion.div
+              <div
                 className="absolute inset-y-0 left-0 rounded-full"
                 style={{
                   background: "linear-gradient(90deg, #fbb6c4 0%, #bfa3e6 100%)",
+                  width: "70%",
                 }}
-                initial={{ width: "0%" }}
-                whileInView={{ width: "70%" }}
-                viewport={{ once: true }}
-                transition={{ duration: 1.5, ease: "easeOut", delay: 0.3 }}
               />
             </div>
             
@@ -114,40 +98,27 @@ export function WelcomeSection() {
             <div className="flex justify-between px-2">
               {["L", "M", "M", "J", "V", "S", "D"].map((day, i) => (
                 <div key={i} className="flex flex-col items-center gap-1">
-                  <motion.div
+                  <div
                     className={`w-3 h-3 rounded-full ${
                       i < 5 
                         ? "bg-gradient-to-br from-rose-400 to-lilas-400" 
                         : "bg-cream-200"
                     }`}
-                    initial={{ scale: 0 }}
-                    whileInView={{ scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.5 + i * 0.1 }}
                   />
                   <span className="text-[10px] text-text-muted">{day}</span>
                 </div>
               ))}
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Features Grid */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {features.map((feature, index) => {
+          {features.map((feature) => {
             const IconComponent = feature.icon;
             return (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.08, duration: 0.5 }}
-              >
-                <motion.div
-                  className="flex items-start gap-4 p-5 rounded-2xl bg-white/60 backdrop-blur-sm border border-rose-100/30 hover:border-rose-200/50 transition-all duration-300"
-                  whileHover={{ y: -4 }}
-                >
+              <div key={feature.title}>
+                <div className="flex items-start gap-4 p-5 rounded-2xl bg-white/60 backdrop-blur-sm border border-rose-100/30 hover:border-rose-200/50 transition-all duration-300 hover:-translate-y-1">
                   <div
                     className={`w-12 h-12 rounded-xl ${feature.bgColor} flex items-center justify-center shrink-0`}
                   >
@@ -161,8 +132,8 @@ export function WelcomeSection() {
                       {feature.description}
                     </p>
                   </div>
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -170,4 +141,3 @@ export function WelcomeSection() {
     </section>
   );
 }
-

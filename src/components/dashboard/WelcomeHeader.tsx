@@ -110,14 +110,6 @@ export const WelcomeHeader = memo(function WelcomeHeader({
         {displayName && (
           <span className="text-dusty">, {displayName}</span>
         )}
-        {" "}
-        <motion.span
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
-        >
-          ✨
-        </motion.span>
       </motion.h1>
 
       {/* Message inspirant */}
@@ -147,5 +139,6 @@ export const WelcomeHeader = memo(function WelcomeHeader({
 });
 
 export default WelcomeHeader;
+
 
 

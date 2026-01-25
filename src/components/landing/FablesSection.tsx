@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { BookOpen, PenTool, HelpCircle, Scroll, Heart, MessageSquare } from "lucide-react";
 import { Fireflies } from "./illustrations/Fireflies";
 
@@ -18,13 +17,7 @@ export function FablesSection() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-lavender-100 text-lavender-400 text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Création & Communauté
           </span>
@@ -34,7 +27,7 @@ export function FablesSection() {
           <p className="text-lg text-text-secondary max-w-lg mx-auto">
             Lisez, créez et partagez des histoires dans un flux poétique et inspirant
           </p>
-        </motion.div>
+        </div>
 
         {/* Features grid */}
         <div className="grid md:grid-cols-3 gap-6 mb-12">
@@ -57,20 +50,11 @@ export function FablesSection() {
               description: "Répondez à une question profonde et lisez les réponses anonymes des autres.",
               gradient: "from-gold-300 to-gold-400",
             },
-          ].map((feature, index) => {
+          ].map((feature) => {
             const IconComponent = feature.icon;
             return (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 25 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1, duration: 0.5 }}
-              >
-                <motion.div
-                  className="card-feminine h-full text-center p-8"
-                  whileHover={{ y: -6 }}
-                >
+              <div key={feature.title}>
+                <div className="card-feminine h-full text-center p-8 transition-transform duration-300 hover:-translate-y-1">
                   <div
                     className={`w-14 h-14 mx-auto mb-5 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center shadow-lg`}
                   >
@@ -82,20 +66,14 @@ export function FablesSection() {
                   <p className="text-sm text-text-secondary leading-relaxed">
                     {feature.description}
                   </p>
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
             );
           })}
         </div>
 
         {/* Weekly question preview */}
-        <motion.div
-          className="max-w-2xl mx-auto"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.3, duration: 0.6 }}
-        >
+        <div className="max-w-2xl mx-auto">
           <div className="p-8 rounded-3xl bg-white/80 backdrop-blur-sm border border-lavender-200/50 shadow-soft text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-200/50 text-gold-500 text-xs font-medium mb-4">
               <HelpCircle className="w-3 h-3" />
@@ -115,9 +93,8 @@ export function FablesSection() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
 }
-

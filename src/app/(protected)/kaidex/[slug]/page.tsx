@@ -8,7 +8,7 @@ import {
   Heart,
   Link2,
   Calendar,
-  Sparkles,
+  Star,
   BookOpen,
   Lock,
 } from "lucide-react";
@@ -210,7 +210,7 @@ export default function AnimalDetailPage() {
               >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="p-2 rounded-lg bg-lilas-100">
-                    <Sparkles className="w-5 h-5 text-lilas-500" />
+                    <Star className="w-5 h-5 text-lilas-500" />
                   </div>
                   <h2 className="font-serif text-xl text-text-primary">
                     Symbolique
@@ -368,6 +368,7 @@ function LoadingSkeleton() {
     </div>
   );
 }
+
 
 
 

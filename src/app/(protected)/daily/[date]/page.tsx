@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useDailyJournalStore } from "@/lib/stores/daily-journal";
 import { AnimatedPage } from "@/components/app/animated-page";
-import { MoodSelector } from "@/components/app/mood-selector";
 import {
   ChevronLeft,
   ChevronRight,
@@ -17,7 +16,6 @@ import {
   Trash2,
   RefreshCw,
 } from "lucide-react";
-import type { Mood } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -48,7 +46,6 @@ export default function DailyEntryPage() {
   const [html, setHtml] = useState("");
   const [initialHtml, setInitialHtml] = useState("");
   const [meta, setMeta] = useState<JournalEditorMeta | null>(null);
-  const [mood, setMood] = useState<Mood | undefined>(undefined);
   const [showSaved, setShowSaved] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
@@ -172,7 +169,6 @@ export default function DailyEntryPage() {
       setMeta(decoded.meta || defaultMeta);
       setContentText(decoded.text || "");
       setContentEncoded(currentEntry.content || "");
-      setMood(currentEntry.mood as Mood | undefined);
       initialLoadRef.current = false;
       setLastSavedAt(currentEntry.updated_at || null);
     }
@@ -187,17 +183,16 @@ export default function DailyEntryPage() {
     setHtml("");
     setInitialHtml("");
     setMeta(null);
-    setMood(undefined);
     setShowSaved(false);
     setLastSavedAt(null);
   }, [dateParam]);
 
   // Autosave with debounce
   const handleSave = useCallback(
-    async (newContentEncoded: string, newMood?: Mood) => {
+    async (newContentEncoded: string) => {
       if (isFuture) return;
       
-      const result = await saveEntry(dateParam, newContentEncoded, newMood);
+      const result = await saveEntry(dateParam, newContentEncoded);
       if (result) {
         setShowSaved(true);
         setTimeout(() => setShowSaved(false), 2000);
@@ -216,7 +211,7 @@ export default function DailyEntryPage() {
     }
 
     saveTimeoutRef.current = setTimeout(() => {
-      handleSave(contentEncoded, mood);
+      handleSave(contentEncoded);
     }, 1000);
 
     return () => {
@@ -224,11 +219,7 @@ export default function DailyEntryPage() {
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [contentEncoded, mood, handleSave, isFuture, hasLoaded]);
-
-  const handleMoodChange = (newMood: string) => {
-    setMood(newMood as Mood);
-  };
+  }, [contentEncoded, handleSave, isFuture, hasLoaded]);
 
   const wordsCount = useMemo(() => {
     return contentText.split(/\s+/).filter(Boolean).length;
@@ -239,7 +230,7 @@ export default function DailyEntryPage() {
     return Math.max(1, Math.ceil(wordsCount / 200));
   }, [wordsCount]);
 
-  const isEmpty = !contentText.trim() && !mood;
+  const isEmpty = !contentText.trim();
 
   const applyTemplate = (templateId: string) => {
     const tpl = templates.find((t) => t.id === templateId);
@@ -275,7 +266,6 @@ export default function DailyEntryPage() {
       setHtml("");
       setInitialHtml("");
       setMeta(null);
-      setMood(undefined);
       return;
     }
     const ok = await deleteEntry(currentEntry.id);
@@ -286,7 +276,6 @@ export default function DailyEntryPage() {
       setHtml("");
       setInitialHtml("");
       setMeta(null);
-      setMood(undefined);
       setLastSavedAt(null);
     }
   };
@@ -323,7 +312,7 @@ export default function DailyEntryPage() {
           </p>
           <button
             onClick={() => router.push(`/daily/${today}`)}
-            className="mt-4 text-kaika-lavender-600 hover:text-kaika-lavender-700 font-medium"
+            className="mt-4 text-dusty hover:text-dusty-dark font-medium"
           >
             Aller à aujourd&apos;hui
           </button>
@@ -349,7 +338,7 @@ export default function DailyEntryPage() {
           <div className="flex items-center gap-3">
             <motion.button
               onClick={() => navigateToDate(-1)}
-              className="p-2 rounded-xl text-kaika-slate-500 hover:bg-kaika-slate-100 hover:text-kaika-slate-700 transition-colors"
+              className="p-2 rounded-xl text-kaika-slate-500 hover:bg-dusty-light/20 hover:text-dusty-dark transition-colors"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
@@ -360,7 +349,7 @@ export default function DailyEntryPage() {
                 {formattedDate}
               </h1>
               {dateParam === today && (
-                <span className="text-sm text-kaika-lavender-600 font-medium">
+                <span className="text-sm text-dusty font-medium">
                   Aujourd&apos;hui
                 </span>
               )}
@@ -377,7 +366,7 @@ export default function DailyEntryPage() {
             <motion.button
               onClick={() => navigateToDate(1)}
               disabled={!canGoNext}
-              className="p-2 rounded-xl text-kaika-slate-500 hover:bg-kaika-slate-100 hover:text-kaika-slate-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-2 rounded-xl text-kaika-slate-500 hover:bg-dusty-light/20 hover:text-dusty-dark transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               whileHover={canGoNext ? { scale: 1.05 } : undefined}
               whileTap={canGoNext ? { scale: 0.95 } : undefined}
             >
@@ -405,7 +394,7 @@ export default function DailyEntryPage() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.8 }}
-                  className="flex items-center gap-2 text-kaika-mint-600"
+                  className="flex items-center gap-2 text-dusty-dark"
                 >
                   <Check className="w-4 h-4" />
                   <span className="text-sm">OK</span>
@@ -416,7 +405,7 @@ export default function DailyEntryPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => handleSave(contentEncoded, mood)}
+              onClick={() => handleSave(contentEncoded)}
               loading={saving}
               disabled={!hasLoaded || loading}
             >
@@ -463,16 +452,6 @@ export default function DailyEntryPage() {
         </div>
       </div>
 
-      {/* Mood selector */}
-      <motion.div
-        className="mb-6"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
-        <MoodSelector value={mood || ""} onChange={handleMoodChange} />
-      </motion.div>
-
       {/* Error */}
       {error && (
         <motion.div
@@ -507,54 +486,6 @@ export default function DailyEntryPage() {
         </motion.div>
       )}
 
-      {/* Empty helper */}
-      {!loading && hasLoaded && isEmpty && (
-        <motion.div
-          className="mb-6"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-        >
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Besoin d&apos;un point de départ ?</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => applyTemplate("3-moments")}
-                >
-                  3 moments marquants
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => applyTemplate("gratitude")}
-                >
-                  Gratitude
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => applyTemplate("reflexion")}
-                >
-                  Réflexion
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => applyTemplate("intention")}
-                >
-                  Intention
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
-
       {/* Editor */}
       <motion.div
         className="relative"
@@ -564,7 +495,7 @@ export default function DailyEntryPage() {
       >
         {loading ? (
           <div className="h-[420px] bg-white rounded-2xl border border-white/20 shadow-soft flex items-center justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-kaika-lavender-400" />
+            <Loader2 className="w-6 h-6 animate-spin text-dusty" />
           </div>
         ) : (
           <Card>

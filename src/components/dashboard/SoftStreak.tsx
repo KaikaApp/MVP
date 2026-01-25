@@ -4,7 +4,7 @@ import { memo, useMemo } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { UserActivityState } from "@/lib/types";
-import { Flame, Target, Clock, Sparkles } from "lucide-react";
+import { Flame, Target, Clock, Award } from "lucide-react";
 
 interface SoftStreakProps {
   streak: number;
@@ -35,7 +35,7 @@ const getMicroObjective = (
   // Utilisateur nouveau ou inactif
   if (activityState === "new") {
     return {
-      icon: Sparkles,
+      icon: Award,
       text: "Juste quelques mots pour commencer",
     };
   }
@@ -71,13 +71,13 @@ const getMicroObjective = (
 
   if (daysThisWeek < 7) {
     return {
-      icon: Sparkles,
+      icon: Award,
       text: "La semaine parfaite est proche !",
     };
   }
 
   return {
-    icon: Sparkles,
+    icon: Award,
     text: "Semaine parfaite, continue !",
   };
 };
@@ -171,5 +171,6 @@ export const SoftStreak = memo(function SoftStreak({
 });
 
 export default SoftStreak;
+
 
 

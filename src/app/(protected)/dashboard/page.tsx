@@ -17,13 +17,119 @@ import {
   SoftStreak,
 } from "@/components/dashboard";
 import {
-  Sparkles,
+  PenLine,
   BookOpen,
   Cat,
   Heart,
   Wrench,
   CalendarDays,
+  FolderOpen,
 } from "lucide-react";
+import { isFeatureEnabled, Feature } from "@/lib/feature-flags";
+
+// Type pour les actions rapides
+type QuickActionColor = "rose" | "lilas" | "peach" | "lavender" | "gold" | "mint";
+
+interface QuickAction {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  color?: QuickActionColor;
+  variant?: "primary" | "secondary";
+  badge?: string;
+  feature?: Feature;
+  className?: string;
+}
+
+// Toutes les actions rapides avec leur feature associée
+const allQuickActions: QuickAction[] = [
+  {
+    href: "/journal/new",
+    icon: <PenLine className="w-6 h-6" />,
+    title: "Écrire",
+    description: "Déposer une pensée",
+    variant: "primary",
+    feature: "journal",
+    className: "sm:col-span-2 lg:col-span-1",
+  },
+  {
+    href: "/daily",
+    icon: <CalendarDays className="w-5 h-5" />,
+    title: "Journal quotidien",
+    description: "Ton parcours jour par jour",
+    color: "lavender",
+    feature: "daily",
+  },
+  {
+    href: "/binders",
+    icon: <FolderOpen className="w-5 h-5" />,
+    title: "Classeurs",
+    description: "Organiser tes écrits",
+    color: "gold",
+    feature: "binders",
+  },
+  {
+    href: "/kaidex",
+    icon: <Cat className="w-5 h-5" />,
+    title: "Kaidex",
+    description: "Découvrir ton bestiaire",
+    color: "peach",
+    feature: "kaidex",
+  },
+  {
+    href: "/atelier",
+    icon: <Wrench className="w-5 h-5" />,
+    title: "Atelier",
+    description: "Personnalise ton espace",
+    color: "rose",
+    feature: "atelier",
+  },
+  {
+    href: "/fables",
+    icon: <BookOpen className="w-5 h-5" />,
+    title: "Fables",
+    description: "Lire ou créer",
+    color: "lilas",
+    feature: "fables",
+  },
+  {
+    href: "/complice",
+    icon: <Heart className="w-5 h-5" />,
+    title: "Complice",
+    description: "Écrire à deux",
+    color: "rose",
+    feature: "complice",
+  },
+];
+
+// Composant qui affiche les actions filtrées selon les feature flags
+function QuickActionsGrid() {
+  const filteredActions = useMemo(() => {
+    return allQuickActions.filter(action => {
+      if (!action.feature) return true;
+      return isFeatureEnabled(action.feature);
+    });
+  }, []);
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {filteredActions.map((action) => (
+        <QuickActionCard
+          key={action.href}
+          href={action.href}
+          icon={action.icon}
+          title={action.title}
+          description={action.description}
+          variant={action.variant}
+          color={action.color}
+          badge={action.badge}
+          className={action.className}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
@@ -133,63 +239,7 @@ export default function DashboardPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Écrire - Action principale */}
-          <QuickActionCard
-            href="/journal/new"
-            icon={<Sparkles className="w-6 h-6" />}
-            title="Écrire"
-            description="Déposer une pensée"
-            variant="primary"
-            className="sm:col-span-2 lg:col-span-1"
-          />
-
-          {/* Fables */}
-          <QuickActionCard
-            href="/fables"
-            icon={<BookOpen className="w-5 h-5" />}
-            title="Fables"
-            description="Lire ou créer"
-            color="lilas"
-          />
-
-          {/* Kaidex */}
-          <QuickActionCard
-            href="/kaidex"
-            icon={<Cat className="w-5 h-5" />}
-            title="Kaidex"
-            description="Découvrir ton bestiaire"
-            color="peach"
-          />
-
-          {/* Complice */}
-          <QuickActionCard
-            href="/complice"
-            icon={<Heart className="w-5 h-5" />}
-            title="Complice"
-            description="Écrire à deux"
-            color="rose"
-          />
-
-          {/* Atelier */}
-          <QuickActionCard
-            href="/atelier"
-            icon={<Wrench className="w-5 h-5" />}
-            title="Atelier"
-            description="Exercices guidés"
-            color="gold"
-            badge="Nouveau"
-          />
-
-          {/* Journal quotidien */}
-          <QuickActionCard
-            href="/daily"
-            icon={<CalendarDays className="w-5 h-5" />}
-            title="Calendrier"
-            description="Ton parcours jour par jour"
-            color="lavender"
-          />
-        </div>
+        <QuickActionsGrid />
       </motion.section>
 
       {/* Rituel du jour */}

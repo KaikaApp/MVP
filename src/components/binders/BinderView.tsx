@@ -6,7 +6,7 @@ import { FolderTree } from "./FolderTree";
 import { NoteListFilters, NoteCard } from "./NoteList";
 import { useBindersStore, useBindersActions } from "@/lib/stores/binders";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, BookOpen, Home, ChevronRight, X, Loader2, FolderPlus, Check, Trash2, AlertCircle, Menu, FolderOpen } from "lucide-react";
+import { Plus, BookOpen, Home, ChevronRight, X, Loader2, Feather, Check, Trash2, AlertCircle, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RichJournalEditor } from "@/components/journal/rich-journal-editor";
@@ -256,29 +256,40 @@ export function BinderView({ binderId }: { binderId: string }) {
   // Composant Sidebar (réutilisé pour mobile et desktop)
   const SidebarContent = () => (
     <>
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-widest">Chapitres</h3>
-        <button 
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2">
+          <Feather className="w-4 h-4 text-kaika-lavender-400" />
+          <h3 className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">Chapitres</h3>
+        </div>
+        <motion.button 
           onClick={() => setShowFolderInput(true)}
-          className="p-1.5 hover:bg-kaika-lavender-100 dark:hover:bg-zinc-800 rounded-lg transition-colors group"
+          className="p-2 hover:bg-kaika-lavender-100 dark:hover:bg-zinc-800 rounded-xl transition-colors group"
           title="Nouveau chapitre"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
         >
           <Plus className="w-4 h-4 text-zinc-400 group-hover:text-kaika-lavender-500 transition-colors" />
-        </button>
+        </motion.button>
       </div>
 
-      {/* Input pour créer un chapitre */}
+      {/* Input pour créer un chapitre - Design carte */}
       <AnimatePresence>
         {showFolderInput && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ opacity: 0, y: -10, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={{ opacity: 0, y: -10, height: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
             className="mb-4 overflow-hidden"
           >
-            <div className="p-2 bg-kaika-lavender-50 dark:bg-zinc-800 rounded-xl">
-              <div className="flex items-center gap-2">
-                <FolderPlus className="w-4 h-4 text-kaika-lavender-500 flex-shrink-0" />
+            <div className="p-3 bg-gradient-to-br from-kaika-lavender-50 to-kaika-peach-50/30 dark:from-zinc-800 dark:to-zinc-800/50 rounded-xl border border-kaika-lavender-200/60 dark:border-zinc-700 shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <motion.div
+                  animate={{ rotate: [0, -15, 10, 0] }}
+                  transition={{ duration: 0.5, ease: "easeOut" }}
+                >
+                  <Feather className="w-4 h-4 text-kaika-lavender-500 flex-shrink-0" />
+                </motion.div>
                 <Input
                   ref={folderInputRef}
                   type="text"
@@ -289,35 +300,43 @@ export function BinderView({ binderId }: { binderId: string }) {
                     if (e.key === "Escape") handleCancelFolderCreation();
                   }}
                   placeholder="Nom du chapitre..."
-                  className="h-8 text-sm border-none bg-transparent focus-visible:ring-0 px-1"
+                  className="h-8 text-sm border-none bg-transparent focus-visible:ring-0 px-1 placeholder:text-zinc-400"
                   disabled={isCreatingFolder}
                 />
-                <div className="flex gap-1 flex-shrink-0">
-                  <button
+                <div className="flex gap-1.5 flex-shrink-0">
+                  <motion.button
                     onClick={handleCreateFolder}
                     disabled={!newFolderName.trim() || isCreatingFolder}
-                    className="p-1 hover:bg-kaika-lavender-200 dark:hover:bg-zinc-700 rounded transition-colors disabled:opacity-50"
+                    className="p-1.5 bg-kaika-lavender-500 hover:bg-kaika-lavender-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                   >
                     {isCreatingFolder ? (
-                      <Loader2 className="w-4 h-4 text-kaika-lavender-500 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
                     ) : (
-                      <Check className="w-4 h-4 text-kaika-lavender-600" />
+                      <Check className="w-3.5 h-3.5 text-white" />
                     )}
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     onClick={handleCancelFolderCreation}
                     disabled={isCreatingFolder}
-                    className="p-1 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded transition-colors"
+                    className="p-1.5 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg transition-colors"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                   >
-                    <X className="w-4 h-4 text-zinc-400" />
-                  </button>
+                    <X className="w-3.5 h-3.5 text-zinc-400" />
+                  </motion.button>
                 </div>
               </div>
               {folderError && (
-                <div className="mt-2 flex items-start gap-2 text-xs text-red-600">
-                  <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                <motion.div 
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-2.5 flex items-start gap-2 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                   <span>{folderError}</span>
-                </div>
+                </motion.div>
               )}
             </div>
           </motion.div>
@@ -335,15 +354,28 @@ export function BinderView({ binderId }: { binderId: string }) {
       />
 
       {folders.length === 0 && !showFolderInput && (
-        <div className="text-center py-8">
-          <p className="text-xs text-zinc-400 mb-2">Aucun chapitre</p>
-          <button
+        <motion.div 
+          className="text-center py-10"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+        >
+          <motion.div
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <Feather className="w-8 h-8 text-zinc-200 dark:text-zinc-700 mx-auto mb-3" />
+          </motion.div>
+          <p className="text-sm text-zinc-400 mb-3">Aucun chapitre</p>
+          <motion.button
             onClick={() => setShowFolderInput(true)}
-            className="text-xs text-kaika-lavender-500 hover:text-kaika-lavender-600 font-medium"
+            className="text-sm text-kaika-lavender-500 hover:text-kaika-lavender-600 font-medium px-4 py-2 rounded-xl hover:bg-kaika-lavender-50 dark:hover:bg-kaika-lavender-900/20 transition-colors"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
           >
             + Créer mon premier chapitre
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       )}
     </>
   );
@@ -370,13 +402,20 @@ export function BinderView({ binderId }: { binderId: string }) {
 
         <div className="flex flex-col lg:flex-row h-full gap-4 lg:gap-8">
           {/* Bouton toggle sidebar mobile */}
-          <button
+          <motion.button
             onClick={() => setShowMobileSidebar(true)}
-            className="lg:hidden flex items-center gap-2 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 rounded-xl text-sm text-zinc-600 dark:text-zinc-400 w-fit"
+            className="lg:hidden flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-zinc-800 rounded-xl text-sm text-zinc-600 dark:text-zinc-400 w-fit border border-zinc-200/80 dark:border-zinc-700 shadow-sm"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
           >
-            <FolderOpen className="w-4 h-4" />
-            <span>Chapitres ({folders.length})</span>
-          </button>
+            <Layers className="w-4 h-4 text-kaika-lavender-500" />
+            <span className="font-medium">Chapitres</span>
+            {folders.length > 0 && (
+              <span className="text-xs bg-kaika-lavender-100 dark:bg-kaika-lavender-900/30 text-kaika-lavender-600 dark:text-kaika-lavender-400 px-1.5 py-0.5 rounded-full">
+                {folders.length}
+              </span>
+            )}
+          </motion.button>
 
           {/* Sidebar Desktop */}
           <div className="hidden lg:block w-56 xl:w-64 flex-shrink-0 border-r border-zinc-100 dark:border-zinc-800 pr-4 xl:pr-6">
@@ -401,18 +440,28 @@ export function BinderView({ binderId }: { binderId: string }) {
                   animate={{ x: 0 }}
                   exit={{ x: "-100%" }}
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                  className="lg:hidden fixed left-0 top-0 bottom-0 w-72 bg-white dark:bg-zinc-900 z-50 shadow-2xl p-4 overflow-y-auto"
+                  className="lg:hidden fixed left-0 top-0 bottom-0 w-80 bg-white dark:bg-zinc-900 z-50 shadow-2xl overflow-y-auto"
                 >
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-200">Chapitres</h2>
-                    <button
+                  {/* Header du drawer */}
+                  <div className="sticky top-0 bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-kaika-lavender-100 to-kaika-peach-100 dark:from-kaika-lavender-900/30 dark:to-kaika-peach-900/30 flex items-center justify-center">
+                        <Feather className="w-4 h-4 text-kaika-lavender-500" />
+                      </div>
+                      <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-200">Chapitres</h2>
+                    </div>
+                    <motion.button
                       onClick={() => setShowMobileSidebar(false)}
-                      className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+                      className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors"
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
                     >
                       <X className="w-5 h-5 text-zinc-500" />
-                    </button>
+                    </motion.button>
                   </div>
-                  <SidebarContent />
+                  <div className="p-4">
+                    <SidebarContent />
+                  </div>
                 </motion.div>
               </>
             )}

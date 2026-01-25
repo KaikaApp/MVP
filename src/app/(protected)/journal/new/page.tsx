@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { MoodSelector } from "@/components/app/mood-selector";
-import { ArrowLeft, Save, Sparkles } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { RichJournalEditor } from "@/components/journal/rich-journal-editor";
 import type { JournalEditorMeta, JournalTemplate } from "@/lib/journal/types";
@@ -140,8 +140,7 @@ export default function NewEntryPage() {
           </motion.button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-kaika-slate-800 flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-kaika-lavender-500" />
+          <h1 className="text-2xl font-bold text-kaika-slate-800">
             Nouvelle entrée
           </h1>
           <p className="text-sm text-kaika-slate-500">

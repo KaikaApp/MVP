@@ -1,7 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Palette, Sticker, Package, Crown, Sparkles } from "lucide-react";
+import { Palette, Sticker, Package, Crown } from "lucide-react";
 import { FloatingBlobs } from "./illustrations/FloatingBlobs";
 
 const themes = [
@@ -25,13 +24,7 @@ export function AtelierSection() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-rose-100 text-dusty text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Personnalisation
           </span>
@@ -41,17 +34,12 @@ export function AtelierSection() {
           <p className="text-lg text-text-secondary max-w-lg mx-auto">
             Faites de Kaika un espace qui vous ressemble vraiment
           </p>
-        </motion.div>
+        </div>
 
         {/* Main content */}
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
           {/* Themes and papers */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <div>
             <div className="card-feminine h-full">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400 to-dusty flex items-center justify-center">
@@ -67,15 +55,10 @@ export function AtelierSection() {
 
               {/* Theme preview */}
               <div className="grid grid-cols-4 gap-3 mb-6">
-                {themes.map((theme, index) => (
-                  <motion.div
+                {themes.map((theme) => (
+                  <div
                     key={theme.name}
-                    className={`aspect-[3/4] rounded-xl ${theme.color} border-2 ${theme.accent} shadow-sm cursor-pointer`}
-                    whileHover={{ scale: 1.05, rotate: 2 }}
-                    initial={{ opacity: 0, y: 10 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.1 }}
+                    className={`aspect-[3/4] rounded-xl ${theme.color} border-2 ${theme.accent} shadow-sm cursor-pointer transition-transform duration-300 hover:scale-105 hover:rotate-2`}
                   >
                     <div className="p-2 h-full flex flex-col justify-end">
                       <div className={`space-y-1 ${theme.dark ? "opacity-30" : "opacity-20"}`}>
@@ -83,7 +66,7 @@ export function AtelierSection() {
                         <div className={`h-1 w-3/4 rounded ${theme.dark ? "bg-white" : "bg-gray-400"}`} />
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
 
@@ -91,15 +74,10 @@ export function AtelierSection() {
                 Parchemin, kraft, floral, ciel étoilé... Plus de 20 papiers disponibles.
               </p>
             </div>
-          </motion.div>
+          </div>
 
           {/* Stickers and totems */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
+          <div>
             <div className="card-feminine h-full">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-lilas-400 to-plum-400 flex items-center justify-center">
@@ -116,17 +94,12 @@ export function AtelierSection() {
               {/* Stickers preview */}
               <div className="flex flex-wrap gap-2 mb-6">
                 {stickers.map((sticker, index) => (
-                  <motion.span
+                  <span
                     key={index}
-                    className="text-2xl p-2 rounded-xl bg-cream-50 cursor-pointer"
-                    whileHover={{ scale: 1.2, rotate: 10 }}
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.05 }}
+                    className="text-2xl p-2 rounded-xl bg-cream-50 cursor-pointer transition-transform duration-300 hover:scale-125 hover:rotate-12"
                   >
                     {sticker}
-                  </motion.span>
+                  </span>
                 ))}
               </div>
 
@@ -142,17 +115,11 @@ export function AtelierSection() {
                 </span>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* Kaika+ teaser */}
-        <motion.div
-          className="mt-12 max-w-2xl mx-auto"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.3, duration: 0.6 }}
-        >
+        <div className="mt-12 max-w-2xl mx-auto">
           <div className="relative p-6 rounded-2xl overflow-hidden">
             {/* Premium gradient background */}
             <div
@@ -169,30 +136,26 @@ export function AtelierSection() {
                   <Crown className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-display text-white flex items-center gap-2">
+                  <h3 className="font-display text-white">
                     Kaika+
-                    <Sparkles className="w-4 h-4 text-gold-400" />
                   </h3>
                   <p className="text-sm text-white/60">
                     Débloquez tous les thèmes, stickers et objets totems
                   </p>
                 </div>
               </div>
-              <motion.button
-                className="px-5 py-2.5 rounded-full text-sm font-medium text-text-primary"
+              <button
+                className="px-5 py-2.5 rounded-full text-sm font-medium text-text-primary transition-transform duration-300 hover:scale-105"
                 style={{
                   background: "linear-gradient(135deg, #f5e4c3 0%, #d4b06c 100%)",
                 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
               >
                 Découvrir
-              </motion.button>
+              </button>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
 }
-

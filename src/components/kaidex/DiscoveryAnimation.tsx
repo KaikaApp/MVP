@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, X } from "lucide-react";
+import { Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DiscoveryResult } from "@/lib/kaidex/types";
 import { RARITY_COLORS, ANIMAL_RARITIES } from "@/lib/kaidex/types";
@@ -207,7 +207,7 @@ export function DiscoveryAnimation({
                     onClick={handleView}
                     className="btn-primary w-full flex items-center justify-center gap-2"
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Star className="w-4 h-4" />
                     Découvrir sa symbolique
                   </button>
                   <button
@@ -339,7 +339,7 @@ export function DiscoveryToast({
           colors.gradient
         )}
       >
-        <Sparkles className={cn("w-6 h-6", colors.text)} />
+        <Star className={cn("w-6 h-6", colors.text)} />
       </div>
 
       <div className="flex-1">
@@ -367,6 +367,7 @@ export function DiscoveryToast({
     </motion.div>
   );
 }
+
 
 
 

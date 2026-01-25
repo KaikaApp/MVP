@@ -13,27 +13,35 @@ interface BinderShellProps {
   tabs: { id: string; label: string; color: string; onClick: () => void; isActive: boolean }[];
 }
 
-// Couleurs de couverture selon la couleur du binder (adaptées aux vraies couleurs Kaika)
-const coverColors: Record<string, { bg: string; spine: string; bgHex: string }> = {
+// Couleurs de couverture ultra-douces et élégantes
+const coverColors: Record<string, { bg: string; spine: string; bgHex: string; accent: string; textColor: string }> = {
   lavender: {
-    bg: "from-[#9B8BB5] via-[#8A7BA4] to-[#7A6B94]",
-    spine: "from-[#6A5B84] to-[#5A4B74]",
-    bgHex: "#8A7BA4",
+    bg: "from-[#EDE8F5] via-[#E5DFF0] to-[#DDD6EB]",
+    spine: "from-[#D5CCE6] to-[#C9BED9]",
+    bgHex: "#E5DFF0",
+    accent: "#A594C0",
+    textColor: "#6B5A8E",
   },
   peach: {
-    bg: "from-[#D4A574] via-[#C49464] to-[#B48454]",
-    spine: "from-[#A47444] to-[#946434]",
-    bgHex: "#C49464",
+    bg: "from-[#F9F3EE] via-[#F5EDE6] to-[#F0E6DC]",
+    spine: "from-[#EBDDD0] to-[#E0D0C0]",
+    bgHex: "#F5EDE6",
+    accent: "#C4A68A",
+    textColor: "#8B7355",
   },
   mint: {
-    bg: "from-[#7DAF9A] via-[#6D9F8A] to-[#5D8F7A]",
-    spine: "from-[#4D7F6A] to-[#3D6F5A]",
-    bgHex: "#6D9F8A",
+    bg: "from-[#EDF5F2] via-[#E5F0EC] to-[#DCEAE4]",
+    spine: "from-[#D0E4DB] to-[#C4D9CE]",
+    bgHex: "#E5F0EC",
+    accent: "#8BB5A0",
+    textColor: "#5A8570",
   },
   slate: {
-    bg: "from-[#8B9299] via-[#7B8289] to-[#6B7279]",
-    spine: "from-[#5B6269] to-[#4B5259]",
-    bgHex: "#7B8289",
+    bg: "from-[#F2F3F5] via-[#EBEDF0] to-[#E4E6EA]",
+    spine: "from-[#DCDEE2] to-[#D0D2D8]",
+    bgHex: "#EBEDF0",
+    accent: "#9499A3",
+    textColor: "#5A5F6A",
   },
 };
 
@@ -85,51 +93,110 @@ export function BinderShell({ children, activeBinder, tabs }: BinderShellProps) 
                 <span className="text-sm">Retour aux classeurs</span>
               </Link>
 
-              {/* Couverture principale - Style cuir/tissu */}
+              {/* Couverture principale - Style carnet élégant */}
               <div 
                 className={cn(
-                  "h-full w-full rounded-l-sm rounded-r-xl sm:rounded-r-2xl flex flex-col items-center justify-center",
-                  "bg-gradient-to-br shadow-2xl relative overflow-hidden",
-                  colors.bg
+                  "h-full w-full rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center",
+                  "shadow-[0_8px_40px_-8px_rgba(0,0,0,0.12)] relative overflow-hidden",
+                  !activeBinder?.cover_image && `bg-gradient-to-br ${colors.bg}`
                 )}
               >
-                {/* Texture de la couverture (effet cuir/tissu) */}
-                <div className="absolute inset-0 opacity-15" 
-                  style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
-                  }}
-                />
+                {/* Image de couverture personnalisée */}
+                {activeBinder?.cover_image ? (
+                  <img
+                    src={activeBinder.cover_image}
+                    alt={activeBinder.name}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : (
+                  <>
+                    {/* Texture de lin subtile */}
+                    <div className="absolute inset-0 opacity-[0.02]" 
+                      style={{
+                        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+                      }}
+                    />
 
-                {/* Bordure décorative intérieure */}
-                <div className="absolute inset-4 sm:inset-6 border-2 border-white/15 rounded-lg pointer-events-none" />
-                <div className="absolute inset-6 sm:inset-8 border border-white/10 rounded-lg pointer-events-none" />
+                    {/* Bordure décorative élégante */}
+                    <div 
+                      className="absolute inset-5 sm:inset-8 rounded-xl pointer-events-none"
+                      style={{ border: `1px solid ${colors.accent}20` }}
+                    />
+                    <div 
+                      className="absolute inset-7 sm:inset-10 rounded-lg pointer-events-none"
+                      style={{ border: `1px solid ${colors.accent}10` }}
+                    />
+                  </>
+                )}
 
                 {/* Contenu de la couverture */}
-                <div className="relative z-10 text-center px-8 sm:px-12">
-                  {/* Icône du classeur */}
-                  <div className="mb-4 sm:mb-6">
-                    <span className="text-5xl sm:text-6xl drop-shadow-lg">{activeBinder?.icon || "📚"}</span>
+                <div className={cn(
+                  "relative z-10 text-center px-8 sm:px-12",
+                  activeBinder?.cover_image && "bg-black/30 py-8 rounded-2xl backdrop-blur-sm"
+                )}>
+                  {/* Icône dans un cercle doux */}
+                  <div 
+                    className={cn(
+                      "w-20 h-20 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center mb-5 sm:mb-6 mx-auto shadow-sm overflow-hidden",
+                      activeBinder?.cover_image && "bg-white/90 backdrop-blur-sm"
+                    )}
+                    style={!activeBinder?.cover_image ? { 
+                      background: `linear-gradient(135deg, ${colors.bgHex}60, ${colors.bgHex}90)`,
+                      border: `1px solid ${colors.accent}15`,
+                    } : undefined}
+                  >
+                    {activeBinder?.icon_image ? (
+                      <img 
+                        src={activeBinder.icon_image} 
+                        alt="" 
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-4xl sm:text-5xl">{activeBinder?.icon || "📚"}</span>
+                    )}
                   </div>
                   
-                  {/* Titre gravé/embossé */}
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif font-semibold text-white mb-2 sm:mb-3 tracking-wide drop-shadow-md">
+                  {/* Titre élégant */}
+                  <h2 
+                    className={cn(
+                      "text-xl sm:text-2xl lg:text-3xl font-semibold mb-2 sm:mb-3 tracking-tight",
+                      activeBinder?.cover_image && "text-white drop-shadow-md"
+                    )}
+                    style={!activeBinder?.cover_image ? { color: colors.textColor } : undefined}
+                  >
                     {activeBinder?.name || "Mon Classeur"}
                   </h2>
                   
                   {/* Description */}
                   {activeBinder?.description && (
-                    <p className="text-white/70 text-sm max-w-xs font-light italic">
+                    <p 
+                      className={cn(
+                        "text-sm max-w-xs font-light italic opacity-70",
+                        activeBinder?.cover_image && "text-white/90"
+                      )}
+                      style={!activeBinder?.cover_image ? { color: colors.textColor } : undefined}
+                    >
                       {activeBinder.description}
                     </p>
                   )}
 
                   {/* Ligne décorative */}
-                  <div className="w-20 sm:w-28 h-0.5 bg-white/30 mx-auto mt-6 sm:mt-8 rounded-full" />
+                  <div 
+                    className={cn(
+                      "w-16 sm:w-20 h-px mx-auto mt-6 sm:mt-8 rounded-full",
+                      activeBinder?.cover_image && "bg-white/40"
+                    )}
+                    style={!activeBinder?.cover_image ? { background: `${colors.accent}30` } : undefined}
+                  />
                 </div>
                 
                 {/* Indicateur d'ouverture */}
                 <motion.div 
-                  className="absolute bottom-8 sm:bottom-10 flex items-center gap-2 text-white/60"
+                  className={cn(
+                    "absolute bottom-8 sm:bottom-10 flex items-center gap-2",
+                    activeBinder?.cover_image && "text-white/80"
+                  )}
+                  style={!activeBinder?.cover_image ? { color: `${colors.textColor}80` } : undefined}
                   animate={{ y: [0, -4, 0] }}
                   transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                 >
@@ -138,28 +205,27 @@ export function BinderShell({ children, activeBinder, tabs }: BinderShellProps) 
                 </motion.div>
 
                 {/* Effet de brillance au survol */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               </div>
 
-              {/* Reliure du livre (spine) - côté droit */}
+              {/* Reliure latérale subtile */}
               <div className={cn(
-                "absolute right-0 top-0 bottom-0 w-5 sm:w-7 rounded-r-xl sm:rounded-r-2xl",
-                "bg-gradient-to-l shadow-inner",
+                "absolute right-0 top-2 bottom-2 w-4 sm:w-5 rounded-r-2xl sm:rounded-r-3xl",
+                "bg-gradient-to-l",
                 colors.spine
               )}>
-                {/* Lignes de reliure */}
-                <div className="absolute left-1 top-6 sm:top-8 bottom-6 sm:bottom-8 w-0.5 bg-black/25 rounded-full" />
-                <div className="absolute left-2 sm:left-2.5 top-6 sm:top-8 bottom-6 sm:bottom-8 w-0.5 bg-black/15 rounded-full" />
-                <div className="absolute left-3 sm:left-4 top-6 sm:top-8 bottom-6 sm:bottom-8 w-px bg-white/10 rounded-full" />
+                {/* Ligne de reliure subtile */}
+                <div 
+                  className="absolute left-1 top-6 bottom-6 w-px rounded-full"
+                  style={{ background: `${colors.accent}20` }}
+                />
               </div>
 
-              {/* Ombre de profondeur */}
-              <div className="absolute -right-2 sm:-right-3 top-4 bottom-4 w-3 sm:w-5 bg-gradient-to-r from-black/30 to-transparent rounded-r-full blur-sm" />
+              {/* Ombre de profondeur douce */}
+              <div className="absolute -right-1 sm:-right-2 top-6 bottom-6 w-2 sm:w-3 bg-gradient-to-r from-black/8 to-transparent rounded-r-full blur-sm" />
               
-              {/* Effet de pages sur le bord */}
-              <div className="absolute right-5 sm:right-7 top-2 bottom-2 w-1 bg-gradient-to-r from-zinc-100 to-zinc-50 rounded-sm opacity-90" />
-              <div className="absolute right-6 sm:right-8 top-3 bottom-3 w-0.5 bg-zinc-200 rounded-sm opacity-70" />
-              <div className="absolute right-7 sm:right-9 top-4 bottom-4 w-0.5 bg-zinc-300 rounded-sm opacity-50" />
+              {/* Effet de pages subtil */}
+              <div className="absolute right-4 sm:right-5 top-3 bottom-3 w-px bg-white/70 rounded-sm" />
             </div>
           </motion.div>
         )}

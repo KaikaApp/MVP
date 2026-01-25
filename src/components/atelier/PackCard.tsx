@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Clock, Gift, Sparkles, ChevronRight, Lock } from "lucide-react";
+import { Clock, Gift, Check, ChevronRight, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AtelierPack } from "@/lib/atelier/types";
 import { RARITY_COLORS, PACK_SEASONS } from "@/lib/atelier/types";
@@ -162,7 +162,7 @@ export function PackCard({
             {isLocked ? (
               <Lock className="w-10 h-10 text-white/70" />
             ) : isComplete ? (
-              <Sparkles className="w-10 h-10 text-kaika-mint-500" />
+              <Check className="w-10 h-10 text-kaika-mint-500" />
             ) : (
               <Gift className="w-10 h-10 text-white" />
             )}
@@ -237,7 +237,7 @@ export function PackCard({
             </>
           ) : isComplete ? (
             <>
-              <Sparkles className="w-4 h-4" />
+              <Check className="w-4 h-4" />
               <span>Collection complète !</span>
             </>
           ) : (
@@ -251,4 +251,5 @@ export function PackCard({
     </motion.div>
   );
 }
+
 

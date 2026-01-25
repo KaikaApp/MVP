@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  Sparkles, 
+  HelpCircle, 
   Send, 
   Edit3, 
   Trash2, 
@@ -113,7 +113,7 @@ export function WeeklyQuestionSection() {
         <div className="relative">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center shadow-soft">
-              <Sparkles className="w-5 h-5 text-lilas-500" />
+              <HelpCircle className="w-5 h-5 text-lilas-500" />
             </div>
             <div>
               <h2 className="font-serif text-lg text-text-primary">

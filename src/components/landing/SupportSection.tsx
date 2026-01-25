@@ -1,7 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { LifeBuoy, Bot, Shield, Heart, MessageCircle, Sparkles, Activity, Users } from "lucide-react";
+import { LifeBuoy, Sparkles, Shield, Heart, MessageCircle, Activity, Users, PenLine } from "lucide-react";
 import { FloatingBlobs } from "./illustrations/FloatingBlobs";
 
 export function SupportSection() {
@@ -16,13 +15,7 @@ export function SupportSection() {
 
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="text-center mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-peach-100 text-peach-400 text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Soutien émotionnel
           </span>
@@ -32,17 +25,12 @@ export function SupportSection() {
           <p className="text-lg text-text-secondary max-w-lg mx-auto">
             Du soutien humain et bienveillant quand vous en avez besoin
           </p>
-        </motion.div>
+        </div>
 
         {/* Two columns */}
         <div className="grid lg:grid-cols-2 gap-8">
           {/* SOS Community */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <div>
             <div className="card-feminine h-full">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-coral-300 to-coral-400 flex items-center justify-center">
@@ -59,28 +47,16 @@ export function SupportSection() {
               {/* Chat bubble mockup */}
               <div className="mb-6 p-4 rounded-2xl bg-cream-50/80">
                 <div className="space-y-3">
-                  <motion.div
-                    className="flex justify-end"
-                    initial={{ opacity: 0, x: 20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.3 }}
-                  >
+                  <div className="flex justify-end">
                     <div className="max-w-[80%] p-3 rounded-2xl rounded-br-sm bg-gradient-to-br from-rose-200 to-rose-300 text-text-primary text-sm">
                       J'ai besoin de parler à quelqu'un...
                     </div>
-                  </motion.div>
-                  <motion.div
-                    className="flex justify-start"
-                    initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.5 }}
-                  >
+                  </div>
+                  <div className="flex justify-start">
                     <div className="max-w-[80%] p-3 rounded-2xl rounded-bl-sm bg-white border border-rose-100 text-text-secondary text-sm">
                       Je suis là pour toi. Prends ton temps 💕
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
               </div>
 
@@ -103,15 +79,10 @@ export function SupportSection() {
                 })}
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          {/* Emma Bot */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
+          {/* Emma */}
+          <div>
             <div className="card-feminine h-full relative overflow-hidden">
               {/* Decorative gradient */}
               <div className="absolute -top-10 -right-10 w-32 h-32 bg-lilas-100/40 rounded-full blur-2xl" />
@@ -119,25 +90,21 @@ export function SupportSection() {
               <div className="relative z-10">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-lilas-400 to-lavender-400 flex items-center justify-center">
-                    <Bot className="w-6 h-6 text-white" />
+                    <Sparkles className="w-6 h-6 text-white" />
                   </div>
                   <div>
                     <h3 className="text-xl font-display text-text-primary">
                       Emma
                     </h3>
-                    <p className="text-sm text-text-muted">Votre compagne émotionnelle IA</p>
+                    <p className="text-sm text-text-muted">Votre compagne d&apos;écriture</p>
                   </div>
                 </div>
 
                 {/* Emma avatar and greeting */}
                 <div className="mb-6 text-center py-6">
-                  <motion.div
-                    className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-lilas-200 via-rose-100 to-peach-100 flex items-center justify-center shadow-lg"
-                    animate={{ scale: [1, 1.05, 1] }}
-                    transition={{ duration: 3, repeat: Infinity }}
-                  >
+                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-lilas-200 via-rose-100 to-peach-100 flex items-center justify-center shadow-lg">
                     <span className="text-3xl">🌸</span>
-                  </motion.div>
+                  </div>
                   <p className="text-text-secondary italic text-sm">
                     "Comment te sens-tu aujourd'hui ?"
                   </p>
@@ -147,7 +114,7 @@ export function SupportSection() {
                   {[
                     { icon: MessageCircle, text: "Écoute attentive et sans jugement" },
                     { icon: Activity, text: "Micro-exercices adaptés à votre humeur" },
-                    { icon: Sparkles, text: "Suggestions d'écriture personnalisées" },
+                    { icon: PenLine, text: "Suggestions d'écriture personnalisées" },
                   ].map((item, index) => {
                     const IconComponent = item.icon;
                     return (
@@ -163,10 +130,9 @@ export function SupportSection() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
-

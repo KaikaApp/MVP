@@ -4,7 +4,7 @@ import { memo, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { MomentumData } from "@/lib/types";
-import { TrendingUp, TrendingDown, Minus, Sparkles } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Star } from "lucide-react";
 
 interface MomentumGaugeProps {
   momentum: MomentumData;
@@ -152,7 +152,7 @@ export const MomentumGauge = memo(function MomentumGauge({
           )}
         </div>
 
-        {/* Sparkle pour les hauts scores */}
+        {/* Star pour les hauts scores */}
         {momentum.score >= 80 && (
           <motion.div
             className="absolute -top-1 -right-1"
@@ -160,7 +160,7 @@ export const MomentumGauge = memo(function MomentumGauge({
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 1.2, type: "spring" }}
           >
-            <Sparkles className="w-5 h-5 text-gold-400" />
+            <Star className="w-5 h-5 text-gold-400 fill-gold-400" />
           </motion.div>
         )}
       </div>
@@ -197,5 +197,6 @@ export const MomentumGauge = memo(function MomentumGauge({
 });
 
 export default MomentumGauge;
+
 
 

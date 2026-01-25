@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Crown, Lock, Sparkles } from "lucide-react";
+import { Crown, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface KaikaPlusBadgeProps {
@@ -79,7 +79,7 @@ export function KaikaPlusBadge({
         className
       )}
     >
-      <Sparkles className={sizeClasses[size].icon} />
+      <Crown className={sizeClasses[size].icon} />
       {showLabel && <span>Kaika+</span>}
     </motion.span>
   );
@@ -110,4 +110,5 @@ export function KaikaPlusOverlay({
     </div>
   );
 }
+
 

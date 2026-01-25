@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useShouldReduceAnimations } from "@/lib/hooks/use-reduced-motion";
 import type { StoryPeriod, StoryState } from "@/lib/story/types";
@@ -162,9 +161,6 @@ export default function StoryMode() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2 text-white">
-                <div className="w-9 h-9 rounded-2xl bg-white/8 border border-white/10 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-gold-200" />
-                </div>
                 <div>
                   <h1 className="font-serif text-2xl text-white leading-tight">
                     Mode Story
@@ -198,23 +194,8 @@ export default function StoryMode() {
               <span>Période active :</span>
               <span className="text-white/80 font-medium">{periodLabel(active)}</span>
               
-              {aiStatus !== "idle" && (
-                <div className="flex items-center gap-1.5 ml-2">
-                  <span className="w-1 h-1 rounded-full bg-white/20" />
-                  {aiStatus === "gemini" ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-lilas-500/20 to-peach-400/20 border border-lilas-400/30 text-lilas-200 text-[10px] font-medium animate-pulse-soft">
-                      <Sparkles className="w-2.5 h-2.5" />
-                      Gemini AI
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/40 text-[10px] font-medium">
-                      Mode Local
-                    </span>
-                  )}
-                </div>
-              )}
 
-              {botTyping ? <span className="ml-2 text-white/45">• le bot écrit…</span> : null}
+              {botTyping ? <span className="ml-2 text-white/45">• en réflexion…</span> : null}
             </div>
           </div>
 

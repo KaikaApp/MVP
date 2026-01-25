@@ -125,8 +125,8 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-200 hover:shadow-glow-rose active:scale-[0.98] disabled:opacity-50"
-              style={{ background: "linear-gradient(to right, #a584d6, #b38b94, #ffba9e)" }}
+              className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50"
+              style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)" }}
             >
               {loading ? "Connexion..." : "Se connecter"}
             </button>
