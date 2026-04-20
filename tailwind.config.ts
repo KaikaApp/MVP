@@ -178,6 +178,16 @@ const config: Config = {
         sans: ["var(--font-outfit)", "system-ui", "sans-serif"],
         display: ["var(--font-serif-display)", "Georgia", "serif"],
         body: ["var(--font-outfit)", "system-ui", "sans-serif"],
+        mono: [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Monaco",
+          "Consolas",
+          "Liberation Mono",
+          "Courier New",
+          "monospace",
+        ],
       },
       borderRadius: {
         lg: "var(--radius)",

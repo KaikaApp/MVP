@@ -128,7 +128,7 @@ export default function SOSPage() {
               >
                 <HeartHandshake className="w-10 h-10 text-dusty" />
               </motion.div>
-              <h1 className="text-3xl font-display text-text-primary mb-3">
+              <h1 className="page-title mb-3">
                 Espace Entraide
               </h1>
               <p className="text-text-muted max-w-md mx-auto">

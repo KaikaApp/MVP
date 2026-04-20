@@ -177,7 +177,7 @@ export default function EditEntryPage() {
           </motion.button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-kaika-slate-800 flex items-center gap-2">
+          <h1 className="page-title flex items-center gap-2">
             <Edit2 className="w-6 h-6 text-kaika-lavender-500" />
             Modifier l&apos;entrée
           </h1>

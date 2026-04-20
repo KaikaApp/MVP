@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { KaidexCollectionItem, NoteType } from "@/lib/kaidex/types";
 import { RARITY_COLORS } from "@/lib/kaidex/types";
 import { createClient } from "@/lib/supabase/client";
+import { KaidexCreatureIllustration } from "./KaidexCreatureIllustration";
 
 interface LinkToNoteModalProps {
   isOpen: boolean;
@@ -183,13 +184,15 @@ export function LinkToNoteModal({
                 <div className="flex items-center gap-3">
                   <div
                     className={cn(
-                      "w-10 h-10 rounded-xl flex items-center justify-center",
+                      "w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden",
                       "bg-white/80"
                     )}
                   >
-                    <span className={cn("text-xl font-serif", colors.text)}>
-                      {animal.animal.name.charAt(0)}
-                    </span>
+                    <KaidexCreatureIllustration
+                      slug={animal.animal.slug}
+                      className="w-9 h-9"
+                      showStars={animal.animal.rarity !== "common"}
+                    />
                   </div>
                   <div>
                     <h2 className="font-serif text-lg text-text-primary">

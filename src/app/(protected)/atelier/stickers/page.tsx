@@ -86,7 +86,7 @@ export default function StickersPage() {
             <Sticker className="w-6 h-6 text-purple-500" />
           </div>
           <div>
-            <h1 className="text-3xl font-serif font-bold text-text-primary">
+            <h1 className="page-title">
               Stickers
             </h1>
             <p className="text-text-muted">

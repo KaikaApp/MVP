@@ -56,7 +56,7 @@ export default function MyFablesPage() {
             <motion.h1
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="font-serif text-3xl text-text-primary"
+              className="page-title"
             >
               Mes fables
             </motion.h1>

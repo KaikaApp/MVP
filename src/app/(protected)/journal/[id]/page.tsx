@@ -155,7 +155,7 @@ export default function EntryViewPage() {
             </motion.button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-kaika-slate-800">
+            <h1 className="page-title">
               {currentEntry.title || "Sans titre"}
             </h1>
             <div className="flex items-center gap-3 mt-1">

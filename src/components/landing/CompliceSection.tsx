@@ -1,6 +1,7 @@
 "use client";
 
-import { Users, Eye, EyeOff, CalendarDays, AlertCircle, Heart } from "lucide-react";
+import { Eye, EyeOff, CalendarDays, AlertCircle, Heart } from "lucide-react";
+import { ComplicePair } from "./illustrations/ComplicePair";
 
 export function CompliceSection() {
   return (
@@ -42,6 +43,9 @@ export function CompliceSection() {
           {/* Illustration */}
           <div className="order-2 lg:order-1">
             <div className="relative">
+              {/* Silhouettes connectées */}
+              <ComplicePair className="w-full max-w-xs mx-auto mb-6" />
+
               {/* Two notebooks side by side */}
               <div className="flex justify-center items-end gap-4">
                 {/* Notebook 1 */}

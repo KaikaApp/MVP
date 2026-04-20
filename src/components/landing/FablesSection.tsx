@@ -1,7 +1,8 @@
 "use client";
 
-import { BookOpen, PenTool, HelpCircle, Scroll, Heart, MessageSquare } from "lucide-react";
+import { PenTool, HelpCircle, Scroll, Heart, MessageSquare } from "lucide-react";
 import { Fireflies } from "./illustrations/Fireflies";
+import { FableBook } from "./illustrations/FableBook";
 
 const FABLES_FIREFLY_COLORS = ["bg-lilas-300", "bg-gold-300"];
 
@@ -18,6 +19,7 @@ export function FablesSection() {
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
         <div className="text-center mb-16">
+          <FableBook className="w-56 mx-auto mb-6" />
           <span className="inline-block px-4 py-1.5 rounded-full bg-lavender-100 text-lavender-400 text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Création & Communauté
           </span>

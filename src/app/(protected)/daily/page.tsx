@@ -137,7 +137,7 @@ export default function DailyJournalPage() {
             <CalendarDays className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-kaika-slate-800 tracking-tight">
+            <h1 className="page-title">
               Journal Quotidien
             </h1>
           </div>

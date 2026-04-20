@@ -15,7 +15,7 @@ export default function FablesPage() {
           <motion.h1
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="font-serif text-3xl sm:text-4xl text-text-primary mb-2"
+            className="page-title mb-2"
           >
             Fables
           </motion.h1>

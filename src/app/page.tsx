@@ -1,19 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { 
-  Menu, 
-  X, 
+import { motion, useScroll, useSpring } from "framer-motion";
+import { toast } from "sonner";
+import {
+  Menu,
+  X,
   ArrowUp,
   Cookie,
+  LayoutDashboard,
+  LogOut,
 } from "lucide-react";
 import { KaikaLogo } from "@/components/app/kaika-logo";
 import { LandingPageJsonLd } from "@/components/seo/landing-page-json-ld";
+import { useAuthStore } from "@/lib/stores/auth";
 
 // Import all sections
 import {
   HeroSection,
+  DashboardPreviewSection,
   WhyKaikaSection,
   WelcomeSection,
   WritingSection,
@@ -24,6 +31,7 @@ import {
   AtelierSection,
   CoeditionSection,
   SecuritySection,
+  TestimonialsSection,
   FinalCTASection,
 } from "@/components/landing";
 
@@ -52,10 +60,52 @@ const footerLinks = {
 };
 
 export default function LandingPage() {
+  const router = useRouter();
+  const { user, signOut, initialize } = useAuthStore();
   const [showCookieBanner, setShowCookieBanner] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  // Initialize auth listener so header reflects current session
+  useEffect(() => {
+    initialize();
+  }, [initialize]);
+
+  const displayName =
+    (user?.user_metadata?.name as string | undefined) ||
+    (user?.user_metadata?.full_name as string | undefined) ||
+    (user?.user_metadata?.first_name as string | undefined) ||
+    user?.email?.split("@")[0] ||
+    "";
+  const initials = displayName
+    ? displayName
+        .split(/\s+/)
+        .map((part) => part.charAt(0).toUpperCase())
+        .slice(0, 2)
+        .join("")
+    : "";
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    setIsMobileMenuOpen(false);
+    try {
+      await signOut();
+      toast.success("Vous avez été déconnectée", {
+        description: "À bientôt sur Kaika 🌸",
+      });
+      router.push("/auth/login");
+    } catch {
+      toast.error("Erreur lors de la déconnexion");
+      setIsSigningOut(false);
+    }
+  };
+
+  // Scroll progress for top indicator
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.3 });
 
   // Scroll tracking
   useEffect(() => {
@@ -119,6 +169,13 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-hidden scroll-smooth bg-gradient-hero">
       <LandingPageJsonLd />
+
+      {/* Scroll progress bar */}
+      <motion.div
+        aria-hidden
+        className="fixed top-0 left-0 right-0 h-0.5 origin-left z-[60] bg-gradient-to-r from-rose-400 via-dusty to-lilas-400"
+        style={{ scaleX }}
+      />
 
       {/* ===== NAVIGATION ===== */}
       <header
@@ -213,6 +270,7 @@ export default function LandingPage() {
 
       {/* ===== SECTIONS ===== */}
       <HeroSection onScrollToSection={scrollToSection} />
+      <DashboardPreviewSection />
       <WhyKaikaSection />
       <WelcomeSection />
       <WritingSection />
@@ -223,6 +281,7 @@ export default function LandingPage() {
       <AtelierSection />
       <CoeditionSection />
       <SecuritySection />
+      <TestimonialsSection />
       <FinalCTASection />
 
       {/* ===== FOOTER ===== */}

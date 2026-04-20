@@ -77,7 +77,7 @@ export default function CompliceSettingsPage() {
           <ArrowLeft className="w-5 h-5" />
         </motion.button>
         <div className="flex-1">
-          <h1 className="text-2xl font-display text-text-primary">
+          <h1 className="page-title">
             Paramètres
           </h1>
           <p className="text-sm text-text-muted">

@@ -188,7 +188,7 @@ export default function BindersPage() {
             <FolderOpen className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl sm:text-5xl font-bold text-kaika-slate-900 tracking-tight">
+            <h1 className="page-title">
               Mes Classeurs
             </h1>
           </div>

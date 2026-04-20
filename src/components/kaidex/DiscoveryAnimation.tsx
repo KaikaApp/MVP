@@ -5,8 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DiscoveryResult } from "@/lib/kaidex/types";
-import { RARITY_COLORS, ANIMAL_RARITIES } from "@/lib/kaidex/types";
+import { RARITY_COLORS } from "@/lib/kaidex/types";
 import { RarityBadge } from "./RarityBadge";
+import { KaidexCreatureIllustration } from "./KaidexCreatureIllustration";
+import { kaidexSlugFromAnimalName } from "@/lib/kaidex/kaidex-slug-from-name";
 
 interface DiscoveryAnimationProps {
   discoveries: DiscoveryResult[];
@@ -51,9 +53,8 @@ export function DiscoveryAnimation({
   if (!currentDiscovery) return null;
 
   const colors = RARITY_COLORS[currentDiscovery.animal_rarity];
-  const rarityInfo = ANIMAL_RARITIES.find(
-    (r) => r.value === currentDiscovery.animal_rarity
-  );
+  const creatureSlug =
+    kaidexSlugFromAnimalName(currentDiscovery.animal_name) ?? "lapin";
 
   return (
     <AnimatePresence>
@@ -152,7 +153,6 @@ export function DiscoveryAnimation({
                     />
                   ))}
 
-                  {/* Avatar/Initiale */}
                   <div
                     className={cn(
                       "relative w-full h-full rounded-full",
@@ -162,9 +162,11 @@ export function DiscoveryAnimation({
                       colors.border
                     )}
                   >
-                    <span className={cn("text-5xl font-serif", colors.text)}>
-                      {currentDiscovery.animal_name.charAt(0)}
-                    </span>
+                    <KaidexCreatureIllustration
+                      slug={creatureSlug}
+                      className="w-[5.5rem] h-[5.5rem]"
+                      showStars={currentDiscovery.animal_rarity !== "common"}
+                    />
                   </div>
                 </motion.div>
 
@@ -314,6 +316,7 @@ export function DiscoveryToast({
   onView?: () => void;
 }) {
   const colors = RARITY_COLORS[discovery.animal_rarity];
+  const toastSlug = kaidexSlugFromAnimalName(discovery.animal_name) ?? "lapin";
 
   useEffect(() => {
     const timer = setTimeout(onClose, 5000);
@@ -334,12 +337,16 @@ export function DiscoveryToast({
     >
       <div
         className={cn(
-          "w-12 h-12 rounded-xl flex items-center justify-center",
+          "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden",
           "bg-gradient-to-br",
           colors.gradient
         )}
       >
-        <Star className={cn("w-6 h-6", colors.text)} />
+        <KaidexCreatureIllustration
+          slug={toastSlug}
+          className="w-11 h-11"
+          showStars={discovery.animal_rarity !== "common"}
+        />
       </div>
 
       <div className="flex-1">

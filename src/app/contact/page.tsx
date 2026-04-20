@@ -130,7 +130,7 @@ export default function ContactPage() {
             >
               <CheckCircle className="w-12 h-12 text-kaika-mint-600" />
             </motion.div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-kaika-slate-800 mb-4">
+            <h1 className="page-title mb-4">
               Message envoyé ! 💜
             </h1>
             <p className="text-xl text-kaika-slate-500 mb-8">
@@ -195,7 +195,7 @@ export default function ContactPage() {
             >
               <MessageCircle className="w-10 h-10 text-kaika-mint-600" />
             </motion.div>
-            <h1 className="text-4xl sm:text-5xl font-bold text-kaika-slate-800 mb-4">
+            <h1 className="page-title mb-4">
               Nous contacter
             </h1>
             <p className="text-xl text-kaika-slate-500 max-w-2xl mx-auto">

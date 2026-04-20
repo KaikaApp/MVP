@@ -2,6 +2,7 @@
 
 import { LifeBuoy, Sparkles, Shield, Heart, MessageCircle, Activity, Users, PenLine } from "lucide-react";
 import { FloatingBlobs } from "./illustrations/FloatingBlobs";
+import { SupportHands } from "./illustrations/SupportHands";
 
 export function SupportSection() {
   return (
@@ -26,6 +27,9 @@ export function SupportSection() {
             Du soutien humain et bienveillant quand vous en avez besoin
           </p>
         </div>
+
+        {/* Illustration */}
+        <SupportHands className="w-56 mx-auto mb-12" />
 
         {/* Two columns */}
         <div className="grid lg:grid-cols-2 gap-8">

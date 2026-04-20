@@ -126,7 +126,7 @@ export default function ProjectSettingsPage() {
           <span>Retour au projet</span>
         </Link>
         
-        <h1 className="text-3xl font-display font-semibold text-text-primary">
+        <h1 className="page-title">
           Paramètres du projet
         </h1>
       </motion.div>

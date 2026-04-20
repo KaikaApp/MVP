@@ -54,7 +54,7 @@ export default function LegalPage() {
             >
               <Scale className="w-10 h-10 text-kaika-lavender-600" />
             </motion.div>
-            <h1 className="text-4xl sm:text-5xl font-bold text-kaika-slate-800 mb-4">
+            <h1 className="page-title mb-4">
               Mentions Légales
             </h1>
             <p className="text-xl text-kaika-slate-500">

@@ -106,7 +106,7 @@ export default function ComplicePage() {
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-3xl sm:text-4xl font-display text-text-primary mb-3"
+            className="page-title mb-3"
           >
             Complice
           </motion.h1>
@@ -241,7 +241,7 @@ export default function ComplicePage() {
           >
             <Heart className="w-10 h-10 text-dusty" />
           </motion.div>
-          <h1 className="text-3xl font-display text-text-primary mb-3">
+          <h1 className="page-title mb-3">
             En attente de ton complice
           </h1>
           <p className="text-text-muted">
@@ -309,7 +309,7 @@ export default function ComplicePage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display text-text-primary">
+          <h1 className="page-title">
             Complice
           </h1>
           <p className="text-sm text-text-muted mt-1">

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { useShallow } from "zustand/react/shallow";
+import { translateAuthError } from "@/lib/auth-error-fr";
 
 interface AuthState {
   user: User | null;
@@ -41,8 +42,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
 
     if (error) {
-      set({ loading: false, error: error.message });
-      return { success: false, error: error.message };
+      const msg = translateAuthError(error);
+      set({ loading: false, error: msg });
+      return { success: false, error: msg };
     }
 
     set({ user: data.user, loading: false });
@@ -114,8 +116,9 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       if (error) {
         console.error("Erreur Supabase lors de l'inscription:", error);
-        set({ loading: false, error: error.message });
-        return { success: false, error: error.message };
+        const msg = translateAuthError(error);
+        set({ loading: false, error: msg });
+        return { success: false, error: msg };
       }
 
       // Vérifier si l'utilisateur a été créé
@@ -187,7 +190,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       return { success: true, hasSession };
     } catch (unexpectedError: unknown) {
       console.error("Erreur inattendue lors de l'inscription:", unexpectedError);
-      const errorMessage = unexpectedError instanceof Error ? unexpectedError.message : "Une erreur inattendue est survenue lors de l'inscription";
+      const errorMessage =
+        unexpectedError instanceof Error
+          ? translateAuthError(unexpectedError)
+          : "Une erreur inattendue est survenue lors de l'inscription";
       set({ loading: false, error: errorMessage });
       return { success: false, error: errorMessage };
     }
@@ -206,8 +212,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
 
     if (error) {
-      set({ oauthLoading: null, error: error.message });
-      return { success: false, error: error.message };
+      const msg = translateAuthError(error);
+      set({ oauthLoading: null, error: msg });
+      return { success: false, error: msg };
     }
 
     return { success: true };
@@ -226,8 +233,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
 
     if (error) {
-      set({ oauthLoading: null, error: error.message });
-      return { success: false, error: error.message };
+      const msg = translateAuthError(error);
+      set({ oauthLoading: null, error: msg });
+      return { success: false, error: msg };
     }
 
     return { success: true };
@@ -251,8 +259,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
 
     if (error) {
-      set({ loading: false, error: error.message });
-      return { success: false, error: error.message };
+      const msg = translateAuthError(error);
+      set({ loading: false, error: msg });
+      return { success: false, error: msg };
     }
 
     set({ loading: false });
@@ -268,8 +277,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
 
     if (error) {
-      set({ loading: false, error: error.message });
-      return { success: false, error: error.message };
+      const msg = translateAuthError(error);
+      set({ loading: false, error: msg });
+      return { success: false, error: msg };
     }
 
     set({ loading: false });

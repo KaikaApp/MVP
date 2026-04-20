@@ -112,7 +112,7 @@ export default function DocumentPage() {
             
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-display font-semibold text-text-primary">
+                <h1 className="page-title min-w-0 truncate">
                   {currentDocument.title}
                 </h1>
                 <span 

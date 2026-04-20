@@ -118,7 +118,7 @@ export default function JoinProjectPage() {
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center mx-auto mb-4">
                 <Users className="w-8 h-8 text-white" />
               </div>
-              <h1 className="text-2xl font-display font-semibold text-text-primary mb-2">
+              <h1 className="page-title mb-2">
                 Invitation à collaborer
               </h1>
               <p className="text-text-muted">

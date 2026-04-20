@@ -45,6 +45,7 @@ import {
   KeyRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import Link from "next/link";
 // MVP: Autocomplete Google désactivé - à réactiver quand les APIs seront configurées
 // import { AddressAutocomplete, type AddressComponents } from "@/components/ui/address-autocomplete";
@@ -243,8 +244,50 @@ export default function SettingsPage() {
       setPostalCode(metadata.postal_code || "");
       setCountry(metadata.country || "");
       setAvatarUrl(newAvatarUrl);
+
+      // Charger les préférences de notifications
+      setNotifications(metadata.notifications_push ?? true);
+      setDailyReminder(metadata.daily_reminder ?? true);
+      setWeeklyDigest(metadata.weekly_digest ?? false);
     }
   }, [user]);
+
+  // Sauvegarder les préférences de notifications
+  const saveNotificationPrefs = async (key: string, value: boolean) => {
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.updateUser({
+        data: { [key]: value },
+      });
+      if (error) {
+        toast.error("Erreur lors de la sauvegarde");
+        return;
+      }
+      toast.success("Préférence mise à jour");
+      // Recharger les données utilisateur
+      const { data: { user: updatedUser } } = await supabase.auth.getUser();
+      if (updatedUser) {
+        useAuthStore.getState().setUser(updatedUser);
+      }
+    } catch {
+      toast.error("Erreur lors de la sauvegarde");
+    }
+  };
+
+  const handleSetNotifications = (value: boolean) => {
+    setNotifications(value);
+    saveNotificationPrefs("notifications_push", value);
+  };
+
+  const handleSetDailyReminder = (value: boolean) => {
+    setDailyReminder(value);
+    saveNotificationPrefs("daily_reminder", value);
+  };
+
+  const handleSetWeeklyDigest = (value: boolean) => {
+    setWeeklyDigest(value);
+    saveNotificationPrefs("weekly_digest", value);
+  };
 
   const handleSaveProfile = async () => {
     setSavingProfile(true);
@@ -254,7 +297,7 @@ export default function SettingsPage() {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       
       if (!currentUser) {
-        console.error("Utilisateur non authentifié");
+        toast.error("Utilisateur non authentifié");
         setSavingProfile(false);
         return;
       }
@@ -305,7 +348,7 @@ export default function SettingsPage() {
       });
       
       if (metadataError) {
-        console.error("Erreur lors de la mise à jour des métadonnées:", metadataError);
+        toast.error("Erreur lors de la mise à jour du profil");
         setSavingProfile(false);
         return;
       }
@@ -317,7 +360,7 @@ export default function SettingsPage() {
         });
         
         if (emailError) {
-          console.error("Erreur lors de la mise à jour de l'email:", emailError);
+          toast.error("Erreur lors de la mise à jour de l'email");
           setSavingProfile(false);
           return;
         }
@@ -331,20 +374,22 @@ export default function SettingsPage() {
       
       setSavingProfile(false);
       setSavedProfile(true);
+      toast.success("Profil sauvegardé");
       setTimeout(() => setSavedProfile(false), 2000);
-    } catch (error) {
-      console.error("Erreur lors de la sauvegarde du profil:", error);
+    } catch {
+      toast.error("Erreur lors de la sauvegarde du profil");
       setSavingProfile(false);
     }
   };
 
   const handleChangePassword = async () => {
     if (newPassword !== confirmPassword) {
+      toast.error("Les mots de passe ne correspondent pas");
       return;
     }
-    
+
     if (!newPassword || newPassword.length < 6) {
-      console.error("Le mot de passe doit contenir au moins 6 caractères");
+      toast.error("Le mot de passe doit contenir au moins 6 caractères");
       return;
     }
     
@@ -360,7 +405,7 @@ export default function SettingsPage() {
       });
       
       if (verifyError) {
-        console.error("Mot de passe actuel incorrect:", verifyError.message);
+        toast.error("Mot de passe actuel incorrect");
         setSavingPassword(false);
         return;
       }
@@ -371,7 +416,7 @@ export default function SettingsPage() {
       });
       
       if (updateError) {
-        console.error("Erreur lors de la mise à jour du mot de passe:", updateError.message);
+        toast.error("Erreur lors de la mise à jour du mot de passe");
         setSavingPassword(false);
         return;
       }
@@ -382,10 +427,9 @@ export default function SettingsPage() {
       setNewPassword("");
       setConfirmPassword("");
       
-      // Afficher un message de succès (tu peux ajouter un état pour ça)
-      alert("Mot de passe modifié avec succès !");
-    } catch (error) {
-      console.error("Erreur lors du changement de mot de passe:", error);
+      toast.success("Mot de passe modifié avec succès");
+    } catch {
+      toast.error("Erreur lors du changement de mot de passe");
       setSavingPassword(false);
     }
   };
@@ -429,7 +473,7 @@ export default function SettingsPage() {
           };
           reader.readAsDataURL(file);
         } else {
-          alert("Erreur lors de l'upload de l'image. Veuillez réessayer avec une image plus petite.");
+          toast.error("Image trop lourde. Réessaie avec une image plus petite.");
           setUploadingAvatar(false);
         }
         return;
@@ -442,8 +486,8 @@ export default function SettingsPage() {
 
       setAvatarUrl(publicUrl);
       setUploadingAvatar(false);
-    } catch (error) {
-      console.error("Erreur lors de l'upload:", error);
+    } catch {
+      toast.error("Erreur lors de l'upload de l'avatar");
       setUploadingAvatar(false);
     }
   };
@@ -516,11 +560,11 @@ export default function SettingsPage() {
         return (
           <NotificationsSection
             notifications={notifications}
-            setNotifications={setNotifications}
+            setNotifications={handleSetNotifications}
             dailyReminder={dailyReminder}
-            setDailyReminder={setDailyReminder}
+            setDailyReminder={handleSetDailyReminder}
             weeklyDigest={weeklyDigest}
-            setWeeklyDigest={setWeeklyDigest}
+            setWeeklyDigest={handleSetWeeklyDigest}
           />
         );
       case "appearance":
@@ -557,7 +601,7 @@ export default function SettingsPage() {
             <Settings className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl sm:text-5xl font-bold text-kaika-slate-900 tracking-tight">
+            <h1 className="page-title">
               Paramètres
             </h1>
           </div>

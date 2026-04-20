@@ -2,6 +2,7 @@
 // KAIDEX COMPONENTS - Kaika
 // ============================================
 
+export { KaidexCreatureIllustration } from "./KaidexCreatureIllustration";
 export { AnimalCard, AnimalCardSkeleton } from "./AnimalCard";
 export { AnimalDetailSheet, AnimalDetailModal } from "./AnimalDetailSheet";
 export { DiscoveryAnimation, DiscoveryToast } from "./DiscoveryAnimation";

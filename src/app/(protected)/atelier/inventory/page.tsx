@@ -108,7 +108,7 @@ export default function InventoryPage() {
             <Archive className="w-6 h-6 text-teal-500" />
           </div>
           <div className="flex-1">
-            <h1 className="text-3xl font-serif font-bold text-text-primary">
+            <h1 className="page-title">
               Mon Inventaire
             </h1>
             <p className="text-text-muted">

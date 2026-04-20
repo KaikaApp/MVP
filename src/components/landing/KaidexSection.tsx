@@ -1,14 +1,22 @@
 "use client";
 
 import { Star, TrendingUp, Lock } from "lucide-react";
+import { KaidexCreatureIllustration } from "@/components/kaidex/KaidexCreatureIllustration";
+import { KaidexCreatures } from "./illustrations/KaidexCreatures";
 
-const creatures = [
-  { emoji: "🦋", name: "Papillon", rarity: "Commun", color: "from-rose-200 to-rose-300", unlocked: true },
-  { emoji: "🦊", name: "Renard", rarity: "Rare", color: "from-peach-200 to-peach-300", unlocked: true },
-  { emoji: "🦉", name: "Hibou", rarity: "Épique", color: "from-lilas-200 to-lilas-300", unlocked: true },
-  { emoji: "🦄", name: "Licorne", rarity: "Légendaire", color: "from-gold-200 to-gold-300", unlocked: false },
-  { emoji: "🐉", name: "Dragon", rarity: "Légendaire", color: "from-lavender-200 to-lavender-300", unlocked: false },
-  { emoji: "🦢", name: "Cygne", rarity: "Rare", color: "from-cream-200 to-cream-300", unlocked: true },
+const creatures: {
+  slug: string;
+  name: string;
+  rarity: string;
+  color: string;
+  unlocked: boolean;
+}[] = [
+  { slug: "papillon", name: "Papillon", rarity: "Commun", color: "from-rose-200 to-rose-300", unlocked: true },
+  { slug: "renard", name: "Renard", rarity: "Rare", color: "from-peach-200 to-peach-300", unlocked: true },
+  { slug: "hibou", name: "Hibou", rarity: "Épique", color: "from-lilas-200 to-lilas-300", unlocked: true },
+  { slug: "licorne", name: "Licorne", rarity: "Légendaire", color: "from-gold-200 to-gold-300", unlocked: false },
+  { slug: "dragon-celeste", name: "Dragon", rarity: "Légendaire", color: "from-lavender-200 to-lavender-300", unlocked: false },
+  { slug: "cygne", name: "Cygne", rarity: "Rare", color: "from-cream-200 to-cream-300", unlocked: true },
 ];
 
 const rarityColors: Record<string, string> = {
@@ -30,6 +38,7 @@ export function KaidexSection() {
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
         <div className="text-center mb-16">
+          <KaidexCreatures className="w-72 mx-auto mb-6" />
           <span className="inline-block px-4 py-1.5 rounded-full bg-gold-200/50 text-gold-500 text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Gamification douce
           </span>
@@ -44,21 +53,28 @@ export function KaidexSection() {
         {/* Creatures grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-12">
           {creatures.map((creature) => (
-            <div key={creature.name}>
+            <div key={creature.slug}>
               <div
                 className={`relative p-4 rounded-2xl bg-gradient-to-br ${creature.color} ${
-                  !creature.unlocked ? "opacity-50 grayscale" : ""
+                  !creature.unlocked ? "opacity-95" : ""
                 } ${creature.rarity === "Légendaire" && creature.unlocked ? "kaidex-legendary-glow" : ""} transition-transform duration-300 hover:scale-105 hover:rotate-2`}
               >
                 {!creature.unlocked && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/10 rounded-2xl">
-                    <Lock className="w-6 h-6 text-white/70" />
+                  <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/20 backdrop-blur-[1px]">
+                    <div className="rounded-full bg-white/60 p-2 shadow-sm">
+                      <Lock className="w-5 h-5 text-amber-800/70" />
+                    </div>
                   </div>
                 )}
                 <div className="text-center">
-                  <span className="text-4xl block mb-2">
-                    {creature.emoji}
-                  </span>
+                  <div className="mx-auto mb-1 flex h-[5.5rem] w-full items-center justify-center">
+                    <KaidexCreatureIllustration
+                      slug={creature.slug}
+                      className="h-full max-w-[5.5rem] w-full"
+                      locked={!creature.unlocked}
+                      showStars={creature.unlocked && creature.rarity !== "Commun"}
+                    />
+                  </div>
                   <p className="text-xs font-medium text-text-primary mb-1">
                     {creature.name}
                   </p>

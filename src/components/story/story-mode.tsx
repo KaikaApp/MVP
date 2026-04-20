@@ -162,7 +162,7 @@ export default function StoryMode() {
             <div>
               <div className="flex items-center gap-2 text-white">
                 <div>
-                  <h1 className="font-serif text-2xl text-white leading-tight">
+                  <h1 className="page-title !text-white leading-tight">
                     Mode Story
                   </h1>
                   <p className="text-sm text-white/60">

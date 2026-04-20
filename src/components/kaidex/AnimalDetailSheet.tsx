@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import type { KaidexCollectionItem } from "@/lib/kaidex/types";
 import { RARITY_COLORS, KAIDEX_EMOTIONS } from "@/lib/kaidex/types";
 import { RarityBadge } from "./RarityBadge";
+import { KaidexCreatureIllustration } from "./KaidexCreatureIllustration";
 
 interface AnimalDetailSheetProps {
   item: KaidexCollectionItem | null;
@@ -136,12 +137,19 @@ export function AnimalDetailSheet({
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <span className={cn("text-6xl font-serif", colors.text)}>
-                        {animal.name.charAt(0)}
-                      </span>
+                      <KaidexCreatureIllustration
+                        slug={animal.slug}
+                        className="w-28 h-28"
+                        showStars={animal.rarity !== "common"}
+                      />
                     )
                   ) : (
-                    <Lock className="w-12 h-12 text-gray-400" />
+                    <KaidexCreatureIllustration
+                      slug={animal.slug}
+                      className="w-28 h-28"
+                      locked
+                      showStars={false}
+                    />
                   )}
                 </div>
               </div>
@@ -367,12 +375,19 @@ export function AnimalDetailModal({
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <span className={cn("text-7xl font-serif", colors.text)}>
-                        {animal.name.charAt(0)}
-                      </span>
+                      <KaidexCreatureIllustration
+                        slug={animal.slug}
+                        className="w-36 h-36"
+                        showStars={animal.rarity !== "common"}
+                      />
                     )
                   ) : (
-                    <Lock className="w-16 h-16 text-gray-400" />
+                    <KaidexCreatureIllustration
+                      slug={animal.slug}
+                      className="w-36 h-36"
+                      locked
+                      showStars={false}
+                    />
                   )}
                 </div>
 

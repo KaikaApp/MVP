@@ -108,7 +108,7 @@ export default function ThemesPage() {
             <Palette className="w-6 h-6 text-pink-500" />
           </div>
           <div>
-            <h1 className="text-3xl font-serif font-bold text-text-primary">
+            <h1 className="page-title">
               Thèmes & Styles
             </h1>
             <p className="text-text-muted">

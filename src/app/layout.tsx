@@ -3,6 +3,7 @@ import "./globals.css";
 import { OrganizationJsonLd, WebApplicationJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
 import { serifDisplay, outfit } from "@/lib/fonts";
 import { NavigationLoadingWrapper } from "@/components/app/navigation-loading-wrapper";
+import { Toaster } from "sonner";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.app";
 
@@ -124,6 +125,15 @@ export default function RootLayout({
       <body className={`${outfit.className} antialiased`}>
         <NavigationLoadingWrapper />
         {children}
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: {
+              fontFamily: "var(--font-outfit)",
+            },
+          }}
+          richColors
+        />
       </body>
     </html>
   );

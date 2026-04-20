@@ -3,10 +3,8 @@
 @tailwind utilities;
 
 :root {
-  /* Polices Kaika - Féminines et Élégantes */
-  --font-serif-display: "DM Serif Display", Georgia, serif;
-  --font-outfit: "Outfit", system-ui, sans-serif;
-  
+  /* Polices : --font-serif-display et --font-outfit sont injectées sur <html> par next/font (layout). */
+
   /* === PALETTE KAIKA FÉMININE === */
   
   /* Rose Poudré - Couleur Principale */
@@ -108,7 +106,9 @@ html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  font-family: var(--font-outfit);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -140,6 +140,8 @@ h4, h5, h6 {
   font-family: var(--font-outfit);
   font-weight: 600;
   letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: hsl(var(--text-primary));
 }
 
 /* Titres avec style féminin */
@@ -240,14 +242,25 @@ h4, h5, h6 {
   }
   
   .gradient-kaika-hero {
-    background: linear-gradient(
-      160deg,
-      hsl(350 55% 94%) 0%,
-      hsl(40 50% 99%) 25%,
-      hsl(270 50% 96%) 50%,
-      hsl(350 45% 95%) 75%,
-      hsl(40 50% 99%) 100%
-    );
+    background:
+      radial-gradient(at 15% 20%, hsl(350 70% 92%) 0%, transparent 50%),
+      radial-gradient(at 85% 10%, hsl(270 70% 94%) 0%, transparent 55%),
+      radial-gradient(at 70% 80%, hsl(20 80% 90%) 0%, transparent 55%),
+      radial-gradient(at 10% 90%, hsl(42 75% 92%) 0%, transparent 50%),
+      linear-gradient(160deg, hsl(350 55% 96%) 0%, hsl(40 50% 99%) 50%, hsl(270 50% 97%) 100%);
+    background-size: 180% 180%;
+    animation: mesh-shift 24s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gradient-kaika-hero {
+      animation: none;
+    }
+  }
+
+  @keyframes mesh-shift {
+    0%, 100% { background-position: 0% 0%; }
+    50% { background-position: 100% 100%; }
   }
   
   /* Text Gradients */
@@ -383,6 +396,11 @@ a {
 
 /* === BUTTONS FÉMININS === */
 @layer components {
+  /* Titre principal de page (police affichage + échelle responsive unique) */
+  .page-title {
+    @apply font-serif text-3xl sm:text-4xl font-normal tracking-tight text-text-primary;
+  }
+
   .btn-primary {
     @apply px-6 py-3 rounded-full font-medium text-sm;
     @apply transition-all duration-300 ease-out;
@@ -814,7 +832,7 @@ a {
 
 /* Code Duo - Affichage stylisé */
 .complice-code {
-  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   letter-spacing: 0.25em;
   font-weight: 700;
 }
@@ -1645,7 +1663,7 @@ a {
 .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #b3a598;
+  color: hsl(var(--text-light));
   pointer-events: none;
   height: 0;
   font-style: italic;
@@ -1653,7 +1671,7 @@ a {
 
 .is-editor-empty::before {
   content: attr(data-placeholder);
-  color: #b3a598;
+  color: hsl(var(--text-light));
   pointer-events: none;
   float: left;
   height: 0;
@@ -1664,44 +1682,52 @@ a {
 .ProseMirror {
   min-height: 400px;
   outline: none;
+  font-family: var(--font-outfit), system-ui, sans-serif;
   line-height: 1.75;
-  color: #3d3028;
+  color: hsl(var(--text-primary));
 }
 
 .ProseMirror > * + * {
   margin-top: 0.75em;
 }
 
-/* Titres */
+/* Titres (alignés sur h1–h3 globaux : DM Serif Display) */
 .ProseMirror h1 {
-  font-family: var(--font-outfit);
+  font-family: var(--font-serif-display), Georgia, serif;
   font-size: 2rem;
-  font-weight: 700;
-  color: #3d3028;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: hsl(var(--text-primary));
   margin-top: 1.5em;
   margin-bottom: 0.5em;
 }
 
 .ProseMirror h2 {
-  font-family: var(--font-outfit);
+  font-family: var(--font-serif-display), Georgia, serif;
   font-size: 1.5rem;
-  font-weight: 600;
-  color: #3d3028;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: hsl(var(--text-primary));
   margin-top: 1.25em;
   margin-bottom: 0.5em;
 }
 
 .ProseMirror h3 {
-  font-family: var(--font-outfit);
+  font-family: var(--font-serif-display), Georgia, serif;
   font-size: 1.25rem;
-  font-weight: 600;
-  color: #3d3028;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: hsl(var(--text-primary));
   margin-top: 1em;
   margin-bottom: 0.5em;
 }
 
 /* Paragraphes */
 .ProseMirror p {
+  font-family: var(--font-outfit), system-ui, sans-serif;
   margin-bottom: 1em;
 }
 
@@ -1730,26 +1756,26 @@ a {
 
 /* Blockquote */
 .ProseMirror blockquote {
-  border-left: 4px solid #a5b4fc;
+  border-left: 4px solid hsl(var(--lilas-300));
   padding-left: 1em;
   margin-left: 0;
   margin-right: 0;
   font-style: italic;
-  color: #5c4d42;
+  color: hsl(var(--text-secondary));
 }
 
 /* Code */
 .ProseMirror code {
-  background-color: #fcfaf6;
+  background-color: hsl(var(--cream-100));
   border-radius: 0.25rem;
   padding: 0.125em 0.25em;
-  font-family: var(--font-geist-mono);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.875em;
-  color: #4f46e5;
+  color: hsl(var(--plum-500));
 }
 
 .ProseMirror pre {
-  background-color: #fcfaf6;
+  background-color: hsl(var(--cream-100));
   border-radius: 0.5rem;
   padding: 1em;
   overflow-x: auto;
@@ -1765,7 +1791,7 @@ a {
 /* Ligne horizontale */
 .ProseMirror hr {
   border: none;
-  border-top: 2px solid #f7f2ea;
+  border-top: 2px solid hsl(var(--cream-200));
   margin: 2em 0;
 }
 
@@ -1792,13 +1818,14 @@ a {
 
 /* Liens */
 .ProseMirror a {
-  color: #6366f1;
+  color: hsl(var(--dusty-rose-dark));
   text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
 }
 
 .ProseMirror a:hover {
-  color: #4f46e5;
+  color: hsl(var(--dusty-rose));
 }
 
 /* Focus visible */

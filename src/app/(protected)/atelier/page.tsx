@@ -92,7 +92,7 @@ export default function AtelierPage() {
         </motion.div>
 
         <motion.h1
-          className="text-3xl sm:text-4xl font-serif text-text-primary mb-4"
+          className="page-title mb-4"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}

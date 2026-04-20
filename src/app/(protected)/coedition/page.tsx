@@ -78,7 +78,7 @@ export default function CoeditionPage() {
               <span>Écriture collaborative</span>
             </motion.div>
             
-            <h1 className="text-4xl md:text-5xl font-display tracking-tight text-slate-900">
+            <h1 className="page-title">
               <span className="block">Écrivez</span>
               <span className="block bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 bg-clip-text text-transparent">
                 ensemble

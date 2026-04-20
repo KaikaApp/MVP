@@ -56,7 +56,7 @@ function CompliceJoinContent() {
         <motion.h1
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-2xl font-display text-text-primary mb-2"
+          className="page-title mb-2"
         >
           Rejoindre un duo
         </motion.h1>

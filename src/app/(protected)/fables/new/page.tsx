@@ -26,7 +26,7 @@ export default function NewFablePage() {
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <h1 className="font-serif text-3xl text-text-primary mb-2">
+        <h1 className="page-title mb-2">
           Nouvelle fable
         </h1>
         <p className="text-text-muted">

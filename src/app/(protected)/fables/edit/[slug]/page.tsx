@@ -97,7 +97,7 @@ export default function EditFablePage({ params }: EditFablePageProps) {
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="font-serif text-3xl text-text-primary">
+          <h1 className="page-title">
             Modifier la fable
           </h1>
           <p className="text-text-muted">

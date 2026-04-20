@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { KaidexCollectionItem } from "@/lib/kaidex/types";
 import { RARITY_COLORS } from "@/lib/kaidex/types";
 import { RarityBadge } from "./RarityBadge";
+import { KaidexCreatureIllustration } from "./KaidexCreatureIllustration";
 
 interface AnimalCardProps {
   item: KaidexCollectionItem;
@@ -126,10 +127,10 @@ export function AnimalCard({
                   className="w-full h-full object-contain"
                 />
               ) : (
-                // Placeholder avec emoji/icône
-                <AnimalPlaceholder
-                  name={animal.name}
-                  rarity={animal.rarity}
+                <KaidexCreatureIllustration
+                  slug={animal.slug}
+                  className="w-full h-full"
+                  showStars={animal.rarity !== "common"}
                 />
               )}
               
@@ -140,7 +141,7 @@ export function AnimalCard({
             </>
           ) : (
             // Animal non découvert - silhouette
-            <div className="relative w-full h-full">
+            <div className="relative w-full h-full flex items-center justify-center">
               {animal.silhouette_url ? (
                 <img
                   src={animal.silhouette_url}
@@ -148,21 +149,16 @@ export function AnimalCard({
                   className="w-full h-full object-contain opacity-30 blur-[2px]"
                 />
               ) : (
-                <div
-                  className={cn(
-                    "w-full h-full rounded-full",
-                    "bg-gradient-to-br from-gray-300 to-gray-400",
-                    "flex items-center justify-center",
-                    "opacity-40"
-                  )}
-                >
-                  <Lock className="w-8 h-8 text-gray-500" />
-                </div>
+                <KaidexCreatureIllustration
+                  slug={animal.slug}
+                  className="w-full h-full scale-95"
+                  locked
+                  showStars={false}
+                />
               )}
-              
-              {/* Overlay cadenas */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="p-2 rounded-full bg-gray-200/80">
+
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="p-2 rounded-full bg-white/70 shadow-sm">
                   <Lock className="w-5 h-5 text-gray-500" />
                 </div>
               </div>
@@ -210,33 +206,6 @@ export function AnimalCard({
         )}
       </div>
     </motion.div>
-  );
-}
-
-// Placeholder avec initiale de l'animal
-function AnimalPlaceholder({
-  name,
-  rarity,
-}: {
-  name: string;
-  rarity: string;
-}) {
-  const colors = RARITY_COLORS[rarity as keyof typeof RARITY_COLORS];
-  
-  return (
-    <div
-      className={cn(
-        "w-full h-full rounded-2xl",
-        "bg-gradient-to-br from-white/80 to-white/40",
-        "flex items-center justify-center",
-        "border",
-        colors.border
-      )}
-    >
-      <span className={cn("text-4xl font-serif", colors.text)}>
-        {name.charAt(0)}
-      </span>
-    </div>
   );
 }
 

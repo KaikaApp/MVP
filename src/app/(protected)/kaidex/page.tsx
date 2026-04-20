@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Cat, HelpCircle, Lock, Search, Filter, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { KaidexCreatureIllustration } from "@/components/kaidex";
 
 // Types simples
 type AnimalRarity = "common" | "rare" | "epic" | "legendary";
@@ -144,7 +145,7 @@ export default function KaidexPage() {
             <div className="p-2 rounded-xl bg-gradient-to-br from-lilas-100 to-dusty-light/30">
               <Cat className="w-6 h-6 text-lilas-500" />
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl text-text-primary">
+            <h1 className="page-title">
               Kaidex
             </h1>
           </div>
@@ -307,17 +308,31 @@ export default function KaidexPage() {
                 {/* Illustration / Placeholder */}
                 <div className="relative w-20 h-20 mb-3 flex items-center justify-center">
                   {isDiscovered ? (
-                    <div className={cn(
-                      "w-full h-full rounded-2xl bg-white/60 flex items-center justify-center border",
-                      styles.border
-                    )}>
-                      <span className="text-4xl font-serif" style={{ color: styles.color }}>
-                        {animal.name.charAt(0)}
-                      </span>
+                    <div
+                      className={cn(
+                        "w-full h-full rounded-2xl bg-white/60 flex items-center justify-center border",
+                        styles.border
+                      )}
+                    >
+                      <KaidexCreatureIllustration
+                        slug={animal.slug}
+                        className="w-[4.5rem] h-[4.5rem]"
+                        showStars={animal.rarity !== "common"}
+                      />
                     </div>
                   ) : (
-                    <div className="w-full h-full rounded-full bg-gray-300/50 flex items-center justify-center">
-                      <Lock className="w-6 h-6 text-gray-400" />
+                    <div className="relative w-full h-full flex items-center justify-center">
+                      <KaidexCreatureIllustration
+                        slug={animal.slug}
+                        className="w-[4.5rem] h-[4.5rem]"
+                        locked
+                        showStars={false}
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="p-1.5 rounded-full bg-white/70 shadow-sm">
+                          <Lock className="w-5 h-5 text-gray-400" />
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -365,14 +380,18 @@ export default function KaidexPage() {
               {discoveredSlugs.has(selectedAnimal.slug) ? (
                 <>
                   <div className="text-center mb-6">
-                    <div className={cn(
-                      "w-24 h-24 mx-auto mb-4 rounded-2xl flex items-center justify-center",
-                      `bg-gradient-to-br ${RARITY_STYLES[selectedAnimal.rarity].gradient}`,
-                      `border ${RARITY_STYLES[selectedAnimal.rarity].border}`
-                    )}>
-                      <span className="text-5xl font-serif" style={{ color: RARITY_STYLES[selectedAnimal.rarity].color }}>
-                        {selectedAnimal.name.charAt(0)}
-                      </span>
+                    <div
+                      className={cn(
+                        "w-24 h-24 mx-auto mb-4 rounded-2xl flex items-center justify-center",
+                        `bg-gradient-to-br ${RARITY_STYLES[selectedAnimal.rarity].gradient}`,
+                        `border ${RARITY_STYLES[selectedAnimal.rarity].border}`
+                      )}
+                    >
+                      <KaidexCreatureIllustration
+                        slug={selectedAnimal.slug}
+                        className="w-24 h-24"
+                        showStars={selectedAnimal.rarity !== "common"}
+                      />
                     </div>
                     <h2 className="font-serif text-2xl text-text-primary mb-2">{selectedAnimal.name}</h2>
                     <span className={cn("px-3 py-1 rounded-full text-sm font-medium", RARITY_STYLES[selectedAnimal.rarity].badge)}>
@@ -393,8 +412,18 @@ export default function KaidexPage() {
                 </>
               ) : (
                 <div className="text-center">
-                  <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-gray-200 flex items-center justify-center">
-                    <Lock className="w-10 h-10 text-gray-400" />
+                  <div className="relative w-24 h-24 mx-auto mb-4 flex items-center justify-center">
+                    <KaidexCreatureIllustration
+                      slug={selectedAnimal.slug}
+                      className="w-24 h-24"
+                      locked
+                      showStars={false}
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="p-2 rounded-full bg-white/80 shadow-sm">
+                        <Lock className="w-8 h-8 text-gray-400" />
+                      </div>
+                    </div>
                   </div>
                   <h2 className="font-serif text-2xl text-text-primary mb-2">Animal mysterieux</h2>
                   <p className="text-text-muted mb-4">

@@ -81,7 +81,7 @@ export default function TotemsPage() {
             <Scroll className="w-6 h-6 text-indigo-500" />
           </div>
           <div>
-            <h1 className="text-3xl font-serif font-bold text-text-primary">
+            <h1 className="page-title">
               Totems
             </h1>
             <p className="text-text-muted">

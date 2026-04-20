@@ -15,7 +15,11 @@ import {
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useKaidexStore, useKaidexActions } from "@/lib/stores/kaidex";
-import { RarityBadge, LinkToNoteModal } from "@/components/kaidex";
+import {
+  RarityBadge,
+  LinkToNoteModal,
+  KaidexCreatureIllustration,
+} from "@/components/kaidex";
 import { RARITY_COLORS, KAIDEX_EMOTIONS } from "@/lib/kaidex/types";
 import type { KaidexCollectionItem, NoteType } from "@/lib/kaidex/types";
 import { getDiscoveryHint } from "@/lib/kaidex/discovery-engine";
@@ -171,12 +175,19 @@ export default function AnimalDetailPage() {
                   className="w-full h-full object-contain"
                 />
               ) : (
-                <span className={cn("text-7xl font-serif", colors.text)}>
-                  {animal.name.charAt(0)}
-                </span>
+                <KaidexCreatureIllustration
+                  slug={animal.slug}
+                  className="w-36 h-36"
+                  showStars={animal.rarity !== "common"}
+                />
               )
             ) : (
-              <Lock className="w-16 h-16 text-gray-400" />
+              <KaidexCreatureIllustration
+                slug={animal.slug}
+                className="w-36 h-36"
+                locked
+                showStars={false}
+              />
             )}
           </motion.div>
 
@@ -188,8 +199,8 @@ export default function AnimalDetailPage() {
           >
             <h1
               className={cn(
-                "font-serif text-4xl mb-4",
-                isDiscovered ? "text-text-primary" : "text-gray-400"
+                "page-title mb-4",
+                !isDiscovered && "!text-gray-400"
               )}
             >
               {isDiscovered ? animal.name : "???"}

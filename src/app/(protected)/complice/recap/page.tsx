@@ -33,7 +33,7 @@ export default function CompliceRecapPage() {
             <ArrowLeft className="w-5 h-5" />
           </motion.button>
           <div>
-            <h1 className="text-2xl font-display text-text-primary">
+            <h1 className="page-title">
               Récapitulatifs
             </h1>
             <p className="text-sm text-text-muted">

@@ -2,6 +2,7 @@
 
 import { Palette, Sticker, Package, Crown } from "lucide-react";
 import { FloatingBlobs } from "./illustrations/FloatingBlobs";
+import { AtelierPalette } from "./illustrations/AtelierPalette";
 
 const themes = [
   { name: "Papier Crème", color: "bg-cream-100", accent: "border-cream-300" },
@@ -25,6 +26,7 @@ export function AtelierSection() {
       <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
         <div className="text-center mb-16">
+          <AtelierPalette className="w-60 mx-auto mb-6" />
           <span className="inline-block px-4 py-1.5 rounded-full bg-rose-100 text-dusty text-xs uppercase tracking-[0.15em] font-medium mb-4">
             Personnalisation
           </span>

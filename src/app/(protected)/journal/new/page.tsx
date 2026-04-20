@@ -140,7 +140,7 @@ export default function NewEntryPage() {
           </motion.button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-kaika-slate-800">
+          <h1 className="page-title">
             Nouvelle entrée
           </h1>
           <p className="text-sm text-kaika-slate-500">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -14,6 +14,7 @@ import { OAuthButtons, OAuthDivider } from "@/components/app/oauth-buttons";
 import { Mail, Lock, ArrowLeft } from "lucide-react";
 import { useNavigationLoading } from "@/contexts/navigation-loading-context";
 import { KaikaLogo } from "@/components/app/kaika-logo";
+import { AUTH_URL_ERROR_MESSAGES } from "@/lib/auth-error-fr";
 
 function LoginForm() {
   const router = useRouter();
@@ -26,6 +27,13 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const code = searchParams.get("error");
+    if (code && AUTH_URL_ERROR_MESSAGES[code]) {
+      setError(AUTH_URL_ERROR_MESSAGES[code]);
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

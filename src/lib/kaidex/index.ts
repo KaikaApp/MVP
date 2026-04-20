@@ -7,6 +7,7 @@ export * from "./types";
 
 // Données des animaux
 export { KAIDEX_ANIMALS_SEED, KAIDEX_STATS } from "./animals-data";
+export { kaidexSlugFromAnimalName } from "./kaidex-slug-from-name";
 
 // Moteur de découverte
 export {

@@ -111,7 +111,7 @@ export default function NewProjectPage() {
               <Feather className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-display font-semibold text-slate-900">
+              <h1 className="page-title">
                 Nouveau projet
               </h1>
               <p className="text-slate-500">

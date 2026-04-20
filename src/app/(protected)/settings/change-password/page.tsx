@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { ArrowLeft, Check, Lock, Eye, EyeOff } from "lucide-react";
+import { translateAuthError } from "@/lib/auth-error-fr";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -79,7 +80,7 @@ export default function ChangePasswordPage() {
       });
 
       if (updateError) {
-        setError(updateError.message || "Une erreur est survenue lors de la mise à jour");
+        setError(translateAuthError(updateError));
         setLoading(false);
         return;
       }

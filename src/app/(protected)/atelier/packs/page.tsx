@@ -113,7 +113,7 @@ export default function PacksPage() {
             <Package className="w-6 h-6 text-amber-500" />
           </div>
           <div>
-            <h1 className="text-3xl font-serif font-bold text-text-primary">
+            <h1 className="page-title">
               Packs & Collections
             </h1>
             <p className="text-text-muted">
