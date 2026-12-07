@@ -47,7 +47,7 @@ export function FableReader({ slug }: FableReaderProps) {
     saveFable, 
     unsaveFable,
     reportFable,
-    forgetAuthor,
+    forgetBlockedFable,
   } = useFablesActions();
   const router = useRouter();
   
@@ -181,9 +181,9 @@ export function FableReader({ slug }: FableReaderProps) {
     if (!currentFable) return;
     try {
       await blockAuthorOf(createClient(), "fable", currentFable.id);
-      forgetAuthor(currentFable.author_id);
+      forgetBlockedFable(currentFable.id, currentFable.is_anonymous ? null : currentFable.author_id);
       setShowBlockDialog(false);
-      toast.success("Cette personne est bloquée. Vous ne verrez plus ses textes.");
+      toast.success(currentFable.is_anonymous ? "Fable masquée." : "Cette personne est bloquée.");
       router.push("/fables");
     } catch (err) {
       toast.error(communityErrorMessage(err) ?? "Impossible de bloquer cette personne.");
@@ -473,7 +473,7 @@ export function FableReader({ slug }: FableReaderProps) {
                 className="hover:text-m3-error"
               >
                 <UserX aria-hidden="true" />
-                Bloquer l&apos;auteur
+                {currentFable.is_anonymous ? "Masquer la fable" : "Bloquer l’auteur"}
               </Button>
             </div>
           )}
@@ -552,6 +552,7 @@ export function FableReader({ slug }: FableReaderProps) {
         {showBlockDialog && (
           <BlockAuthorDialog
             labelledBy="block-fable-author-title"
+            hideOnly={currentFable.is_anonymous}
             onCancel={() => setShowBlockDialog(false)}
             onConfirm={handleBlock}
           />

@@ -49,8 +49,8 @@ export interface FableChapter {
 // === FABLE ===
 export interface Fable {
   id: string;
-  /** Auteur (colonne commune ; l'ancienne colonne web user_id n'existe plus). */
-  author_id: string;
+  /** Masqué par Supabase pour les lecteurs d'une fable anonyme. */
+  author_id: string | null;
   title: string;
   /** Texte intégral, toujours renseigné (recomposé depuis les chapitres). */
   body: string;

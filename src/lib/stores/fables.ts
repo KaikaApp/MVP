@@ -46,6 +46,9 @@ export interface FableViewerState {
 type ChapterRow = Pick<FableChapter, "id" | "title" | "content" | "order">;
 type FableRow = Fable & { chapters?: ChapterRow[] };
 
+const FABLE_READING_VIEW = "fables_for_reading";
+const ANONYMITY_UNAVAILABLE = "La publication anonyme est indisponible sur ce serveur.";
+
 const ANONYMOUS_NAME = "Anonyme";
 const AUTHOR_FALLBACK = "Auteur";
 
@@ -96,7 +99,7 @@ function toCardData(
     isSaved: saves.has(fable.id),
     authorName: fable.is_anonymous
       ? ANONYMOUS_NAME
-      : names.get(fable.author_id) || AUTHOR_FALLBACK,
+      : (fable.author_id && names.get(fable.author_id)) || AUTHOR_FALLBACK,
     firstChapterExcerpt: excerpt,
   } as FableCardData;
 }
@@ -107,7 +110,7 @@ async function authorNames(
 ): Promise<Map<string, string>> {
   const profiles = await fetchPublicProfiles(
     supabase,
-    fables.filter((f) => !f.is_anonymous).map((f) => f.author_id)
+    fables.flatMap((f) => !f.is_anonymous && f.author_id ? [f.author_id] : [])
   );
   const names = new Map<string, string>();
   profiles.forEach((p, id) => {
@@ -239,7 +242,7 @@ interface FablesState {
   unsaveFable: (fableId: string) => Promise<boolean>;
   reportFable: (fableId: string, reason: string, details?: string) => Promise<boolean>;
   /** Retire du fil les fables d'un auteur qu'on vient de bloquer. */
-  forgetAuthor: (authorId: string) => void;
+  forgetBlockedFable: (fableId: string, authorId: string | null) => void;
 
   // Filtres
   setFilters: (filters: Partial<FableFilters>) => void;
@@ -316,7 +319,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       // contenus masqués et auteurs bloqués ; is_published écarte en plus mes
       // propres brouillons du fil public.
       let query = supabase
-        .from("fables")
+        .from(FABLE_READING_VIEW)
         .select(`*, chapters:fable_chapters(id, title, content, order)`)
         .eq("is_published", true);
 
@@ -401,7 +404,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
     const supabase = createClient();
 
     const { data, error } = await supabase
-      .from("fables")
+      .from(FABLE_READING_VIEW)
       .select(`*, chapters:fable_chapters(*)`)
       .eq("slug", slug)
       .maybeSingle();
@@ -449,7 +452,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       isSaved: Boolean(saveRes.data),
       authorName: fable.is_anonymous
         ? ANONYMOUS_NAME
-        : names.get(fable.author_id) || AUTHOR_FALLBACK,
+        : (fable.author_id && names.get(fable.author_id)) || AUTHOR_FALLBACK,
       isAuthor: Boolean(user && user.id === fable.author_id),
     };
   },
@@ -512,7 +515,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
 
     const { data, error } = await supabase
       .from("fable_favorites")
-      .select(`created_at, fable:fables(*, chapters:fable_chapters(id, title, content, order))`)
+      .select(`created_at, fable:${FABLE_READING_VIEW}(*, chapters:fable_chapters(id, title, content, order))`)
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
@@ -543,6 +546,14 @@ export const useFablesStore = create<FablesState>((set, get) => ({
     if (!user) {
       set({ loading: false, error: "Non authentifié" });
       return null;
+    }
+
+    if (fable.is_anonymous) {
+      const { error } = await supabase.from(FABLE_READING_VIEW).select("id").limit(0);
+      if (error) {
+        set({ loading: false, error: ANONYMITY_UNAVAILABLE });
+        return null;
+      }
     }
 
     const slug = generateUniqueSlug(fable.title || "fable");
@@ -593,6 +604,14 @@ export const useFablesStore = create<FablesState>((set, get) => ({
   updateFable: async (id, fable) => {
     set({ loading: true, error: null });
     const supabase = createClient();
+
+    if (fable.is_anonymous) {
+      const { error } = await supabase.from(FABLE_READING_VIEW).select("id").limit(0);
+      if (error) {
+        set({ loading: false, error: ANONYMITY_UNAVAILABLE });
+        return null;
+      }
+    }
 
     const patch: Record<string, unknown> = { ...fable, updated_at: new Date().toISOString() };
     if (typeof fable.body === "string") {
@@ -851,10 +870,13 @@ export const useFablesStore = create<FablesState>((set, get) => ({
     }
   },
 
-  forgetAuthor: (authorId) => {
+  forgetBlockedFable: (fableId, authorId) => {
+    const keep = (fable: Fable) => fable.id !== fableId && (
+      !authorId || fable.is_anonymous || fable.author_id !== authorId
+    );
     set({
-      fables: get().fables.filter((f) => f.author_id !== authorId),
-      savedFables: get().savedFables.filter((f) => f.author_id !== authorId),
+      fables: get().fables.filter(keep),
+      savedFables: get().savedFables.filter(keep),
     });
   },
 
@@ -915,29 +937,20 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       data: { user },
     } = await supabase.auth.getUser();
 
-    const [answersRes, blocksRes] = await Promise.all([
-      supabase
-        .from("weekly_answers")
-        .select(WEEKLY_ANSWER_COLUMNS)
-        .eq("question_id", weeklyQuestion.id)
-        .eq("is_hidden", false)
-        .order("created_at", { ascending: false })
-        .limit(50),
-      user
-        ? supabase.from("user_blocks").select("blocked_id").eq("blocker_id", user.id)
-        : Promise.resolve({ data: [] as { blocked_id: string }[] }),
-    ]);
+    const answersRes = await supabase
+      .from("weekly_answers")
+      .select(WEEKLY_ANSWER_COLUMNS)
+      .eq("question_id", weeklyQuestion.id)
+      .eq("is_hidden", false)
+      .order("created_at", { ascending: false })
+      .limit(50);
 
     if (answersRes.error) {
       set({ error: errorMessage(answersRes.error) });
       return;
     }
 
-    // La RLS de weekly_answers ignore les blocages : on les applique ici.
-    const blocked = new Set((blocksRes.data ?? []).map((b) => b.blocked_id as string));
-    const rows = ((answersRes.data ?? []) as WeeklyAnswerRow[]).filter(
-      (r) => !blocked.has(r.owner_id ?? r.user_id ?? "")
-    );
+    const rows = (answersRes.data ?? []) as WeeklyAnswerRow[];
 
     const profiles = await fetchPublicProfiles(
       supabase,
@@ -1208,7 +1221,7 @@ export const useFablesActions = () =>
       saveFable: state.saveFable,
       unsaveFable: state.unsaveFable,
       reportFable: state.reportFable,
-      forgetAuthor: state.forgetAuthor,
+      forgetBlockedFable: state.forgetBlockedFable,
       setCurrentFable: state.setCurrentFable,
     }))
   );

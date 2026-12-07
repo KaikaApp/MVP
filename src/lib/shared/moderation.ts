@@ -218,25 +218,13 @@ export async function blockAuthorOf(
   if (error) throw error;
 }
 
-export async function countBlockedPeople(
-  supabase: SupabaseClient,
-  userId: string
-): Promise<number> {
-  const { count, error } = await supabase
-    .from("user_blocks")
-    .select("blocked_id", { count: "exact", head: true })
-    .eq("blocker_id", userId);
+export async function countCommunityBlocks(supabase: SupabaseClient): Promise<number> {
+  const { data, error } = await supabase.rpc("community_block_counts");
   if (error) throw error;
-  return count ?? 0;
+  return data.blocked_people + data.hidden_fables;
 }
 
-export async function unblockEveryone(
-  supabase: SupabaseClient,
-  userId: string
-): Promise<void> {
-  const { error } = await supabase
-    .from("user_blocks")
-    .delete()
-    .eq("blocker_id", userId);
+export async function clearCommunityBlocks(supabase: SupabaseClient): Promise<void> {
+  const { error } = await supabase.rpc("clear_community_blocks");
   if (error) throw error;
 }

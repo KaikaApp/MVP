@@ -282,20 +282,23 @@ export function BlockAuthorDialog({
   labelledBy,
   onCancel,
   onConfirm,
+  hideOnly = false,
 }: {
   labelledBy: string;
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
+  hideOnly?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   return (
     <FableModal onClose={onCancel} labelledBy={labelledBy}>
       <h2 id={labelledBy} className="mb-2 type-headline-s text-m3-on-surface">
-        Bloquer cette personne ?
+        {hideOnly ? "Masquer cette fable ?" : "Bloquer cette personne ?"}
       </h2>
       <p className="type-body-m text-m3-on-surface-variant">
-        Vous ne verrez plus ses fables, ses réponses ni ses demandes SOS. Elle n&apos;en est pas
-        avertie. Vous pourrez lever les blocages dans les réglages.
+        {hideOnly
+          ? "Cette fable disparaîtra de vos lectures et de vos favoris. Vous pourrez la retrouver en levant les masquages dans les réglages."
+          : "Vous ne verrez plus ses fables signées, ses réponses ni ses demandes SOS. Elle n’en est pas avertie. Vous pourrez lever les blocages dans les réglages."}
       </p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
@@ -315,7 +318,7 @@ export function BlockAuthorDialog({
           }}
         >
           <UserX aria-hidden="true" />
-          Bloquer
+          {hideOnly ? "Masquer" : "Bloquer"}
         </Button>
       </div>
     </FableModal>

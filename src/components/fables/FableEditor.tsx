@@ -78,6 +78,7 @@ export function FableEditor({
   onCancel,
 }: FableEditorProps) {
   const { createFable, updateFable, createChapter, updateChapter, deleteChapter } = useFablesActions();
+  const anonymityLocked = Boolean(initialFable?.is_published || initialFable?.published_at);
   
   const [state, setState] = useState<EditorState>({
     step: 1,
@@ -85,7 +86,7 @@ export function FableEditor({
       title: initialFable?.title || "",
       category: (initialFable?.category as FableCategory) || "other",
       is_anonymous: initialFable?.is_anonymous ?? false,
-      cover_image: initialFable?.cover_image,
+      cover_image: initialFable?.cover_image ?? undefined,
       excerpt: initialFable?.excerpt,
       theme: initialFable?.theme ?? null,
       emotion: initialFable?.emotion ?? null,
@@ -459,7 +460,7 @@ export function FableEditor({
               </fieldset>
 
               {/* Anonymat */}
-              <fieldset>
+              <fieldset disabled={anonymityLocked}>
                 <legend className="mb-3 type-label-l text-m3-on-surface-variant">
                   Auteur
                 </legend>
@@ -487,6 +488,9 @@ export function FableEditor({
                     <span>Anonyme</span>
                   </OptionTile>
                 </div>
+                <p className="mt-2 type-body-s text-m3-on-surface-variant">
+                  Le choix est définitif après publication. Une fable anonyme s’affiche sans couverture.
+                </p>
               </fieldset>
 
               {/* Image de couverture */}

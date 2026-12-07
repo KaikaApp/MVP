@@ -13,7 +13,7 @@ import { Button } from "@/components/m3/ui/button";
 import { ShapeBadge } from "@/components/m3";
 import { FableModal } from "@/components/fables/fable-ui";
 import { createClient } from "@/lib/supabase/client";
-import { countBlockedPeople, unblockEveryone } from "@/lib/shared/moderation";
+import { clearCommunityBlocks, countCommunityBlocks } from "@/lib/shared/moderation";
 import { CommunityRulesList } from "./CommunityRulesDialog";
 
 export function CommunitySettings({ className }: { className?: string }) {
@@ -24,12 +24,8 @@ export function CommunitySettings({ className }: { className?: string }) {
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
     try {
-      setBlocked(await countBlockedPeople(supabase, user.id));
+      setBlocked(await countCommunityBlocks(supabase));
     } catch {
       setBlocked(null);
     }
@@ -43,14 +39,10 @@ export function CommunitySettings({ className }: { className?: string }) {
     setBusy(true);
     try {
       const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-      await unblockEveryone(supabase, user.id);
+      await clearCommunityBlocks(supabase);
       setBlocked(0);
       setConfirming(false);
-      toast.success("Tous les blocages ont été levés.");
+      toast.success("Les blocages et masquages ont été levés.");
     } catch {
       toast.error("Impossible de lever les blocages pour le moment.");
     } finally {
@@ -90,15 +82,15 @@ export function CommunitySettings({ className }: { className?: string }) {
               <UserX className="h-5 w-5 text-m3-on-surface-variant" aria-hidden="true" />
               <span className="type-body-l text-m3-on-surface">
                 {blocked === null
-                  ? "Personnes bloquées"
+                  ? "Blocages et masquages"
                   : blocked === 0
-                    ? "Aucune personne bloquée"
-                    : `${blocked} personne${blocked > 1 ? "s" : ""} bloquée${blocked > 1 ? "s" : ""}`}
+                    ? "Aucun blocage ni masquage"
+                    : `Blocages et masquages (${blocked})`}
               </span>
             </div>
             {!!blocked && (
               <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
-                Tout débloquer
+                Tout rétablir
               </Button>
             )}
           </div>
@@ -123,17 +115,18 @@ export function CommunitySettings({ className }: { className?: string }) {
         {confirming && (
           <FableModal onClose={() => setConfirming(false)} labelledBy="unblock-all-title">
             <h2 id="unblock-all-title" className="mb-2 type-headline-s text-m3-on-surface">
-              Lever tous les blocages ?
+              Lever les blocages et masquages ?
             </h2>
             <p className="type-body-m text-m3-on-surface-variant">
-              Vous verrez de nouveau les fables, réponses et demandes SOS de ces personnes.
+              Les fables masquées et les contenus signés des comptes bloqués redeviendront visibles.
+              Ces comptes pourront aussi être mis en relation avec vous dans le SOS.
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setConfirming(false)}>
                 Annuler
               </Button>
               <Button onClick={handleUnblockAll} loading={busy} disabled={busy}>
-                Tout débloquer
+                Tout rétablir
               </Button>
             </div>
           </FableModal>
