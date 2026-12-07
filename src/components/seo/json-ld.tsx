@@ -4,8 +4,8 @@ export function OrganizationJsonLd() {
     "@type": "Organization",
     name: "Kaika",
     description: "Application d'écriture émotionnelle pour mieux se comprendre et raconter son histoire",
-    url: "https://kaika.app",
-    logo: "https://kaika.app/logo.png",
+    url: "https://www.kaika.fr",
+    logo: "https://www.kaika.fr/logo.png",
     sameAs: [
       "https://twitter.com/kaika_app",
       "https://instagram.com/kaika_app",
@@ -13,7 +13,7 @@ export function OrganizationJsonLd() {
     ],
     contactPoint: {
       "@type": "ContactPoint",
-      email: "contact@kaika.app",
+      email: "contact@kaika.fr",
       contactType: "customer service",
       availableLanguage: ["French"],
     },
@@ -33,7 +33,7 @@ export function WebApplicationJsonLd() {
     "@type": "WebApplication",
     name: "Kaika",
     description: "Journal d'écriture émotionnelle - Écrivez, ressentez, explorez votre monde intérieur",
-    url: "https://kaika.app",
+    url: "https://www.kaika.fr",
     applicationCategory: "LifestyleApplication",
     operatingSystem: "Web, iOS, Android",
     offers: [
@@ -68,7 +68,7 @@ export function WebApplicationJsonLd() {
       "Synchronisation cloud multi-appareils",
       "Export PDF et ePub",
     ],
-    screenshot: "https://kaika.app/screenshot.png",
+    screenshot: "https://www.kaika.fr/screenshot.png",
     softwareVersion: "1.0",
     author: {
       "@type": "Organization",

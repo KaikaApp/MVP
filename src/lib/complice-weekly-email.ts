@@ -14,7 +14,7 @@ const frenchDate = new Intl.DateTimeFormat("fr-FR", {
 });
 
 export function weeklyEmailOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.fr";
+  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.kaika.fr";
   const url = new URL(configured);
   const localPreview = process.env.NODE_ENV !== "production"
     && url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);

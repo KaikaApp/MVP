@@ -350,10 +350,10 @@ export default function ContactPage() {
                 </div>
                 <p className="type-body-m mb-4 opacity-90">Préférez-vous nous écrire directement ?</p>
                 <a
-                  href="mailto:contact@kaika.app"
+                  href="mailto:contact@kaika.fr"
                   className="type-title-m text-m3-primary underline-offset-4 hover:underline"
                 >
-                  contact@kaika.app
+                  contact@kaika.fr
                 </a>
               </div>
             </SideCard>

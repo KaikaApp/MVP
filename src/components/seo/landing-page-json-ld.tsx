@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kaika.fr";
 
 export function LandingPageJsonLd() {
   useEffect(() => {

@@ -51,6 +51,10 @@ const sections = [
         text: "Vos données sont utilisées pour vous permettre d'accéder à votre compte, synchroniser vos contenus et vous offrir une expérience personnalisée."
       },
       {
+        subtitle: "Fonctionnalités Emma",
+        text: "Pour générer certaines réponses ou relectures, Emma transmet les messages et, pour la relecture premium, les extraits d'écrits utilisés à OpenAI."
+      },
+      {
         subtitle: "Amélioration du service",
         text: "Les données d'utilisation anonymisées nous aident à comprendre comment améliorer Kaika et développer de nouvelles fonctionnalités."
       },
@@ -74,8 +78,8 @@ const sections = [
         text: "Seuls les membres de notre équipe technique ayant besoin d'accéder aux données pour maintenir le service y ont accès, et uniquement dans des cas exceptionnels."
       },
       {
-        subtitle: "Hébergement sécurisé",
-        text: "Nos serveurs sont hébergés dans des centres de données certifiés, conformes aux normes de sécurité les plus strictes."
+        subtitle: "Hébergement de la base principale",
+        text: "La base de données principale de Kaika est hébergée par Supabase à Francfort, en Allemagne."
       }
     ]
   },
@@ -195,8 +199,8 @@ export default function PrivacyPage() {
             vous pouvez nous contacter :
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button href="mailto:privacy@kaika.app" size="m" icon={Mail}>
-              privacy@kaika.app
+            <Button href="mailto:contact@kaika.fr" size="m" icon={Mail}>
+              contact@kaika.fr
             </Button>
             <Button href="/contact" variant="elevated" size="m">
               Page de contact

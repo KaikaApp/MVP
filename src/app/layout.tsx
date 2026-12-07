@@ -5,7 +5,7 @@ import { serifDisplay, outfit } from "@/lib/fonts";
 import { NavigationLoadingWrapper } from "@/components/app/navigation-loading-wrapper";
 import { Toaster } from "sonner";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kaika.fr";
 
 export const viewport: Viewport = {
   width: "device-width",

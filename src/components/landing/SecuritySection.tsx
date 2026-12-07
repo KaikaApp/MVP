@@ -18,9 +18,9 @@ import {
 const values: { icon: typeof Lock; title: string; description: string; shape: ShapeName }[] = [
   {
     icon: Lock,
-    title: "Chiffrement de bout en bout",
+    title: "Connexions chiffrées",
     description:
-      "Vos écrits sont chiffrés avant même de quitter votre appareil. Personne ne peut les lire, pas même nous.",
+      "Vos écrits sont transmis via HTTPS. Leur accès est limité selon les droits de votre compte.",
     shape: "square",
   },
   {
@@ -34,14 +34,14 @@ const values: { icon: typeof Lock; title: string; description: string; shape: Sh
     icon: Server,
     title: "Données en Europe",
     description:
-      "Vos données sont hébergées en France, protégées par le RGPD et les lois européennes.",
+      "La base de données principale de Kaika est hébergée à Francfort, en Allemagne.",
     shape: "pentagon",
   },
   {
     icon: Eye,
-    title: "Contrôle total",
+    title: "Export et suppression",
     description:
-      "Exportez ou supprimez toutes vos données à tout moment. Votre journal vous appartient.",
+      "Exportez vos écrits ou demandez la suppression de votre compte depuis les réglages.",
     shape: "gem",
   },
 ];
@@ -49,7 +49,7 @@ const values: { icon: typeof Lock; title: string; description: string; shape: Sh
 const commitments = [
   "Aucune publicité, jamais",
   "Aucune vente de vos données",
-  "Aucune lecture de vos écrits par une IA tierce",
+  "Certaines fonctions Emma transmettent les messages ou extraits utilisés à OpenAI",
   "Suppression réelle à la demande",
 ];
 

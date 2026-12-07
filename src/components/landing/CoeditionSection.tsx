@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { MousePointer2, MessageSquare, History, Edit3 } from "lucide-react";
+import { Users, MessageSquare, History, Edit3 } from "lucide-react";
 import {
   Card,
   SectionHeader,
@@ -19,8 +19,8 @@ const features: {
   description: string;
   shape: ShapeName;
 }[] = [
-  { icon: Edit3, title: "Édition temps réel", description: "Voyez les modifications instantanément", shape: "cookie4" },
-  { icon: MousePointer2, title: "Curseurs colorés", description: "Suivez où chacun écrit", shape: "triangle" },
+  { icon: Edit3, title: "Documents partagés", description: "Retrouvez les modifications enregistrées dans le projet", shape: "cookie4" },
+  { icon: Users, title: "Invitations", description: "Invitez vos co-auteurs et choisissez leurs droits", shape: "triangle" },
   { icon: MessageSquare, title: "Commentaires", description: "Annotez et discutez du texte", shape: "puffy" },
   { icon: History, title: "Historique", description: "Revenez à n'importe quelle version", shape: "cookie12" },
 ];
@@ -32,7 +32,7 @@ export function CoeditionSection() {
         <SectionHeader
           eyebrow="Co-édition"
           tone="secondary"
-          title="Écrivez ensemble, en temps réel"
+          title="Écrivez dans un projet partagé"
           description="Créez des projets collaboratifs avec vos proches ou co-auteurs"
           className="mb-14 md:mb-16"
         />
@@ -93,19 +93,6 @@ export function CoeditionSection() {
                 Le soleil filtrait à travers les rideaux, dessinant des motifs dorés sur le parquet...
               </p>
             </div>
-
-            {/* Curseur collaboratif qui se promène */}
-            <motion.div
-              className="pointer-events-none absolute left-[55%] top-[46%]"
-              animate={{ x: [0, 40, -30, 10, 0], y: [0, 26, 50, 14, 0] }}
-              transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-              aria-hidden="true"
-            >
-              <MousePointer2 className="h-5 w-5 fill-m3-secondary text-m3-secondary" />
-              <span className="absolute left-4 top-4 whitespace-nowrap rounded-full rounded-tl-m3-xs bg-m3-secondary px-2.5 py-0.5 type-label-m text-m3-on-secondary">
-                Sophie
-              </span>
-            </motion.div>
 
             {/* Commentaire */}
             <motion.div

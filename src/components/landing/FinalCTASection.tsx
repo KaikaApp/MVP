@@ -106,8 +106,7 @@ export function FinalCTASection() {
             viewport={inViewOnce}
             transition={{ y: { ...spatialSlow, delay: 0.3 }, opacity: { ...effectsSlow, delay: 0.3 } }}
           >
-            Rejoignez des milliers de femmes qui ont choisi Kaika comme refuge pour explorer leurs
-            émotions et cultiver leur bien-être.
+            Retrouvez un espace pour écrire, explorer vos émotions et revenir sur votre parcours.
           </motion.p>
 
           <motion.div

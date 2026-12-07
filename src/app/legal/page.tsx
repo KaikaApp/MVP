@@ -37,7 +37,7 @@ export default function LegalPage() {
             </p>
             <p>
               <strong className={strong}>Contact :</strong><br />
-              Email : <a href="mailto:contact@kaika.app" className={link}>contact@kaika.app</a>
+              Email : <a href="mailto:contact@kaika.fr" className={link}>contact@kaika.fr</a>
             </p>
             <p>
               <strong className={strong}>Forme juridique :</strong><br />

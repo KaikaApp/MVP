@@ -12,7 +12,7 @@ function getResend(): Resend {
 
 // Email de l'expéditeur (doit être vérifié dans Resend)
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
-const CONTACT_EMAIL = process.env.CONTACT_EMAIL || "contact@kaika.app";
+const CONTACT_EMAIL = process.env.CONTACT_EMAIL || "contact@kaika.fr";
 
 export interface ContactEmailData {
   name: string;
@@ -171,7 +171,7 @@ export async function sendContactConfirmationEmail(email: string, name: string) 
             <div style="margin-top: 24px; text-align: center; color: #94a3b8; font-size: 12px;">
               <p style="margin: 0;">Kaika - Journal d'Écriture Émotionnelle</p>
               <p style="margin: 8px 0 0 0;">
-                <a href="https://kaika.app" style="color: #8b5cf6; text-decoration: none;">Visiter Kaika</a>
+                <a href="https://www.kaika.fr" style="color: #8b5cf6; text-decoration: none;">Visiter Kaika</a>
               </p>
             </div>
           </body>
@@ -267,7 +267,7 @@ export async function sendLoginNotificationEmail(email: string, name?: string) {
             <div style="margin-top: 24px; text-align: center; color: #94a3b8; font-size: 12px;">
               <p style="margin: 0;">Kaika - Journal d'Écriture Émotionnelle</p>
               <p style="margin: 8px 0 0 0;">
-                <a href="https://kaika.app" style="color: #8b5cf6; text-decoration: none;">Visiter Kaika</a>
+                <a href="https://www.kaika.fr" style="color: #8b5cf6; text-decoration: none;">Visiter Kaika</a>
               </p>
             </div>
           </body>
@@ -345,7 +345,7 @@ export async function sendWelcomeEmail(email: string, name?: string) {
               </div>
 
               <div style="text-align: center; margin: 32px 0;">
-                <a href="https://kaika.app/dashboard" style="display: inline-block; background: linear-gradient(135deg, #a78bfa 0%, #f9a8d4 50%, #86efac 100%); color: white; text-decoration: none; padding: 14px 32px; border-radius: 12px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(139, 92, 246, 0.3);">
+                <a href="https://www.kaika.fr/dashboard" style="display: inline-block; background: linear-gradient(135deg, #a78bfa 0%, #f9a8d4 50%, #86efac 100%); color: white; text-decoration: none; padding: 14px 32px; border-radius: 12px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(139, 92, 246, 0.3);">
                   Accéder à mon journal
                 </a>
               </div>
@@ -370,7 +370,7 @@ export async function sendWelcomeEmail(email: string, name?: string) {
             <div style="margin-top: 24px; text-align: center; color: #94a3b8; font-size: 12px;">
               <p style="margin: 0;">Kaika - Journal d'Écriture Émotionnelle</p>
               <p style="margin: 8px 0 0 0;">
-                <a href="https://kaika.app" style="color: #8b5cf6; text-decoration: none;">Visiter Kaika</a>
+                <a href="https://www.kaika.fr" style="color: #8b5cf6; text-decoration: none;">Visiter Kaika</a>
               </p>
             </div>
           </body>

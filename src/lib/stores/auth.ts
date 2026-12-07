@@ -13,7 +13,7 @@ function getAuthRedirectOrigin(): string {
   if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
     return window.location.origin;
   }
-  return process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.fr";
+  return process.env.NEXT_PUBLIC_SITE_URL || "https://www.kaika.fr";
 }
 
 interface AuthState {

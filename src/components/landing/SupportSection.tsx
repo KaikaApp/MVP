@@ -139,7 +139,7 @@ export function SupportSection() {
               tint="text-m3-tertiary"
               items={[
                 { icon: Users, text: "Connexion anonyme et sécurisée" },
-                { icon: Shield, text: "Modération bienveillante 24/7" },
+                { icon: Shield, text: "Charte et outils de signalement" },
                 { icon: Heart, text: "Aucun jugement, que de l'écoute" },
               ]}
             />

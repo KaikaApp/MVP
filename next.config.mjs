@@ -97,15 +97,6 @@ const nextConfig = {
       },
     ];
 
-    // Fichier d'association iOS (liens universels) : servi tel quel, sans
-    // extension, mais en JSON. Le fichier n'existe pas encore (Team ID
-    // Apple manquant) ; l'en-tête est prêt pour le jour où il sera ajouté
-    // dans public/.well-known/. Le middleware ne le voit pas (matcher).
-    const wellKnown = {
-      source: '/.well-known/apple-app-site-association',
-      headers: [{ key: 'Content-Type', value: 'application/json' }],
-    };
-
     // En dev, on force le no-store sur les chunks Next pour éviter les erreurs de cache.
     if (!isProd) {
       return [
@@ -113,7 +104,6 @@ const nextConfig = {
           source: '/:path*',
           headers: securityHeaders,
         },
-        wellKnown,
         {
           source: '/_next/static/:path*',
           headers: [
@@ -131,7 +121,6 @@ const nextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
-      wellKnown,
       // Pistes d'ambiance et portraits du Kaidex (fichiers versionnés avec l'app)
       {
         source: '/sounds/:path*',
