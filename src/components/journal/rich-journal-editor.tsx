@@ -172,6 +172,44 @@ function useWritingTime(isActive: boolean) {
   return { seconds, minutes };
 }
 
+function EditorToolbarButton({
+  label,
+  children,
+  onClick,
+  active,
+  compact = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  onClick: () => void;
+  active?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        "state-layer inline-flex items-center justify-center transition-[border-radius,background-color,color] duration-300",
+        compact ? "h-9 w-9" : "h-10 w-10 shrink-0",
+        active
+          ? compact
+            ? "rounded-[12px] bg-m3-inverse-primary text-m3-inverse-surface"
+            : "rounded-[12px] bg-m3-secondary-container text-m3-on-secondary-container"
+          : compact
+            ? "rounded-full text-m3-inverse-on-surface"
+            : "rounded-full text-m3-on-surface-variant hover:text-m3-on-surface"
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function RichJournalEditor({
   initialHtml,
   initialMeta,
@@ -544,53 +582,6 @@ export function RichJournalEditor({
     exec("createLink", url);
   };
 
-  // Bouton de toolbar flottante (compact)
-  const floatingButton = (
-    label: string,
-    icon: React.ReactNode,
-    onClick: () => void,
-    active?: boolean
-  ) => (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={cn(
-        "state-layer h-9 w-9 inline-flex items-center justify-center transition-[border-radius,background-color] duration-300",
-        active ? "rounded-[12px] bg-m3-inverse-primary text-m3-inverse-surface" : "rounded-full text-m3-inverse-on-surface"
-      )}
-    >
-      {icon}
-    </button>
-  );
-
-  // Bouton de toolbar standard
-  const toolbarButton = (
-    label: string,
-    icon: React.ReactNode,
-    onClick: () => void,
-    active?: boolean
-  ) => (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={active ?? undefined}
-      title={label}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={cn(
-        "state-layer h-10 w-10 shrink-0 inline-flex items-center justify-center transition-[border-radius,background-color,color] duration-300",
-        active
-          ? "rounded-[12px] bg-m3-secondary-container text-m3-on-secondary-container"
-          : "rounded-full text-m3-on-surface-variant hover:text-m3-on-surface"
-      )}
-    >
-      {icon}
-    </button>
-  );
-
   const editorShellClasses = cn(
     "journal-shell",
     themeClass(meta, atelierPaper),
@@ -691,18 +682,30 @@ export function RichJournalEditor({
             <div className="w-px h-6 bg-m3-outline-variant mx-1" aria-hidden="true" />
 
             {/* Boutons de formatage inline */}
-            {toolbarButton("Gras", <Bold className="w-4 h-4" />, () => exec("bold"), activeFormats.bold)}
-            {toolbarButton("Italique", <span className="font-semibold italic text-sm">I</span>, () => exec("italic"), activeFormats.italic)}
-            {toolbarButton("Souligné", <span className="text-sm font-semibold underline">U</span>, () => exec("underline"), activeFormats.underline)}
+            <EditorToolbarButton label="Gras" onClick={() => exec("bold")} active={activeFormats.bold}>
+              <Bold className="w-4 h-4" />
+            </EditorToolbarButton>
+            <EditorToolbarButton label="Italique" onClick={() => exec("italic")} active={activeFormats.italic}>
+              <span className="font-semibold italic text-sm">I</span>
+            </EditorToolbarButton>
+            <EditorToolbarButton label="Souligné" onClick={() => exec("underline")} active={activeFormats.underline}>
+              <span className="text-sm font-semibold underline">U</span>
+            </EditorToolbarButton>
             
             {/* Séparateur - visible sur écrans moyens+ */}
             <div className="w-px h-6 bg-m3-outline-variant mx-1 hidden md:block" aria-hidden="true" />
             
             {/* Alignement - visible sur écrans moyens+ */}
             <div className="hidden md:flex items-center gap-0.5">
-              {toolbarButton("Aligner à gauche", <AlignLeft className="w-4 h-4" />, () => exec("justifyLeft"), activeFormats.alignLeft)}
-              {toolbarButton("Centrer", <AlignCenter className="w-4 h-4" />, () => exec("justifyCenter"), activeFormats.alignCenter)}
-              {toolbarButton("Aligner à droite", <AlignRight className="w-4 h-4" />, () => exec("justifyRight"), activeFormats.alignRight)}
+              <EditorToolbarButton label="Aligner à gauche" onClick={() => exec("justifyLeft")} active={activeFormats.alignLeft}>
+                <AlignLeft className="w-4 h-4" />
+              </EditorToolbarButton>
+              <EditorToolbarButton label="Centrer" onClick={() => exec("justifyCenter")} active={activeFormats.alignCenter}>
+                <AlignCenter className="w-4 h-4" />
+              </EditorToolbarButton>
+              <EditorToolbarButton label="Aligner à droite" onClick={() => exec("justifyRight")} active={activeFormats.alignRight}>
+                <AlignRight className="w-4 h-4" />
+              </EditorToolbarButton>
             </div>
             
             {/* Séparateur - visible sur grands écrans */}
@@ -710,8 +713,12 @@ export function RichJournalEditor({
             
             {/* Listes - visible sur grands écrans */}
             <div className="hidden lg:flex items-center gap-0.5">
-              {toolbarButton("Liste à puces", <List className="w-4 h-4" />, () => exec("insertUnorderedList"), activeFormats.ul)}
-              {toolbarButton("Liste numérotée", <ListOrdered className="w-4 h-4" />, () => exec("insertOrderedList"), activeFormats.ol)}
+              <EditorToolbarButton label="Liste à puces" onClick={() => exec("insertUnorderedList")} active={activeFormats.ul}>
+                <List className="w-4 h-4" />
+              </EditorToolbarButton>
+              <EditorToolbarButton label="Liste numérotée" onClick={() => exec("insertOrderedList")} active={activeFormats.ol}>
+                <ListOrdered className="w-4 h-4" />
+              </EditorToolbarButton>
             </div>
           </div>
 
@@ -1125,15 +1132,29 @@ export function RichJournalEditor({
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <div className="flex items-center gap-0.5 rounded-full bg-m3-inverse-surface px-1.5 py-1 elev-3">
-                  {floatingButton("Gras", <Bold className="w-4 h-4" />, () => exec("bold"), activeFormats.bold)}
-                  {floatingButton("Italique", <span className="font-semibold italic text-sm">I</span>, () => exec("italic"), activeFormats.italic)}
-                  {floatingButton("Souligné", <span className="text-sm font-semibold underline">U</span>, () => exec("underline"), activeFormats.underline)}
+                  <EditorToolbarButton label="Gras" onClick={() => exec("bold")} compact active={activeFormats.bold}>
+                    <Bold className="w-4 h-4" />
+                  </EditorToolbarButton>
+                  <EditorToolbarButton label="Italique" onClick={() => exec("italic")} compact active={activeFormats.italic}>
+                    <span className="font-semibold italic text-sm">I</span>
+                  </EditorToolbarButton>
+                  <EditorToolbarButton label="Souligné" onClick={() => exec("underline")} compact active={activeFormats.underline}>
+                    <span className="text-sm font-semibold underline">U</span>
+                  </EditorToolbarButton>
                   <div className="w-px h-5 bg-m3-inverse-on-surface/25 mx-1" aria-hidden="true" />
-                  {floatingButton("H2", <Heading2 className="w-4 h-4" />, () => exec("formatBlock", "h2"), activeFormats.h2)}
-                  {floatingButton("Citation", <Quote className="w-4 h-4" />, () => exec("formatBlock", "blockquote"), activeFormats.quote)}
-                  {floatingButton("Liste", <List className="w-4 h-4" />, () => exec("insertUnorderedList"), activeFormats.ul)}
+                  <EditorToolbarButton label="H2" onClick={() => exec("formatBlock", "h2")} compact active={activeFormats.h2}>
+                    <Heading2 className="w-4 h-4" />
+                  </EditorToolbarButton>
+                  <EditorToolbarButton label="Citation" onClick={() => exec("formatBlock", "blockquote")} compact active={activeFormats.quote}>
+                    <Quote className="w-4 h-4" />
+                  </EditorToolbarButton>
+                  <EditorToolbarButton label="Liste" onClick={() => exec("insertUnorderedList")} compact active={activeFormats.ul}>
+                    <List className="w-4 h-4" />
+                  </EditorToolbarButton>
                   <div className="w-px h-5 bg-m3-inverse-on-surface/25 mx-1" aria-hidden="true" />
-                  {floatingButton("Lien", <LinkIcon className="w-4 h-4" />, handleInsertLink, activeFormats.link)}
+                  <EditorToolbarButton label="Lien" onClick={handleInsertLink} compact active={activeFormats.link}>
+                    <LinkIcon className="w-4 h-4" />
+                  </EditorToolbarButton>
                 </div>
               </motion.div>
             )}
@@ -1208,12 +1229,24 @@ export function RichJournalEditor({
         {/* Mobile smart bar */}
         <div className={cn("journal-smartbar", isFocused ? "is-visible" : "")}>
           <div className="flex items-center gap-2 overflow-x-auto">
-            {toolbarButton("Gras", <Bold className="w-4 h-4" />, () => exec("bold"), activeFormats.bold)}
-            {toolbarButton("Italique", <span className="font-semibold italic">I</span>, () => exec("italic"), activeFormats.italic)}
-            {toolbarButton("Liste", <List className="w-4 h-4" />, () => exec("insertUnorderedList"), activeFormats.ul)}
-            {toolbarButton("Citation", <Quote className="w-4 h-4" />, () => exec("formatBlock", "blockquote"), activeFormats.quote)}
-            {toolbarButton("H2", <Heading2 className="w-4 h-4" />, () => exec("formatBlock", "h2"), activeFormats.h2)}
-            {toolbarButton("Image", <ImageIcon className="w-4 h-4" />, handleInsertImage)}
+            <EditorToolbarButton label="Gras" onClick={() => exec("bold")} active={activeFormats.bold}>
+              <Bold className="w-4 h-4" />
+            </EditorToolbarButton>
+            <EditorToolbarButton label="Italique" onClick={() => exec("italic")} active={activeFormats.italic}>
+              <span className="font-semibold italic">I</span>
+            </EditorToolbarButton>
+            <EditorToolbarButton label="Liste" onClick={() => exec("insertUnorderedList")} active={activeFormats.ul}>
+              <List className="w-4 h-4" />
+            </EditorToolbarButton>
+            <EditorToolbarButton label="Citation" onClick={() => exec("formatBlock", "blockquote")} active={activeFormats.quote}>
+              <Quote className="w-4 h-4" />
+            </EditorToolbarButton>
+            <EditorToolbarButton label="H2" onClick={() => exec("formatBlock", "h2")} active={activeFormats.h2}>
+              <Heading2 className="w-4 h-4" />
+            </EditorToolbarButton>
+            <EditorToolbarButton label="Image" onClick={handleInsertImage}>
+              <ImageIcon className="w-4 h-4" />
+            </EditorToolbarButton>
           </div>
         </div>
       </div>

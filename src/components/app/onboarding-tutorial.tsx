@@ -94,26 +94,35 @@ interface OnboardingTutorialProps {
   onClose: () => void;
 }
 
+const particlePaths = [
+  { from: [24, 40], to: [76, 20], duration: 3.2 },
+  { from: [64, 71], to: [19, 44], duration: 4.1 },
+  { from: [43, 26], to: [27, 86], duration: 3.8 },
+  { from: [77, 52], to: [61, 13], duration: 4.6 },
+  { from: [32, 77], to: [82, 65], duration: 4.4 },
+  { from: [58, 34], to: [46, 74], duration: 3.5 },
+];
+
 function FloatingParticles({ color }: { color: string }) {
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {[...Array(6)].map((_, i) => (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+      {particlePaths.map(({ from, to, duration }, i) => (
         <motion.div
           key={i}
           className={`absolute w-2 h-2 rounded-full ${color} opacity-30`}
           initial={{
-            x: `${20 + Math.random() * 60}%`,
-            y: `${20 + Math.random() * 60}%`,
+            x: `${from[0]}%`,
+            y: `${from[1]}%`,
             scale: 0,
           }}
           animate={{
-            x: `${10 + Math.random() * 80}%`,
-            y: `${10 + Math.random() * 80}%`,
+            x: `${to[0]}%`,
+            y: `${to[1]}%`,
             scale: [0, 1, 0.6, 1, 0],
             opacity: [0, 0.3, 0.15, 0.3, 0],
           }}
           transition={{
-            duration: 3 + Math.random() * 2,
+            duration,
             repeat: Infinity,
             delay: i * 0.4,
             ease: "easeInOut",
