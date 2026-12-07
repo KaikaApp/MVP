@@ -1,10 +1,26 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// La correspondance se fait par segment (`/u` protège `/u/…`, pas `/updates`).
+const protectedRoutes = [
+  "/dashboard", "/notes", "/journal", "/daily", "/binders", "/story",
+  "/ideas", "/fables", "/complice", "/coedition", "/sos", "/emma",
+  "/kaidex", "/atelier", "/recap", "/album", "/mot-du-jour", "/kaika-plus",
+  "/u", "/admin", "/settings",
+];
+const authRoutes = ["/auth/login", "/auth/register"];
+
 export async function updateSession(request: NextRequest) {
+  const { pathname, search, origin } = request.nextUrl;
+  const matches = (route: string) => pathname === route || pathname.startsWith(`${route}/`);
+  const isProtectedRoute = protectedRoutes.some(matches);
+
   let supabaseResponse = NextResponse.next({
     request,
   });
+  const configurationUnavailable = () => isProtectedRoute
+    ? new NextResponse("Service d’authentification indisponible.", { status: 503 })
+    : supabaseResponse;
 
   // Vérifier que les variables d'environnement sont présentes
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,7 +28,7 @@ export async function updateSession(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseAnonKey) {
     console.error("Missing Supabase environment variables");
-    return supabaseResponse;
+    return configurationUnavailable();
   }
 
   let supabase;
@@ -41,7 +57,7 @@ export async function updateSession(request: NextRequest) {
     );
   } catch (error) {
     console.error("Failed to create Supabase client:", error);
-    return supabaseResponse;
+    return configurationUnavailable();
   }
 
   // IMPORTANT: Avoid writing any logic between createServerClient and
@@ -61,48 +77,16 @@ export async function updateSession(request: NextRequest) {
     console.error("Auth error in middleware:", error instanceof Error ? error.message : error);
   }
 
-  // Routes protégées : toutes les pages qui supposent une session. La
-  // correspondance se fait par segment (`/u` protège `/u/…`, pas `/updates`).
-  const protectedRoutes = [
-    "/dashboard",
-    "/notes",
-    "/journal",
-    "/daily",
-    "/binders",
-    "/story",
-    "/ideas",
-    "/fables",
-    "/complice",
-    "/coedition",
-    "/sos",
-    "/emma",
-    "/kaidex",
-    "/atelier",
-    "/recap",
-    "/album",
-    "/mot-du-jour",
-    "/kaika-plus",
-    "/u",
-    "/admin",
-    "/settings",
-  ];
-  const authRoutes = ["/auth/login", "/auth/register"];
-  const pathname = request.nextUrl.pathname;
-
-  const matches = (route: string) => pathname === route || pathname.startsWith(`${route}/`);
-  const isProtectedRoute = protectedRoutes.some(matches);
-  const isAuthRoute = authRoutes.some(matches);
-
   // Redirect to login if accessing protected route without auth
   if (!user && isProtectedRoute) {
-    const redirectUrl = new URL('/auth/login', request.nextUrl.origin);
-    redirectUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
+    const redirectUrl = new URL('/auth/login', origin);
+    redirectUrl.searchParams.set("redirect", pathname + search);
     return NextResponse.redirect(redirectUrl);
   }
 
   // Redirect to dashboard if accessing auth routes while logged in
-  if (user && isAuthRoute) {
-    const redirectUrl = new URL('/dashboard', request.nextUrl.origin);
+  if (user && authRoutes.some(matches)) {
+    const redirectUrl = new URL('/dashboard', origin);
     return NextResponse.redirect(redirectUrl);
   }
 

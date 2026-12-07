@@ -75,13 +75,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  try {
-    return await updateSession(request);
-  } catch (error) {
-    // Ne jamais laisser une erreur se propager - retourner une réponse valide
-    console.error('CRITICAL: Unhandled middleware error:', error);
-    return NextResponse.next({ request });
-  }
+  return updateSession(request);
 }
 
 export const config = {
