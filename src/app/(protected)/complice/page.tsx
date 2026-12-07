@@ -3,18 +3,11 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { 
-  Heart, 
-  Plus, 
-  Link2, 
-  PenLine, 
-  CalendarDays, 
-  Loader2,
-  Settings,
-  LogOut,
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Heart, Plus, Link2, PenLine, CalendarDays, Settings, AlertCircle } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
+import { Button } from "@/components/m3/ui/button";
+import { PageHeader, IconButton, MorphShape, enterUp, spatialDefault, effectsDefault } from "@/components/m3";
+import { ActionCard, ConfirmDialog } from "@/components/complice/complice-ui";
 import {
   useCompliceData,
   useCompliceActions,
@@ -40,10 +33,11 @@ export default function ComplicePage() {
   const { duo, uiState, loading, error, hasUnreadSOS } = useCompliceData();
   const { createDuo, leaveDuo, acknowledgeSOS } = useCompliceActions();
   const sosRequests = useCompliceStore((state) => state.sosRequests);
+  const currentUserId = useCompliceStore((state) => state.currentUserId);
 
-  // Trouver le SOS non lu le plus récent
+  // Trouver le SOS non lu le plus récent (envoyé par le partenaire)
   const unreadSOS = sosRequests.find(
-    (sos) => !sos.acknowledged_at && sos.sender_id !== duo?.user1_id
+    (sos) => !sos.acknowledged_at && !!currentUserId && sos.sender_id !== currentUserId
   );
 
   const handleCreate = async () => {
@@ -76,14 +70,20 @@ export default function ComplicePage() {
   // État de chargement
   if (loading && uiState === "loading") {
     return (
-      <AnimatedPage className="px-4 py-8 sm:px-6 lg:px-8 max-w-2xl mx-auto">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-          >
-            <Heart className="w-10 h-10 text-dusty" />
-          </motion.div>
+      <AnimatedPage className="mx-auto max-w-2xl">
+        <div className="flex min-h-[400px] items-center justify-center" role="status" aria-label="Chargement de l'espace Complice">
+          <div className="relative h-20 w-20 text-m3-on-primary-container">
+            <MorphShape
+              cycle={["cookie9", "circle"]}
+              interval={2400}
+              spin={30}
+              className="absolute inset-0 h-full w-full"
+              pathClassName="fill-m3-primary-container"
+            />
+            <div className="relative flex h-full w-full items-center justify-center">
+              <Heart className="h-8 w-8" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </AnimatedPage>
     );
@@ -92,35 +92,36 @@ export default function ComplicePage() {
   // État : Pas de duo
   if (uiState === "no_duo") {
     return (
-      <AnimatedPage className="px-4 py-8 sm:px-6 lg:px-8 max-w-2xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-10">
+      <AnimatedPage className="mx-auto max-w-2xl">
+        {/* En-tête : bloc d'ambiance nocturne */}
+        <motion.section
+          {...enterUp(0.05)}
+          className="relative mb-8 overflow-hidden rounded-[32px] bg-m3-night px-6 py-10 text-center text-m3-on-night elev-2 sm:px-10"
+          aria-labelledby="complice-title"
+        >
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 opacity-20" aria-hidden="true">
+            <MorphShape cycle={["cookie12", "circle"]} interval={6000} spin={12} className="h-full w-full" pathClassName="fill-m3-night-variant" />
+          </div>
           <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", bounce: 0.5 }}
-            className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-dusty/20 to-lilas-200/40 flex items-center justify-center"
+            initial={{ scale: 0, rotate: -30 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={spatialDefault}
+            className="relative mx-auto mb-6 h-20 w-20 text-m3-on-primary-container"
           >
-            <Heart className="w-10 h-10 text-dusty" />
+            <MorphShape cycle={["cookie9", "puffy"]} interval={4200} spin={20} className="absolute inset-0 h-full w-full" pathClassName="fill-m3-primary-container" />
+            <div className="relative flex h-full w-full items-center justify-center">
+              <Heart className="h-9 w-9" aria-hidden="true" />
+            </div>
           </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="page-title mb-3"
-          >
+          <h1 id="complice-title" className="relative mb-3 type-display-m">
             Complice
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-text-muted max-w-md mx-auto"
-          >
+          </h1>
+          <p className="relative mx-auto max-w-md type-body-l text-m3-night-variant">
             Un espace d&apos;écriture à deux, intime et sécurisé.
             <br />
             Écrivez en parallèle, sans jamais lire l&apos;autre.
-          </motion.p>
-        </div>
+          </p>
+        </motion.section>
 
         {/* Mode création */}
         <AnimatePresence mode="wait">
@@ -130,47 +131,28 @@ export default function ComplicePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="space-y-4"
+              transition={{ y: spatialDefault, opacity: effectsDefault }}
+              className="space-y-3"
             >
-              <motion.button
+              <ActionCard
                 onClick={handleCreate}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full p-6 rounded-2xl bg-gradient-to-r from-dusty to-plum-400 text-white shadow-rose"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
-                    <Plus className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-medium text-lg text-white">Créer un duo</p>
-                    <p className="text-sm text-white/80">
-                      Génère un code à partager
-                    </p>
-                  </div>
-                </div>
-              </motion.button>
+                tone="filled"
+                badgeTone="on-primary"
+                shape="cookie9"
+                icon={<Plus className="h-6 w-6" aria-hidden="true" />}
+                title="Créer un duo"
+                subtitle="Génère un code à partager"
+              />
 
-              <motion.button
+              <ActionCard
                 onClick={() => setMode("joining")}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full p-6 rounded-2xl bg-white border border-cream-200 shadow-soft hover:border-dusty/30 transition-colors"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-lilas-100 to-lilas-200 flex items-center justify-center">
-                    <Link2 className="w-6 h-6 text-lilas-500" />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-medium text-lg text-text-primary">
-                      Rejoindre un duo
-                    </p>
-                    <p className="text-sm text-text-muted">
-                      J&apos;ai reçu un code
-                    </p>
-                  </div>
-                </div>
-              </motion.button>
+                tone="surface"
+                badgeTone="secondary"
+                shape="clover4"
+                icon={<Link2 className="h-6 w-6" aria-hidden="true" />}
+                title="Rejoindre un duo"
+                subtitle="J'ai reçu un code"
+              />
             </motion.div>
           )}
 
@@ -180,17 +162,20 @@ export default function ComplicePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
+              transition={{ y: spatialDefault, opacity: effectsDefault }}
             >
               <DuoCodeGenerator code={generatedCode} />
-              <button
-                onClick={() => {
-                  setMode("idle");
-                  setGeneratedCode(null);
-                }}
-                className="w-full mt-4 text-sm text-text-muted hover:text-text-secondary transition-colors"
-              >
-                Annuler et revenir
-              </button>
+              <div className="mt-4 flex justify-center">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setMode("idle");
+                    setGeneratedCode(null);
+                  }}
+                >
+                  Annuler et revenir
+                </Button>
+              </div>
             </motion.div>
           )}
 
@@ -200,6 +185,7 @@ export default function ComplicePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
+              transition={{ y: spatialDefault, opacity: effectsDefault }}
             >
               <DuoJoinForm
                 onSuccess={handleJoinSuccess}
@@ -214,8 +200,10 @@ export default function ComplicePage() {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-4 text-center text-sm text-red-500"
+            role="alert"
+            className="mt-4 flex items-center justify-center gap-2 rounded-[20px] bg-m3-error-container px-5 py-3 type-body-m text-m3-on-error-container"
           >
+            <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
             {error}
           </motion.p>
         )}
@@ -226,103 +214,80 @@ export default function ComplicePage() {
   // État : En attente du partenaire
   if (uiState === "pending" && duo) {
     return (
-      <AnimatedPage className="px-4 py-8 sm:px-6 lg:px-8 max-w-2xl mx-auto">
-        <div className="text-center mb-10">
-          <motion.div
-            animate={{
-              scale: [1, 1.05, 1],
-            }}
-            transition={{
-              duration: 3,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-            className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-lilas-100 to-dusty/30 flex items-center justify-center"
-          >
-            <Heart className="w-10 h-10 text-dusty" />
-          </motion.div>
-          <h1 className="page-title mb-3">
+      <AnimatedPage className="mx-auto max-w-2xl">
+        <motion.div className="mb-8 text-center" {...enterUp(0.05)}>
+          <div className="relative mx-auto mb-6 h-24 w-24 text-m3-on-secondary-container">
+            {/* Forme qui respire doucement pendant l'attente */}
+            <MorphShape
+              cycle={["cookie9", "circle", "clover4", "circle"]}
+              interval={3000}
+              spin={15}
+              className="absolute inset-0 h-full w-full"
+              pathClassName="fill-m3-secondary-container"
+            />
+            <div className="relative flex h-full w-full items-center justify-center">
+              <Heart className="h-10 w-10" aria-hidden="true" />
+            </div>
+          </div>
+          <h1 className="mb-2 type-headline-l text-m3-on-surface">
             En attente de ton complice
           </h1>
-          <p className="text-text-muted">
+          <p className="type-body-l text-m3-on-surface-variant">
             Partage ce code pour créer votre espace
           </p>
+        </motion.div>
+
+        <DuoCodeGenerator code={duo.code ?? ""} />
+
+        <div className="mt-6 flex justify-center">
+          <Button
+            variant="ghost"
+            className="text-m3-error hover:text-m3-error"
+            onClick={() => setShowLeaveConfirm(true)}
+          >
+            Annuler le duo
+          </Button>
         </div>
 
-        <DuoCodeGenerator code={duo.code} />
-
-        <button
-          onClick={() => setShowLeaveConfirm(true)}
-          className="w-full mt-6 text-sm text-text-muted hover:text-red-400 transition-colors"
-        >
-          Annuler le duo
-        </button>
-
         {/* Modal de confirmation */}
-        <AnimatePresence>
-          {showLeaveConfirm && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowLeaveConfirm(false)}
-                className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50"
-              />
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                className="fixed inset-x-4 top-1/2 -translate-y-1/2 mx-auto max-w-sm bg-white rounded-2xl shadow-premium p-6 z-50"
-              >
-                <h3 className="text-lg font-display text-text-primary mb-2">
-                  Annuler le duo ?
-                </h3>
-                <p className="text-sm text-text-muted mb-6">
-                  Le code sera invalidé et tu devras en créer un nouveau.
-                </p>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setShowLeaveConfirm(false)}
-                    className="flex-1 px-4 py-2.5 rounded-full border border-cream-300 text-text-secondary"
-                  >
-                    Garder
-                  </button>
-                  <button
-                    onClick={handleLeave}
-                    className="flex-1 px-4 py-2.5 rounded-full bg-red-500 text-white"
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+        <ConfirmDialog
+          open={showLeaveConfirm}
+          onDismiss={() => setShowLeaveConfirm(false)}
+          title="Annuler le duo ?"
+          description="Le code sera invalidé et tu devras en créer un nouveau."
+        >
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={() => setShowLeaveConfirm(false)}>
+              Garder
+            </Button>
+            <Button variant="destructive" onClick={handleLeave}>
+              Annuler
+            </Button>
+          </div>
+        </ConfirmDialog>
       </AnimatedPage>
     );
   }
 
   // État : Duo actif
   return (
-    <AnimatedPage className="px-4 py-8 sm:px-6 lg:px-8 max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="page-title">
-            Complice
-          </h1>
-          <p className="text-sm text-text-muted mt-1">
-            Votre espace d&apos;écriture à deux
-          </p>
-        </div>
-        <button
-          onClick={() => router.push("/complice/settings")}
-          className="w-10 h-10 rounded-full bg-white/60 border border-cream-200/50 flex items-center justify-center text-text-muted hover:text-text-secondary transition-colors"
-        >
-          <Settings className="w-5 h-5" />
-        </button>
-      </div>
+    <AnimatedPage className="mx-auto max-w-2xl">
+      <PageHeader
+        icon={<Heart className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie9"
+        tone="primary"
+        title="Complice"
+        subtitle="Votre espace d'écriture à deux"
+        actions={
+          <IconButton
+            label="Paramètres de Complice"
+            onClick={() => router.push("/complice/settings")}
+            className="h-12 w-12 bg-m3-surface-container-high"
+          >
+            <Settings className="h-5 w-5" aria-hidden="true" />
+          </IconButton>
+        }
+      />
 
       {/* Notification SOS */}
       <AnimatePresence>
@@ -331,6 +296,7 @@ export default function ComplicePage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
+            transition={{ y: spatialDefault, opacity: effectsDefault }}
             className="mb-6"
           >
             <SOSReceivedBanner onAcknowledge={handleAcknowledgeSOS} />
@@ -339,81 +305,51 @@ export default function ComplicePage() {
       </AnimatePresence>
 
       {/* Présence du partenaire */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="mb-6"
-      >
+      <motion.div {...enterUp(0.1)} className="mb-4">
         <PartnerPresence />
       </motion.div>
 
-      {/* Action principale : Écrire */}
-      <motion.button
-        onClick={() => router.push("/complice/write")}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-        className="w-full p-6 mb-6 rounded-2xl bg-gradient-to-r from-dusty to-plum-400 text-white shadow-rose"
-      >
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-xl bg-white/20 flex items-center justify-center">
-            <PenLine className="w-7 h-7" />
-          </div>
-          <div className="text-left">
-            <p className="font-medium text-xl">Écrire</p>
-            <p className="text-sm text-white/80">
-              Prendre un moment pour toi
-            </p>
-          </div>
-        </div>
-      </motion.button>
+      {/* Action principale : Écrire (bloc nocturne) */}
+      <motion.div {...enterUp(0.16)} className="mb-6">
+        <ActionCard
+          onClick={() => router.push("/complice/write")}
+          tone="night"
+          badgeTone="primary"
+          shape="cookie12"
+          large
+          icon={<PenLine className="h-7 w-7" aria-hidden="true" />}
+          title="Écrire"
+          subtitle="Prendre un moment pour toi"
+        />
+      </motion.div>
 
       {/* Stats */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="mb-6"
-      >
+      <motion.div {...enterUp(0.22)} className="mb-6">
         <CompliceStats />
       </motion.div>
 
       {/* Lien vers récaps */}
-      <motion.button
-        onClick={() => router.push("/complice/recap")}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-        className="w-full p-5 rounded-2xl bg-white/80 border border-cream-200/50 shadow-soft hover:border-dusty/20 transition-colors"
-      >
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-gold-100 to-gold-200 flex items-center justify-center">
-            <CalendarDays className="w-6 h-6 text-gold-500" />
-          </div>
-          <div className="text-left flex-1">
-            <p className="font-medium text-text-primary">Récapitulatifs</p>
-            <p className="text-sm text-text-muted">
-              Voir l&apos;historique des semaines
-            </p>
-          </div>
-        </div>
-      </motion.button>
+      <motion.div {...enterUp(0.28)}>
+        <ActionCard
+          onClick={() => router.push("/complice/recap")}
+          tone="surface"
+          badgeTone="tertiary"
+          shape="clover4"
+          icon={<CalendarDays className="h-6 w-6" aria-hidden="true" />}
+          title="Récapitulatifs"
+          subtitle="Voir l'historique des semaines"
+        />
+      </motion.div>
 
       {/* Bouton SOS */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="mt-8 flex justify-center"
+        transition={{ ...effectsDefault, delay: 0.4 }}
+        className="mt-10 flex flex-col items-center"
       >
         <SOSButton />
       </motion.div>
     </AnimatedPage>
   );
 }
-

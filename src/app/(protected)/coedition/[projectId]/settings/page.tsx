@@ -9,7 +9,8 @@ import {
   Loader2, 
   Save,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  Settings
 } from "lucide-react";
 import { useCoeditionStore } from "@/lib/stores/coedition";
 import { 
@@ -19,6 +20,13 @@ import {
   type ProjectStatus,
   type Permission 
 } from "@/lib/coedition/types";
+import { CoeditionLoader, ChoiceChip } from "@/components/coedition/m3-ui";
+import { Button } from "@/components/m3/ui/button";
+import { Input } from "@/components/m3/ui/input";
+import { Textarea } from "@/components/m3/ui/textarea";
+import { Label } from "@/components/m3/ui/label";
+import { PageHeader, enterUp, spatialFast } from "@/components/m3";
+import { cn } from "@/lib/utils";
 
 export default function ProjectSettingsPage() {
   const params = useParams();
@@ -80,225 +88,220 @@ export default function ProjectSettingsPage() {
   };
 
   if (loading || !currentProject) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-      </div>
-    );
+    return <CoeditionLoader label="Chargement des paramètres..." />;
   }
 
   if (currentUserRole !== "owner") {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
-          <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-display font-semibold text-red-700 mb-2">
+      <div className="mx-auto max-w-2xl py-8">
+        <div className="rounded-[28px] bg-m3-error-container p-8 text-center text-m3-on-error-container" role="alert">
+          <AlertTriangle className="mx-auto mb-4 h-12 w-12" aria-hidden="true" />
+          <h2 className="mb-2 type-headline-s">
             Accès refusé
           </h2>
-          <p className="text-red-600 mb-4">
+          <p className="mb-6 type-body-l opacity-90">
             Seul le propriétaire du projet peut accéder aux paramètres.
           </p>
-          <Link
-            href={`/coedition/${projectId}`}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-medium transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Retour au projet
-          </Link>
+          <Button asChild variant="outline" className="border-m3-on-error-container/40 text-m3-on-error-container">
+            <Link href={`/coedition/${projectId}`}>
+              <ArrowLeft aria-hidden="true" />
+              Retour au projet
+            </Link>
+          </Button>
         </div>
       </div>
     );
   }
 
+  const sectionClass = "rounded-[24px] bg-m3-surface-container-low p-6";
+  const sectionTitleClass = "mb-3 block type-label-l text-m3-on-surface-variant";
+
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
-      >
-        <Link
-          href={`/coedition/${projectId}`}
-          className="inline-flex items-center gap-2 text-text-muted hover:text-text-primary transition-colors mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Retour au projet</span>
-        </Link>
-        
-        <h1 className="page-title">
-          Paramètres du projet
-        </h1>
-      </motion.div>
+    <div className="mx-auto max-w-2xl pb-24">
+      {/* En-tête */}
+      <PageHeader
+        backHref={`/coedition/${projectId}`}
+        backLabel="Retour au projet"
+        icon={<Settings className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie6"
+        tone="secondary"
+        title="Paramètres du projet"
+        subtitle={currentProject.title}
+      />
 
       {/* Formulaire */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="space-y-6"
-      >
+      <motion.div className="space-y-4" {...enterUp(0.1)}>
         {/* Aperçu */}
         <div 
-          className="h-24 rounded-2xl flex items-end p-4 relative overflow-hidden"
+          className="relative flex h-28 items-end overflow-hidden rounded-[28px] p-5 transition-colors duration-500"
           style={{ backgroundColor: coverColor }}
+          aria-hidden="true"
         >
-          <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-          <h2 className="relative z-10 text-lg font-display font-semibold text-white">
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
+          <p className="relative z-10 type-title-l text-white">
             {title || "Titre du projet"}
-          </h2>
+          </p>
         </div>
 
         {/* Couleur */}
-        <div className="bg-white rounded-2xl p-6 border border-cream-200">
-          <label className="block text-sm font-medium text-text-primary mb-3">
+        <fieldset className={sectionClass}>
+          <legend className="sr-only">Couleur</legend>
+          <span className={sectionTitleClass} aria-hidden="true">
             Couleur
-          </label>
+          </span>
           <div className="flex flex-wrap gap-2">
-            {PROJECT_COLORS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                onClick={() => setCoverColor(color)}
-                className={`w-10 h-10 rounded-xl transition-all ${
-                  coverColor === color 
-                    ? "ring-2 ring-offset-2 ring-indigo-500 scale-110" 
-                    : "hover:scale-105"
-                }`}
-                style={{ backgroundColor: color }}
-              />
-            ))}
+            {PROJECT_COLORS.map((color) => {
+              const selected = coverColor === color;
+              return (
+                <motion.button
+                  key={color}
+                  type="button"
+                  onClick={() => setCoverColor(color)}
+                  aria-label={`Couleur ${color}`}
+                  aria-pressed={selected}
+                  className={cn(
+                    "h-11 w-11",
+                    selected && "ring-2 ring-m3-primary ring-offset-2 ring-offset-m3-surface-container-low"
+                  )}
+                  style={{ backgroundColor: color }}
+                  initial={false}
+                  animate={{ borderRadius: selected ? 22 : 14, scale: selected ? 1.08 : 1 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={spatialFast}
+                />
+              );
+            })}
           </div>
-        </div>
+        </fieldset>
 
         {/* Titre et description */}
-        <div className="bg-white rounded-2xl p-6 border border-cream-200 space-y-4">
-          <div>
-            <label htmlFor="title" className="block text-sm font-medium text-text-primary mb-2">
+        <div className={cn(sectionClass, "space-y-4")}>
+          <div className="space-y-2">
+            <Label htmlFor="title">
               Titre
-            </label>
-            <input
+            </Label>
+            <Input
               type="text"
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-3 bg-cream-50 border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
             />
           </div>
 
-          <div>
-            <label htmlFor="description" className="block text-sm font-medium text-text-primary mb-2">
+          <div className="space-y-2">
+            <Label htmlFor="description">
               Description
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              className="w-full px-4 py-3 bg-cream-50 border border-cream-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all resize-none"
+              className="min-h-[96px]"
             />
           </div>
         </div>
 
         {/* Statut */}
-        <div className="bg-white rounded-2xl p-6 border border-cream-200">
-          <label className="block text-sm font-medium text-text-primary mb-3">
+        <fieldset className={sectionClass}>
+          <legend className="sr-only">Statut du projet</legend>
+          <span className={sectionTitleClass} aria-hidden="true">
             Statut du projet
-          </label>
-          <div className="grid grid-cols-3 gap-3">
+          </span>
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
             {(Object.entries(STATUS_LABELS) as [ProjectStatus, string][]).map(([value, label]) => (
-              <button
+              <ChoiceChip
                 key={value}
-                type="button"
+                selected={status === value}
                 onClick={() => setStatus(value)}
-                className={`py-2 px-4 rounded-xl font-medium transition-all ${
-                  status === value
-                    ? "bg-indigo-500 text-white"
-                    : "bg-cream-100 text-text-primary hover:bg-cream-200"
-                }`}
               >
                 {label}
-              </button>
+              </ChoiceChip>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Permissions par défaut */}
-        <div className="bg-white rounded-2xl p-6 border border-cream-200">
-          <label className="block text-sm font-medium text-text-primary mb-3">
+        <fieldset className={sectionClass}>
+          <legend className="sr-only">Droits par défaut des nouveaux membres</legend>
+          <span className={sectionTitleClass} aria-hidden="true">
             Droits par défaut des nouveaux membres
-          </label>
-          <div className="grid grid-cols-3 gap-3">
+          </span>
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
             {(Object.entries(PERMISSION_LABELS) as [Permission, string][]).map(([value, label]) => (
-              <button
+              <ChoiceChip
                 key={value}
-                type="button"
+                selected={defaultPermission === value}
                 onClick={() => setDefaultPermission(value)}
-                className={`py-2 px-4 rounded-xl font-medium transition-all ${
-                  defaultPermission === value
-                    ? "bg-indigo-500 text-white"
-                    : "bg-cream-100 text-text-primary hover:bg-cream-200"
-                }`}
               >
                 {label}
-              </button>
+              </ChoiceChip>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Actions */}
-        <div className="flex gap-4">
-          <button
+        <div className="flex gap-4 pt-2">
+          <Button
+            type="button"
+            size="lg"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex-1 py-3 px-4 bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
+            aria-busy={isSaving || undefined}
+            className="flex-1"
           >
             {isSaving ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="animate-spin" aria-hidden="true" />
             ) : (
-              <Save className="w-5 h-5" />
+              <Save aria-hidden="true" />
             )}
             <span>Enregistrer</span>
-          </button>
+          </Button>
         </div>
 
         {/* Zone danger */}
-        <div className="bg-red-50 rounded-2xl p-6 border border-red-200">
-          <h3 className="text-lg font-semibold text-red-700 mb-2">
+        <section
+          className="rounded-[24px] border border-m3-error/40 bg-m3-error-container/40 p-6"
+          aria-labelledby="coedition-danger-title"
+        >
+          <h3 id="coedition-danger-title" className="mb-2 type-title-m text-m3-error">
             Zone dangereuse
           </h3>
-          <p className="text-red-600 text-sm mb-4">
+          <p className="mb-4 type-body-m text-m3-on-surface-variant">
             La suppression du projet est irréversible. Tous les documents, commentaires et versions seront perdus.
           </p>
 
           {!showDeleteConfirm ? (
-            <button
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => setShowDeleteConfirm(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-medium transition-colors"
+              className="border-m3-error/60 text-m3-error"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 aria-hidden="true" />
               <span>Supprimer le projet</span>
-            </button>
+            </Button>
           ) : (
-            <div className="flex gap-3">
-              <button
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="destructive"
                 onClick={handleDelete}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-colors"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 aria-hidden="true" />
                 <span>Confirmer la suppression</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 bg-cream-100 hover:bg-cream-200 text-text-primary rounded-xl font-medium transition-colors"
               >
                 Annuler
-              </button>
+              </Button>
             </div>
           )}
-        </div>
+        </section>
       </motion.div>
     </div>
   );
 }
-

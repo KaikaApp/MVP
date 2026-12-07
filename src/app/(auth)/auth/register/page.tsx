@@ -4,20 +4,29 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { Check, Lock, Mail, User } from "lucide-react";
 import { useAuthStore } from "@/lib/stores/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { AnimatedPage } from "@/components/app/animated-page";
-import { OAuthButtons, OAuthDivider } from "@/components/app/oauth-buttons";
-import { Mail, Lock, Check, ArrowLeft, User } from "lucide-react";
-import { KaikaLogo } from "@/components/app/kaika-logo";
+import { Button } from "@/components/landing/m3/Button";
+import {
+  AuthDivider,
+  AuthErrorBanner,
+  AuthHeader,
+  M3OAuthButtons,
+  M3TextField,
+  SubmitButton,
+  authLinkClass,
+} from "@/components/landing/site/auth/AuthKit";
+
+// Messages de validation locale → champ à signaler (présentation uniquement).
+const PASSWORD_MISMATCH = "Les mots de passe ne correspondent pas";
+const PASSWORD_TOO_SHORT = "Le mot de passe doit contenir au moins 6 caractères";
+const FIRST_NAME_REQUIRED = "Le prénom est requis";
+const LAST_NAME_REQUIRED = "Le nom est requis";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { signUp, loading, user } = useAuthStore();
-  
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -33,27 +42,27 @@ export default function RegisterPage() {
     setError("");
 
     if (password !== confirmPassword) {
-      setError("Les mots de passe ne correspondent pas");
+      setError(PASSWORD_MISMATCH);
       return;
     }
 
     if (password.length < 6) {
-      setError("Le mot de passe doit contenir au moins 6 caractères");
+      setError(PASSWORD_TOO_SHORT);
       return;
     }
 
     if (!firstName.trim()) {
-      setError("Le prénom est requis");
+      setError(FIRST_NAME_REQUIRED);
       return;
     }
 
     if (!lastName.trim()) {
-      setError("Le nom est requis");
+      setError(LAST_NAME_REQUIRED);
       return;
     }
 
     const result = await signUp(email, password, firstName.trim(), lastName.trim());
-    
+
     if (result.success) {
       setSuccess(true);
       setHasSession(result.hasSession || false);
@@ -68,7 +77,7 @@ export default function RegisterPage() {
       // Vérifier si l'utilisateur a une session active
       // Soit via hasSession de la réponse, soit via user dans le store
       const isLoggedIn = hasSession || (user && user.email_confirmed_at);
-      
+
       if (isLoggedIn) {
         // Démarrer le compte à rebours
         const timer = setInterval(() => {
@@ -90,213 +99,147 @@ export default function RegisterPage() {
   if (success) {
     // Utiliser hasSession pour déterminer si l'utilisateur est connecté
     // hasSession est défini à partir de la réponse de signUp
-    
+    const isLoggedIn = hasSession || (user && user.email_confirmed_at);
+
     return (
-      <AnimatedPage className="w-full max-w-md">
-        <Card className="shadow-premium border-white/30">
-          <CardContent className="pt-8 pb-8 text-center">
-            <motion.div
-              className="mx-auto w-16 h-16 rounded-full bg-rose-100 flex items-center justify-center mb-4"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 300 }}
-            >
-              <Check className="w-8 h-8 text-dusty" />
-            </motion.div>
-            <h2 className="text-xl font-semibold text-text-primary mb-2">
-              Inscription réussie !
-            </h2>
-            {(hasSession || (user && user.email_confirmed_at)) ? (
-              <>
-                <p className="text-text-muted mb-6">
-                  Redirection vers ton tableau de bord dans <span className="font-semibold text-lilas-500">{countdown}</span> seconde{countdown > 1 ? "s" : ""}...
-                </p>
-                <div className="flex flex-col gap-3">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/dashboard")}
-                    className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98]"
-                    style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)" }}
-                  >
-                    Aller au tableau de bord maintenant
-                  </button>
-                  <Link href="/auth/login">
-                    <Button variant="outline" className="w-full">
-                      Retour à la connexion
-                    </Button>
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="text-text-muted mb-6">
-                  Vérifie ta boîte mail pour confirmer ton compte.
-                </p>
-                <div className="flex flex-col gap-3">
-                  <Link href="/auth/login">
-                    <button
-                      type="button"
-                      className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98]"
-                      style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)" }}
-                    >
-                      Se connecter
-                    </button>
-                  </Link>
-                  <Link href="/">
-                    <Button variant="outline" className="w-full">
-                      Retour à l&apos;accueil
-                    </Button>
-                  </Link>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </AnimatedPage>
+      <div className="text-center">
+        <AuthHeader icon={Check} tone="success" title="Inscription réussie !" />
+        {isLoggedIn ? (
+          <>
+            <p className="type-body-l mb-8 text-m3-on-surface-variant">
+              Redirection vers ton tableau de bord dans{" "}
+              <motion.span
+                key={countdown}
+                className="inline-block font-semibold text-m3-primary"
+                initial={{ scale: 1.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+              >
+                {countdown}
+              </motion.span>{" "}
+              seconde{countdown > 1 ? "s" : ""}...
+            </p>
+            <div className="flex flex-col gap-3">
+              <Button onClick={() => router.push("/dashboard")} size="m" className="w-full">
+                Aller au tableau de bord maintenant
+              </Button>
+              <Button href="/auth/login" variant="outlined" size="m" className="w-full">
+                Retour à la connexion
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="type-body-l mb-8 text-m3-on-surface-variant">
+              Vérifie ta boîte mail pour confirmer ton compte.
+            </p>
+            <div className="flex flex-col gap-3">
+              <Button href="/auth/login" size="m" className="w-full">
+                Se connecter
+              </Button>
+              <Button href="/" variant="outlined" size="m" className="w-full">
+                Retour à l&apos;accueil
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
     );
   }
 
   return (
-    <AnimatedPage className="w-full max-w-md">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-2 text-sm text-text-muted hover:text-text-secondary transition-colors mb-4 group"
-      >
-        <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-        Retour à l&apos;accueil
-      </Link>
-      <Card className="shadow-premium border-white/30">
-        <CardHeader className="text-center pb-2">
-          <motion.div
-            className="mx-auto w-14 h-14 mb-4"
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.1, type: "spring", stiffness: 300 }}
-          >
-            <KaikaLogo size={56} className="rounded-2xl shadow-rose" priority />
-          </motion.div>
-          <CardTitle className="text-2xl">Bienvenue sur Kaika</CardTitle>
-          <CardDescription>
-            Crée ton compte pour commencer ton journal
-          </CardDescription>
-        </CardHeader>
-        
-        <CardContent className="space-y-4 pt-2">
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm"
-            >
-              {error}
-            </motion.div>
-          )}
+    <>
+      <AuthHeader title="Bienvenue sur Kaika" description="Crée ton compte pour commencer ton journal" />
 
-          {/* Boutons OAuth */}
-          <OAuthButtons onError={setError} />
+      <AuthErrorBanner message={error} />
 
-          <OAuthDivider />
-        </CardContent>
+      {/* Boutons OAuth */}
+      <M3OAuthButtons onError={setError} />
 
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4 pt-0">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label htmlFor="firstName" className="text-sm font-medium leading-none text-text-secondary">
-                  Prénom
-                </label>
-                <Input
-                  id="firstName"
-                  type="text"
-                  placeholder="Ton prénom"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  icon={<User className="w-4 h-4" />}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="lastName" className="text-sm font-medium leading-none text-text-secondary">
-                  Nom
-                </label>
-                <Input
-                  id="lastName"
-                  type="text"
-                  placeholder="Ton nom"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  icon={<User className="w-4 h-4" />}
-                  required
-                />
-              </div>
-            </div>
+      <AuthDivider />
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="ton@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                icon={<Mail className="w-4 h-4" />}
-                required
-              />
-            </div>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid grid-cols-2 gap-3">
+          <M3TextField
+            id="firstName"
+            label="Prénom"
+            type="text"
+            placeholder="Ton prénom"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            icon={User}
+            autoComplete="given-name"
+            invalid={error === FIRST_NAME_REQUIRED}
+            disabled={loading}
+            required
+          />
+          <M3TextField
+            id="lastName"
+            label="Nom"
+            type="text"
+            placeholder="Ton nom"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            icon={User}
+            autoComplete="family-name"
+            invalid={error === LAST_NAME_REQUIRED}
+            disabled={loading}
+            required
+          />
+        </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Mot de passe</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                icon={<Lock className="w-4 h-4" />}
-                required
-              />
-              <p className="text-xs text-text-muted">
-                Minimum 6 caractères
-              </p>
-            </div>
+        <M3TextField
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="ton@email.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          icon={Mail}
+          autoComplete="email"
+          disabled={loading}
+          required
+        />
 
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                icon={<Lock className="w-4 h-4" />}
-                required
-              />
-            </div>
-          </CardContent>
+        <M3TextField
+          id="password"
+          label="Mot de passe"
+          type="password"
+          placeholder="••••••••"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          icon={Lock}
+          autoComplete="new-password"
+          supportingText="Minimum 6 caractères"
+          invalid={error === PASSWORD_TOO_SHORT}
+          disabled={loading}
+          required
+        />
 
-          <CardFooter className="flex flex-col gap-4">
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full h-12 px-8 rounded-xl font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50"
-              style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #a584d6 100%)" }}
-            >
-              {loading ? "Création..." : "Créer mon compte"}
-            </button>
+        <M3TextField
+          id="confirmPassword"
+          label="Confirmer le mot de passe"
+          type="password"
+          placeholder="••••••••"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          icon={Lock}
+          autoComplete="new-password"
+          invalid={error === PASSWORD_MISMATCH}
+          disabled={loading}
+          required
+        />
 
-            <p className="text-sm text-text-muted text-center">
-              Déjà un compte ?{" "}
-              <Link
-                href="/auth/login"
-                className="text-lilas-500 hover:text-lilas-400 font-medium transition-colors"
-              >
-                Se connecter
-              </Link>
-            </p>
-          </CardFooter>
-        </form>
-      </Card>
-    </AnimatedPage>
+        <SubmitButton loading={loading} loadingLabel="Création...">
+          Créer mon compte
+        </SubmitButton>
+
+        <p className="text-center type-body-m text-m3-on-surface-variant">
+          Déjà un compte ?{" "}
+          <Link href="/auth/login" className={authLinkClass}>
+            Se connecter
+          </Link>
+        </p>
+      </form>
+    </>
   );
 }
-

@@ -1,8 +1,6 @@
-// Barrel export pour les composants Emma
+// Composants Emma
 
 export { EmmaWidget } from "./EmmaWidget";
-export { EmmaChat } from "./EmmaChat";
+export { EmmaChat, EmmaAvatar, EmmaChatMenu, EmmaCrisisBanner, DeleteConversationDialog } from "./EmmaChat";
 export { EmmaExercise } from "./EmmaExercise";
-export { EmmaWritingPrompts } from "./EmmaWritingPrompts";
-
-
+export { EmmaWritingPrompts, EMMA_WRITING_PROMPT_KEY } from "./EmmaWritingPrompts";

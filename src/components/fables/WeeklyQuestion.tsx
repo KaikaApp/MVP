@@ -10,13 +10,21 @@ import {
   Clock,
   MessageCircle,
   Flag,
-  X,
-  Heart,
   Flower2,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useWeeklyActions } from "@/lib/stores/fables";
+import { Button } from "@/components/m3/ui/button";
+import { IconButton, MorphShape, enterUp, type ShapeName, spatialDefault, spatialFast, effectsDefault } from "@/components/m3";
+import { toast } from "sonner";
+import { FableModal, ReportFormBody } from "./fable-ui";
+import { useWeeklyActions, useFablesStore } from "@/lib/stores/fables";
 import { WEEKLY_REACTIONS, type WeeklyReactionType, type WeeklyAnswer } from "@/lib/fables/types";
+import { addDays, daysBetween, localDay } from "@/lib/shared/local-day";
+import { useCommunityGate } from "@/components/moderation/use-community-gate";
+
+/** Séquence de la forme décorative de la carte « Question de la semaine ». */
+const DECOR_CYCLE: ShapeName[] = ["cookie9", "flower", "cookie12"];
 
 export function WeeklyQuestionSection() {
   const {
@@ -38,6 +46,9 @@ export function WeeklyQuestionSection() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // Anonyme par défaut, comme sur le mobile.
+  const [isAnonymous, setIsAnonymous] = useState(true);
+  const { ensureRulesAccepted, rulesDialog } = useCommunityGate();
 
   // Charger la question et les réponses
   useEffect(() => {
@@ -54,23 +65,28 @@ export function WeeklyQuestionSection() {
   useEffect(() => {
     if (isEditing && myWeeklyAnswer) {
       setAnswer(myWeeklyAnswer.content);
+      setIsAnonymous(myWeeklyAnswer.is_anonymous);
     }
   }, [isEditing, myWeeklyAnswer]);
 
   const handleSubmit = async () => {
     if (!answer.trim() || answer.length < 10 || answer.length > 500) return;
+    if (!(await ensureRulesAccepted())) return;
     
     setIsSubmitting(true);
     
-    if (myWeeklyAnswer && isEditing) {
-      await updateWeeklyAnswer(answer);
-    } else {
-      await submitWeeklyAnswer(answer);
-    }
+    const saved = myWeeklyAnswer && isEditing
+      ? await updateWeeklyAnswer(answer, isAnonymous)
+      : await submitWeeklyAnswer(answer, isAnonymous);
     
     setIsSubmitting(false);
+    if (!saved) {
+      toast.error(useFablesStore.getState().error || "Impossible d'enregistrer votre réponse.");
+      return;
+    }
     setIsEditing(false);
     setAnswer("");
+    setIsAnonymous(true);
   };
 
   const handleDelete = async () => {
@@ -93,119 +109,143 @@ export function WeeklyQuestionSection() {
     return null;
   }
 
-  // Calculer le temps restant
-  const weekEnd = new Date(weeklyQuestion.week_end);
-  const now = new Date();
-  const daysLeft = Math.ceil((weekEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  // Temps restant jusqu'au dimanche (week_end est facultatif côté mobile).
+  const weekEnd = weeklyQuestion.week_end ?? addDays(weeklyQuestion.week_start, 6);
+  const daysLeft = daysBetween(localDay(), weekEnd);
 
   return (
-    <section className="mb-12">
+    <section className="mb-12" aria-labelledby="weekly-question-title">
       {/* En-tête de la question */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-lilas-100 via-dusty-light/20 to-peach-100 p-6 sm:p-8 mb-6"
+        {...enterUp(0.1)}
+        className="relative mb-6 overflow-hidden rounded-[28px] bg-m3-tertiary-container p-6 text-m3-on-tertiary-container sm:p-8"
       >
-        {/* Décoration */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-white/40 to-transparent rounded-full blur-2xl" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-dusty-light/30 to-transparent rounded-full blur-xl" />
+        {/* Forme décorative (shape library) */}
+        <MorphShape
+          cycle={DECOR_CYCLE}
+          interval={5200}
+          spin={25}
+          className="pointer-events-none absolute -right-10 -top-10 h-40 w-40"
+          pathClassName="fill-m3-on-tertiary-container/[0.07]"
+        />
 
         <div className="relative">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center shadow-soft">
-              <HelpCircle className="w-5 h-5 text-lilas-500" />
-            </div>
+          <div className="mb-5 flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-m3-surface-container-lowest/70 text-m3-tertiary">
+              <HelpCircle className="h-6 w-6" aria-hidden="true" />
+            </span>
             <div>
-              <h2 className="font-serif text-lg text-text-primary">
+              <h2 id="weekly-question-title" className="type-title-l">
                 Question de la semaine
               </h2>
-              <p className="text-xs text-text-muted flex items-center gap-1">
-                <Clock className="w-3 h-3" />
+              <p className="flex items-center gap-1 type-label-m opacity-80">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 {daysLeft > 0 ? `${daysLeft} jour${daysLeft > 1 ? "s" : ""} restant${daysLeft > 1 ? "s" : ""}` : "Dernière chance !"}
               </p>
             </div>
           </div>
 
-          <p className="font-serif text-xl sm:text-2xl text-text-primary leading-relaxed mb-6">
-            « {weeklyQuestion.question} »
+          <p className="mb-6 type-headline-m">
+            « {weeklyQuestion.content} »
           </p>
 
           {/* Ma réponse ou formulaire */}
           {myWeeklyAnswer && !isEditing ? (
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 border border-white/50">
-              <div className="flex items-start justify-between gap-4 mb-3">
-                <span className="text-xs text-text-muted">Votre réponse</span>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="p-2 rounded-lg hover:bg-cream-100 text-text-muted hover:text-dusty transition-colors"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
+            <div className="rounded-[24px] bg-m3-surface-container-lowest p-5 text-m3-on-surface">
+              <div className="mb-3 flex items-start justify-between gap-4">
+                <span className="type-label-l text-m3-on-surface-variant">Votre réponse</span>
+                <div className="-mr-2 -mt-2 flex items-center">
+                  <IconButton label="Modifier ma réponse" onClick={() => setIsEditing(true)}>
+                    <Edit3 className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </IconButton>
+                  <IconButton
+                    label="Supprimer ma réponse"
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="p-2 rounded-lg hover:bg-rose-50 text-text-muted hover:text-rose-500 transition-colors"
+                    className="text-m3-error"
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                    <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </IconButton>
                 </div>
               </div>
-              <p className="text-text-secondary leading-relaxed">
+              <p className="type-body-l text-m3-on-surface">
                 {myWeeklyAnswer.content}
+              </p>
+              <p className="mt-2 type-label-m text-m3-on-surface-variant">
+                {myWeeklyAnswer.is_anonymous ? "Publiée anonymement" : "Publiée avec votre prénom"}
+                {myWeeklyAnswer.is_hidden && " · masquée en attendant l'équipe Kaika"}
               </p>
             </div>
           ) : (
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 border border-white/50">
+            <div className="rounded-[24px] bg-m3-surface-container-lowest p-4 text-m3-on-surface transition-shadow focus-within:shadow-[inset_0_0_0_2px_rgb(var(--m3-primary))]">
               <textarea
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
-                placeholder="Partagez votre pensée de manière anonyme..."
+                placeholder="Partagez votre pensée..."
+                aria-label="Votre réponse à la question de la semaine"
+                aria-describedby="weekly-answer-count"
                 rows={4}
                 maxLength={500}
-                className="w-full bg-transparent text-text-primary placeholder:text-text-muted focus:outline-none resize-none"
+                className="w-full resize-none bg-transparent type-body-l text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none"
               />
               
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-cream-100">
-                <span className={cn(
-                  "text-xs",
-                  answer.length < 10 ? "text-rose-400" : 
-                  answer.length > 450 ? "text-gold-500" : "text-text-muted"
-                )}>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-m3-outline-variant pt-3">
+                <span
+                  id="weekly-answer-count"
+                  className={cn(
+                    "type-label-m",
+                    answer.length < 10 ? "text-m3-error" : 
+                    answer.length > 450 ? "text-m3-tertiary" : "text-m3-on-surface-variant"
+                  )}
+                >
                   {answer.length}/500 caractères
                   {answer.length < 10 && " (minimum 10)"}
                 </span>
                 
+                <label className="flex cursor-pointer items-center gap-2 type-label-l text-m3-on-surface-variant">
+                  <input
+                    type="checkbox"
+                    checked={isAnonymous}
+                    onChange={(e) => setIsAnonymous(e.target.checked)}
+                    className="h-4 w-4 accent-[rgb(var(--m3-primary))]"
+                  />
+                  Rester anonyme
+                </label>
+
                 <div className="flex items-center gap-2">
                   {isEditing && (
-                    <button
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
                         setIsEditing(false);
                         setAnswer("");
+                        setIsAnonymous(true);
                       }}
-                      className="px-4 py-2 rounded-full text-text-muted hover:text-text-primary transition-colors text-sm"
                     >
                       Annuler
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
+                    type="button"
                     onClick={handleSubmit}
                     disabled={answer.length < 10 || answer.length > 500 || isSubmitting}
-                    className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-dusty text-white text-sm font-medium shadow-rose hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-busy={isSubmitting || undefined}
                   >
                     {isSubmitting ? (
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <Loader2 className="animate-spin" aria-hidden="true" />
                     ) : (
-                      <Send className="w-4 h-4" />
+                      <Send aria-hidden="true" />
                     )}
                     {isEditing ? "Modifier" : "Envoyer"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
           )}
 
-          <p className="mt-4 text-xs text-text-muted text-center flex items-center justify-center gap-1">
-            <MessageCircle className="w-3 h-3" />
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-center type-label-m opacity-80">
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
             {weeklyQuestion.answers_count} réponse{weeklyQuestion.answers_count !== 1 ? "s" : ""} cette semaine
           </p>
         </div>
@@ -214,12 +254,12 @@ export function WeeklyQuestionSection() {
       {/* Réponses des autres */}
       {weeklyAnswers.length > 0 && (
         <div className="space-y-4">
-          <h3 className="font-medium text-text-primary flex items-center gap-2">
-            <Flower2 className="w-5 h-5 text-dusty" />
+          <h3 className="flex items-center gap-2 type-title-m text-m3-on-surface">
+            <Flower2 className="h-5 w-5 text-m3-primary" aria-hidden="true" />
             Réponses de la communauté
           </h3>
           
-          <div className="space-y-3">
+          <div className="space-y-1">
             {weeklyAnswers
               .filter(a => a.id !== myWeeklyAnswer?.id)
               .map((answer) => (
@@ -235,46 +275,36 @@ export function WeeklyQuestionSection() {
         </div>
       )}
 
+      {rulesDialog}
+
       {/* Modal de confirmation de suppression */}
       <AnimatePresence>
         {showDeleteConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setShowDeleteConfirm(false)}
+          <FableModal
+            onClose={() => setShowDeleteConfirm(false)}
+            labelledBy="weekly-delete-title"
+            className="max-w-sm"
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl"
-            >
-              <h3 className="font-serif text-xl text-text-primary mb-2">
-                Supprimer votre réponse ?
-              </h3>
-              <p className="text-text-muted text-sm mb-6">
-                Cette action est irréversible. Vous pourrez toujours en soumettre une nouvelle.
-              </p>
-              
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={() => setShowDeleteConfirm(false)}
-                  className="px-5 py-2.5 rounded-full text-text-secondary hover:text-text-primary transition-colors"
-                >
-                  Annuler
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="px-5 py-2.5 rounded-full bg-rose-500 text-white font-medium shadow-lg hover:shadow-xl transition-all"
-                >
-                  Supprimer
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+            <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-[14px] bg-m3-error-container text-m3-on-error-container">
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h3 id="weekly-delete-title" className="mb-2 type-headline-s text-m3-on-surface">
+              Supprimer votre réponse ?
+            </h3>
+            <p className="mb-6 type-body-m text-m3-on-surface-variant">
+              Cette action est irréversible. Vous pourrez toujours en soumettre une nouvelle.
+            </p>
+            
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setShowDeleteConfirm(false)}>
+                Annuler
+              </Button>
+              <Button type="button" variant="destructive" onClick={handleDelete}>
+                <Trash2 aria-hidden="true" />
+                Supprimer
+              </Button>
+            </div>
+          </FableModal>
         )}
       </AnimatePresence>
     </section>
@@ -295,63 +325,59 @@ function WeeklyAnswerCard({
 }) {
   const [showReportModal, setShowReportModal] = useState(false);
 
-  const getReactionCount = (type: WeeklyReactionType) => {
-    if (!answer.reactions) return 0;
-    switch (type) {
-      case "heart":
-        return answer.reactions.heart;
-      case "sparkle":
-        return answer.reactions.sparkle;
-      case "seedling":
-        return answer.reactions.seedling;
-      default:
-        return 0;
-    }
-  };
+  const getReactionCount = (type: WeeklyReactionType) => answer.reactions?.[type] ?? 0;
 
   return (
     <>
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass rounded-2xl p-5 border border-cream-200/50"
+        transition={{ y: spatialDefault, opacity: effectsDefault }}
+        className="m3-segment bg-m3-surface-container-low p-5 text-m3-on-surface"
       >
-        <p className="text-text-secondary leading-relaxed mb-4">
+        {answer.authorName && (
+          <p className="mb-1 type-label-l text-m3-on-surface-variant">{answer.authorName}</p>
+        )}
+        <p className="mb-4 type-body-l text-m3-on-surface">
           {answer.content}
         </p>
         
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           {/* Réactions */}
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Réactions">
             {WEEKLY_REACTIONS.map((reaction) => {
               const count = getReactionCount(reaction.type);
               const isActive = myReactions.includes(reaction.type);
               
               return (
-                <button
+                <motion.button
+                  type="button"
                   key={reaction.type}
                   onClick={() => onToggleReaction(reaction.type)}
+                  aria-pressed={isActive}
+                  aria-label={`${reaction.label}${count > 0 ? ` (${count})` : ""}`}
+                  title={reaction.label}
+                  whileTap={{ scale: 0.9 }}
+                  animate={{ borderRadius: isActive ? 10 : 16 }}
+                  transition={spatialFast}
                   className={cn(
-                    "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm transition-all",
+                    "state-layer inline-flex h-8 items-center gap-1 border px-3 type-label-l transition-colors",
                     isActive
-                      ? "bg-dusty/10 text-dusty"
-                      : "hover:bg-cream-100 text-text-muted"
+                      ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container"
+                      : "border-m3-outline-variant text-m3-on-surface-variant"
                   )}
                 >
-                  <span>{reaction.emoji}</span>
-                  {count > 0 && <span className="text-xs">{count}</span>}
-                </button>
+                  <span aria-hidden="true">{reaction.emoji}</span>
+                  {count > 0 && <span className="tabular-nums" aria-hidden="true">{count}</span>}
+                </motion.button>
               );
             })}
           </div>
           
           {/* Signaler */}
-          <button
-            onClick={() => setShowReportModal(true)}
-            className="p-2 rounded-lg text-text-light hover:text-rose-400 hover:bg-rose-50 transition-colors"
-          >
-            <Flag className="w-4 h-4" />
-          </button>
+          <IconButton label="Signaler cette réponse" onClick={() => setShowReportModal(true)}>
+            <Flag className="h-[18px] w-[18px]" aria-hidden="true" />
+          </IconButton>
         </div>
       </motion.div>
 
@@ -395,100 +421,20 @@ function ReportAnswerModal({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ scale: 0.95, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.95, opacity: 0 }}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl"
-      >
-        {submitted ? (
-          <div className="text-center py-8">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-100 flex items-center justify-center">
-              <span className="text-3xl">✓</span>
-            </div>
-            <h3 className="font-serif text-xl text-text-primary mb-2">
-              Merci pour votre signalement
-            </h3>
-            <p className="text-text-muted text-sm">
-              Notre équipe examinera ce contenu.
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-serif text-xl text-text-primary">
-                Signaler cette réponse
-              </h3>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-full hover:bg-cream-100 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
-                  Raison du signalement
-                </label>
-                <select
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-cream-200 bg-white text-text-primary focus:border-dusty focus:ring-2 focus:ring-dusty/20"
-                >
-                  <option value="">Sélectionnez une raison</option>
-                  <option value="inappropriate">Contenu inapproprié</option>
-                  <option value="harassment">Harcèlement</option>
-                  <option value="spam">Spam</option>
-                  <option value="hate_speech">Discours de haine</option>
-                  <option value="other">Autre</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
-                  Détails (optionnel)
-                </label>
-                <textarea
-                  value={details}
-                  onChange={(e) => setDetails(e.target.value)}
-                  placeholder="Décrivez le problème..."
-                  rows={3}
-                  className="w-full px-4 py-3 rounded-xl border border-cream-200 bg-white text-text-primary placeholder:text-text-muted focus:border-dusty focus:ring-2 focus:ring-dusty/20 resize-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={onClose}
-                className="px-5 py-2.5 rounded-full text-text-secondary hover:text-text-primary transition-colors"
-              >
-                Annuler
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={!reason || submitting}
-                className="px-6 py-2.5 rounded-full bg-rose-500 text-white font-medium shadow-lg hover:shadow-xl transition-all disabled:opacity-50"
-              >
-                {submitting ? "Envoi..." : "Signaler"}
-              </button>
-            </div>
-          </>
-        )}
-      </motion.div>
-    </motion.div>
+    <FableModal onClose={onClose} labelledBy="weekly-report-title">
+      <ReportFormBody
+        idPrefix="weekly-report"
+        title="Signaler cette réponse"
+        successText="Notre équipe examinera ce contenu."
+        reason={reason}
+        setReason={setReason}
+        details={details}
+        setDetails={setDetails}
+        submitting={submitting}
+        submitted={submitted}
+        onSubmit={handleSubmit}
+        onClose={onClose}
+      />
+    </FableModal>
   );
 }
-
-
-

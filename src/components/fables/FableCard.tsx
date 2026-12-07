@@ -4,8 +4,10 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Heart, Bookmark, Share2, BookOpen, Clock, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Skeleton, spatialDefault, spatialFast, spatialSlow, effectsSlow } from "@/components/m3";
 import type { FableCardData } from "@/lib/fables/types";
 import { FABLE_CATEGORIES } from "@/lib/fables/types";
+import { findEmotion, findTheme } from "@/lib/shared/emotions";
 
 interface FableCardProps {
   fable: FableCardData;
@@ -27,7 +29,15 @@ export function FableCard({
   index = 0,
 }: FableCardProps) {
   const category = FABLE_CATEGORIES.find(c => c.value === fable.category);
-  
+  // Les fables du mobile ont un thème (et la catégorie « Autres » par
+  // défaut) : le thème prime alors sur la catégorie.
+  const theme = findTheme(fable.theme);
+  const emotion = findEmotion(fable.emotion);
+  const tag =
+    theme && (!category || category.value === "other")
+      ? { emoji: theme.emoji, label: theme.label }
+      : { emoji: category?.emoji, label: category?.label };
+
   const handleLikeClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -37,7 +47,7 @@ export function FableCard({
       onLike(fable.id);
     }
   };
-  
+
   const handleSaveClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -47,194 +57,207 @@ export function FableCard({
       onSave(fable.id);
     }
   };
-  
+
   const handleShareClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     onShare(fable);
   };
 
+  const delay = Math.min(index, 8) * 0.06;
+
   return (
     <motion.article
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ 
-        duration: 0.6, 
-        delay: index * 0.1,
-        ease: [0.25, 0.46, 0.45, 0.94] 
-      }}
+      transition={{ y: { ...spatialSlow, delay }, opacity: { ...effectsSlow, delay } }}
       className="group relative"
+      aria-labelledby={`fable-${fable.id}-title`}
     >
-      <div className="relative glass rounded-3xl overflow-hidden border border-cream-200/50 shadow-soft hover:shadow-premium transition-all duration-500">
+      {/* Carte : les coins se resserrent légèrement au survol (shape morph) */}
+      <motion.div
+        className="relative overflow-hidden bg-m3-surface-container-low text-m3-on-surface"
+        initial={{ borderRadius: 28 }}
+        whileHover={{ borderRadius: 40 }}
+        transition={spatialDefault}
+      >
         {/* Image de couverture */}
         {fable.cover_image && (
-          <div className="relative h-48 sm:h-56 overflow-hidden">
+          <div className="relative h-48 overflow-hidden sm:h-56">
             <img
               src={fable.cover_image}
-              alt={fable.title}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              alt=""
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-            
-            {/* Catégorie badge sur l'image */}
-            <div className="absolute top-4 left-4">
-              <span className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium",
-                "bg-white/90 backdrop-blur-sm text-text-primary shadow-soft"
-              )}>
-                <span>{category?.emoji}</span>
-                <span>{category?.label}</span>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" aria-hidden="true" />
+
+            {/* Catégorie sur l'image */}
+            <div className="absolute left-4 top-4">
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-m3-surface-container-highest/90 px-3 type-label-m text-m3-on-surface backdrop-blur-sm">
+                <span aria-hidden="true">{tag.emoji}</span>
+                <span>{tag.label}</span>
+                {emotion && (
+                  <span title={emotion.label} aria-label={`Émotion : ${emotion.label}`}>
+                    {emotion.emoji}
+                  </span>
+                )}
               </span>
             </div>
           </div>
         )}
-        
+
         {/* Contenu */}
         <div className="p-6 sm:p-8">
-          {/* Catégorie badge (si pas d'image) */}
+          {/* Catégorie (si pas d'image) */}
           {!fable.cover_image && (
             <div className="mb-4">
-              <span className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium",
-                "bg-cream-100 text-text-secondary"
-              )}>
-                <span>{category?.emoji}</span>
-                <span>{category?.label}</span>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-m3-secondary-container px-3 type-label-m text-m3-on-secondary-container">
+                <span aria-hidden="true">{tag.emoji}</span>
+                <span>{tag.label}</span>
+                {emotion && (
+                  <span title={emotion.label} aria-label={`Émotion : ${emotion.label}`}>
+                    {emotion.emoji}
+                  </span>
+                )}
               </span>
             </div>
           )}
-          
+
           {/* Titre */}
-          <h2 className="font-serif text-2xl sm:text-3xl text-text-primary mb-3 leading-tight group-hover:text-dusty transition-colors">
+          <h2
+            id={`fable-${fable.id}-title`}
+            className="mb-3 type-headline-m text-m3-on-surface transition-colors group-hover:text-m3-primary"
+          >
             {fable.title}
           </h2>
-          
+
           {/* Auteur */}
-          <p className="text-sm text-text-muted mb-4 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-gradient-to-br from-dusty-light to-lilas-300 flex items-center justify-center text-white text-xs font-medium">
+          <p className="mb-4 flex items-center gap-2 type-body-m text-m3-on-surface-variant">
+            <span
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-m3-tertiary-container type-label-m text-m3-on-tertiary-container"
+              aria-hidden="true"
+            >
               {fable.authorName[0]?.toUpperCase()}
             </span>
             <span>{fable.authorName}</span>
           </p>
-          
+
           {/* Extrait */}
-          <p className="text-text-secondary leading-relaxed mb-6 line-clamp-4 text-sm sm:text-base">
+          <p className="mb-6 line-clamp-4 type-body-l text-m3-on-surface-variant">
             {fable.firstChapterExcerpt}
           </p>
-          
+
           {/* Métadonnées */}
-          <div className="flex items-center gap-4 text-xs text-text-muted mb-6">
+          <div className="mb-6 flex flex-wrap items-center gap-4 type-label-m text-m3-on-surface-variant">
             <span className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
+              <Clock className="h-4 w-4" aria-hidden="true" />
               {fable.reading_time} min
             </span>
             <span className="flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">Vues :</span>
               {fable.views_count}
             </span>
             <span className="flex items-center gap-1.5">
-              <Heart className="w-3.5 h-3.5" />
+              <Heart className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">J&apos;aime :</span>
               {fable.likes_count}
             </span>
           </div>
-          
+
           {/* Actions */}
-          <div className="flex items-center justify-between">
-            {/* Bouton continuer */}
-            <Link href={`/fables/${fable.slug}`}>
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-dusty to-dusty-dark text-white text-sm font-medium shadow-rose hover:shadow-lg transition-all duration-300"
-              >
-                <BookOpen className="w-4 h-4" />
-                Lire la fable
-              </motion.button>
+          <div className="flex items-center justify-between gap-3">
+            {/* Lire */}
+            <Link
+              href={`/fables/${fable.slug}`}
+              className="m3-btn state-layer inline-flex h-10 items-center gap-2 rounded-full bg-m3-primary px-6 type-label-l text-m3-on-primary elev-1"
+            >
+              <BookOpen className="h-[18px] w-[18px]" aria-hidden="true" />
+              Lire la fable
             </Link>
-            
+
             {/* Actions secondaires */}
             <div className="flex items-center gap-1">
               <motion.button
+                type="button"
                 onClick={handleLikeClick}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
+                aria-pressed={!!fable.isLiked}
+                aria-label={fable.isLiked ? "Retirer le j'aime" : "J'aime"}
+                title={fable.isLiked ? "Retirer le j'aime" : "J'aime"}
+                whileTap={{ scale: 0.85 }}
+                animate={{ borderRadius: fable.isLiked ? 14 : 20 }}
+                transition={spatialFast}
                 className={cn(
-                  "p-2.5 rounded-full transition-all duration-300",
-                  fable.isLiked 
-                    ? "bg-rose-100 text-rose-500" 
-                    : "hover:bg-cream-100 text-text-muted hover:text-rose-400"
+                  "state-layer flex h-10 w-10 items-center justify-center",
+                  fable.isLiked
+                    ? "bg-m3-tertiary-container text-m3-on-tertiary-container"
+                    : "text-m3-on-surface-variant"
                 )}
               >
-                <Heart 
-                  className={cn(
-                    "w-5 h-5 transition-all",
-                    fable.isLiked && "fill-current"
-                  )} 
-                />
+                <Heart className={cn("h-5 w-5", fable.isLiked && "fill-current")} aria-hidden="true" />
               </motion.button>
-              
+
               <motion.button
+                type="button"
                 onClick={handleSaveClick}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
+                aria-pressed={!!fable.isSaved}
+                aria-label={fable.isSaved ? "Retirer des favoris" : "Ajouter aux favoris"}
+                title={fable.isSaved ? "Retirer des favoris" : "Ajouter aux favoris"}
+                whileTap={{ scale: 0.85 }}
+                animate={{ borderRadius: fable.isSaved ? 14 : 20 }}
+                transition={spatialFast}
                 className={cn(
-                  "p-2.5 rounded-full transition-all duration-300",
-                  fable.isSaved 
-                    ? "bg-gold-200 text-gold-500" 
-                    : "hover:bg-cream-100 text-text-muted hover:text-gold-400"
+                  "state-layer flex h-10 w-10 items-center justify-center",
+                  fable.isSaved
+                    ? "bg-m3-secondary-container text-m3-on-secondary-container"
+                    : "text-m3-on-surface-variant"
                 )}
               >
-                <Bookmark 
-                  className={cn(
-                    "w-5 h-5 transition-all",
-                    fable.isSaved && "fill-current"
-                  )} 
-                />
+                <Bookmark className={cn("h-5 w-5", fable.isSaved && "fill-current")} aria-hidden="true" />
               </motion.button>
-              
+
               <motion.button
+                type="button"
                 onClick={handleShareClick}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                className="p-2.5 rounded-full hover:bg-cream-100 text-text-muted hover:text-lilas-500 transition-all duration-300"
+                aria-label="Partager"
+                title="Partager"
+                whileTap={{ scale: 0.85 }}
+                transition={spatialFast}
+                className="state-layer flex h-10 w-10 items-center justify-center rounded-full text-m3-on-surface-variant"
               >
-                <Share2 className="w-5 h-5" />
+                <Share2 className="h-5 w-5" aria-hidden="true" />
               </motion.button>
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </motion.article>
   );
 }
 
-// Skeleton pour le chargement
+// Squelette pour le chargement
 export function FableCardSkeleton() {
   return (
-    <div className="relative glass rounded-3xl overflow-hidden border border-cream-200/50">
-      <div className="h-48 sm:h-56 bg-cream-100 shimmer" />
-      <div className="p-6 sm:p-8 space-y-4">
-        <div className="w-24 h-6 rounded-full bg-cream-100 shimmer" />
-        <div className="w-3/4 h-8 rounded-lg bg-cream-100 shimmer" />
-        <div className="w-32 h-4 rounded bg-cream-100 shimmer" />
+    <div className="relative overflow-hidden rounded-[28px] bg-m3-surface-container-low" aria-hidden="true">
+      <Skeleton className="h-48 rounded-none sm:h-56" />
+      <div className="space-y-4 p-6 sm:p-8">
+        <Skeleton className="h-8 w-24 rounded-[10px]" />
+        <Skeleton className="h-8 w-3/4 rounded-[12px]" />
+        <Skeleton className="h-4 w-32" />
         <div className="space-y-2">
-          <div className="w-full h-4 rounded bg-cream-100 shimmer" />
-          <div className="w-full h-4 rounded bg-cream-100 shimmer" />
-          <div className="w-2/3 h-4 rounded bg-cream-100 shimmer" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-2/3" />
         </div>
         <div className="flex items-center justify-between pt-4">
-          <div className="w-32 h-10 rounded-full bg-cream-100 shimmer" />
+          <Skeleton className="h-10 w-36" />
           <div className="flex gap-2">
-            <div className="w-10 h-10 rounded-full bg-cream-100 shimmer" />
-            <div className="w-10 h-10 rounded-full bg-cream-100 shimmer" />
-            <div className="w-10 h-10 rounded-full bg-cream-100 shimmer" />
+            <Skeleton className="h-10 w-10" />
+            <Skeleton className="h-10 w-10" />
+            <Skeleton className="h-10 w-10" />
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-
-
-

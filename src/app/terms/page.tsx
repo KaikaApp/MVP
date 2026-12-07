@@ -1,28 +1,29 @@
-/* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import { motion } from "framer-motion";
-import Link from "next/link";
-import { 
-  ArrowLeft, 
-  FileText, 
-  UserCheck, 
+import {
+  FileText,
+  UserCheck,
   BookOpen,
   Shield,
   AlertTriangle,
   Scale,
   Ban,
-  RefreshCw
+  RefreshCw,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { KaikaLogo } from "@/components/app/kaika-logo";
+import { SubpageShell } from "@/components/landing/site/SubpageShell";
+import {
+  DocLinks,
+  DocSection,
+  DocToc,
+  HighlightCard,
+  LastUpdated,
+  PageHero,
+} from "@/components/landing/site/DocBlocks";
 
 const sections = [
   {
     id: "objet",
     icon: FileText,
-    iconBg: "bg-kaika-lavender-100",
-    iconColor: "text-kaika-lavender-600",
     title: "Objet",
     content: `Les présentes Conditions Générales d'Utilisation (CGU) ont pour objet de définir les modalités d'accès et d'utilisation de l'application Kaika.
 
@@ -31,8 +32,6 @@ En créant un compte ou en utilisant Kaika, vous acceptez sans réserve les pré
   {
     id: "description",
     icon: BookOpen,
-    iconBg: "bg-kaika-peach-100",
-    iconColor: "text-kaika-peach-600",
     title: "Description du service",
     content: `Kaika est une application d'écriture émotionnelle qui permet aux utilisateurs de :
 
@@ -47,8 +46,6 @@ Le service est accessible via le web et les applications mobiles (iOS et Android
   {
     id: "compte",
     icon: UserCheck,
-    iconBg: "bg-kaika-mint-100",
-    iconColor: "text-kaika-mint-600",
     title: "Création de compte et accès",
     content: `Pour utiliser Kaika, vous devez créer un compte en fournissant une adresse email valide. Vous êtes responsable de :
 
@@ -63,8 +60,6 @@ Nous nous réservons le droit de suspendre ou supprimer tout compte en cas de vi
   {
     id: "utilisation",
     icon: Shield,
-    iconBg: "bg-kaika-lavender-100",
-    iconColor: "text-kaika-lavender-600",
     title: "Règles d'utilisation",
     content: `En utilisant Kaika, vous vous engagez à :
 
@@ -80,8 +75,6 @@ Vous conservez tous les droits sur le contenu que vous créez. En publiant du co
   {
     id: "propriete",
     icon: Scale,
-    iconBg: "bg-kaika-peach-100",
-    iconColor: "text-kaika-peach-600",
     title: "Propriété intellectuelle",
     content: `L'application Kaika, son design, ses fonctionnalités et son code sont la propriété exclusive de Kaika.
 
@@ -92,8 +85,6 @@ L'utilisation de Kaika ne vous confère aucun droit de propriété intellectuell
   {
     id: "abonnement",
     icon: RefreshCw,
-    iconBg: "bg-kaika-mint-100",
-    iconColor: "text-kaika-mint-600",
     title: "Abonnements et paiements",
     content: `Kaika propose une version gratuite et une version Premium payante.
 
@@ -117,8 +108,6 @@ Les abonnements sont renouvelés automatiquement. Vous pouvez annuler à tout mo
   {
     id: "limitation",
     icon: AlertTriangle,
-    iconBg: "bg-kaika-cream-200",
-    iconColor: "text-kaika-cream-700",
     title: "Limitation de responsabilité",
     content: `Kaika est fourni "tel quel" sans garantie d'aucune sorte.
 
@@ -137,8 +126,6 @@ Nous nous efforçons de maintenir un service de qualité et de sauvegarder régu
   {
     id: "resiliation",
     icon: Ban,
-    iconBg: "bg-kaika-lavender-100",
-    iconColor: "text-kaika-lavender-600",
     title: "Résiliation",
     content: `Vous pouvez supprimer votre compte à tout moment depuis les paramètres de l'application.
 
@@ -153,177 +140,59 @@ Après suppression de votre compte, vos données seront définitivement effacée
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <motion.header
-        className="max-w-5xl mx-auto w-full px-4 sm:px-6 pt-6 flex items-center justify-between"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <Link href="/" className="flex items-center gap-3">
-          <motion.div
-            className="w-10 h-10"
-            whileHover={{ scale: 1.05, rotate: 5 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <KaikaLogo size={40} className="rounded-xl shadow-soft" />
-          </motion.div>
-          <span className="text-xl font-bold text-kaika-slate-800 tracking-tight">
-            Kaika
-          </span>
-        </Link>
-
-        <Link href="/">
-          <Button variant="ghost" className="gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Retour
-          </Button>
-        </Link>
-      </motion.header>
-
-      {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          {/* Hero */}
-          <div className="text-center mb-16">
-            <motion.div
-              className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-kaika-peach-100 to-kaika-lavender-100 mb-6"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", delay: 0.2 }}
-            >
-              <FileText className="w-10 h-10 text-kaika-peach-600" />
-            </motion.div>
-            <h1 className="page-title mb-4">
-              Conditions Générales d'Utilisation
-            </h1>
-            <p className="text-xl text-kaika-slate-500 max-w-2xl mx-auto">
-              Les règles qui encadrent l'utilisation de Kaika pour garantir une expérience 
+    <SubpageShell>
+      <div className="mx-auto max-w-4xl">
+        <PageHero
+          icon={FileText}
+          title="Conditions Générales d'Utilisation"
+          description={
+            <>
+              Les règles qui encadrent l'utilisation de Kaika pour garantir une expérience
               agréable et sécurisée pour tous.
-            </p>
-          </div>
+            </>
+          }
+        />
 
-          {/* Table of Contents */}
-          <motion.nav
-            className="bg-kaika-slate-50 rounded-2xl p-6 mb-12"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <h3 className="font-semibold text-kaika-slate-800 mb-4">Sommaire</h3>
-            <ul className="grid sm:grid-cols-2 gap-2">
-              {sections.map((section, index) => (
-                <li key={section.id}>
-                  <a 
-                    href={`#${section.id}`}
-                    className="flex items-center gap-2 text-kaika-slate-600 hover:text-kaika-lavender-600 transition-colors p-2 rounded-lg hover:bg-white"
-                  >
-                    <span className="text-kaika-lavender-400">{index + 1}.</span>
-                    {section.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </motion.nav>
+        <DocToc items={sections.map(({ id, title }) => ({ id, title }))} />
 
-          {/* Content Sections */}
-          <div className="space-y-8">
-            {sections.map((section, index) => (
-              <motion.section
-                key={section.id}
-                id={section.id}
-                className="bg-white rounded-3xl p-8 border border-kaika-slate-100 shadow-soft scroll-mt-8"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 + index * 0.05 }}
-              >
-                <div className="flex items-center gap-3 mb-6">
-                  <div className={`w-12 h-12 rounded-2xl ${section.iconBg} flex items-center justify-center`}>
-                    <section.icon className={`w-6 h-6 ${section.iconColor}`} />
-                  </div>
-                  <h2 className="text-2xl font-bold text-kaika-slate-800">{section.title}</h2>
-                </div>
-                <div className="text-kaika-slate-600 leading-relaxed whitespace-pre-line">
-                  {section.content}
-                </div>
-              </motion.section>
-            ))}
-          </div>
+        <div className="space-y-6">
+          {sections.map((section, index) => (
+            <DocSection key={section.id} id={section.id} icon={section.icon} title={section.title} tone={index}>
+              <div className="whitespace-pre-line">{section.content}</div>
+            </DocSection>
+          ))}
+        </div>
 
-          {/* Modifications Section */}
-          <motion.section
-            className="bg-gradient-to-br from-kaika-lavender-50 to-kaika-mint-50 rounded-3xl p-8 border border-kaika-lavender-100 mt-12"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7 }}
-          >
-            <h2 className="text-2xl font-bold text-kaika-slate-800 mb-4">Modifications des CGU</h2>
-            <p className="text-kaika-slate-600 leading-relaxed">
-              Kaika se réserve le droit de modifier les présentes CGU à tout moment. 
-              En cas de modification substantielle, nous vous en informerons par email ou via une notification dans l'application.
-              <br /><br />
-              La poursuite de l'utilisation du service après notification vaut acceptation des nouvelles conditions.
-            </p>
-          </motion.section>
+        <HighlightCard className="mt-10">
+          <h2 className="type-headline-m mb-4">Modifications des CGU</h2>
+          <p className="type-body-l">
+            Kaika se réserve le droit de modifier les présentes CGU à tout moment.
+            En cas de modification substantielle, nous vous en informerons par email ou via une notification dans l'application.
+            <br /><br />
+            La poursuite de l'utilisation du service après notification vaut acceptation des nouvelles conditions.
+          </p>
+        </HighlightCard>
 
-          {/* Droit applicable */}
-          <motion.section
-            className="bg-white rounded-3xl p-8 border border-kaika-slate-100 shadow-soft mt-8"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.75 }}
-          >
-            <h2 className="text-2xl font-bold text-kaika-slate-800 mb-4">Droit applicable et juridiction</h2>
-            <p className="text-kaika-slate-600 leading-relaxed">
+        <div className="mt-6">
+          <DocSection title="Droit applicable et juridiction">
+            <p>
               Les présentes CGU sont soumises au droit français.
               <br /><br />
               En cas de litige, et après tentative de résolution amiable, les tribunaux français seront seuls compétents.
             </p>
-          </motion.section>
+          </DocSection>
+        </div>
 
-          {/* Links */}
-          <motion.div
-            className="mt-8 flex flex-wrap gap-4 justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
-          >
-            <Link href="/legal">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                Mentions légales
-              </Button>
-            </Link>
-            <Link href="/privacy">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                Politique de confidentialité
-              </Button>
-            </Link>
-            <Link href="/contact">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                Contact
-              </Button>
-            </Link>
-          </motion.div>
+        <DocLinks
+          links={[
+            { href: "/legal", label: "Mentions légales" },
+            { href: "/privacy", label: "Politique de confidentialité" },
+            { href: "/contact", label: "Contact" },
+          ]}
+        />
 
-          {/* Footer */}
-          <motion.div
-            className="mt-12 text-center text-sm text-kaika-slate-400"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.85 }}
-          >
-            <p>Dernière mise à jour : {new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </motion.div>
-        </motion.div>
-      </main>
-    </div>
+        <LastUpdated />
+      </div>
+    </SubpageShell>
   );
 }
-
-
-

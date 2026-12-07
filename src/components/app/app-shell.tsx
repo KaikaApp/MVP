@@ -1,15 +1,15 @@
 "use client";
 
-import { ReactNode, useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { ReactNode, useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
+import { motion, AnimatePresence, LayoutGroup, MotionConfig } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/auth";
 import { cn } from "@/lib/utils";
-import { 
-  Home, 
-  LogOut, 
-  PenLine, 
+import {
+  Home,
+  LogOut,
+  PenLine,
   Menu,
   X,
   CalendarDays,
@@ -23,9 +23,31 @@ import {
   Cat,
   Users,
   Palette,
+  NotebookPen,
+  Lightbulb,
+  Sparkles,
+  BarChart3,
+  Crown,
+  ShieldCheck,
 } from "lucide-react";
 import { KaikaLogo } from "@/components/app/kaika-logo";
-import { isFeatureEnabled, Feature, isMvpMode } from "@/lib/feature-flags";
+import { isFeatureEnabled, Feature } from "@/lib/feature-flags";
+import { createClient } from "@/lib/supabase/client";
+import { useNotesStore } from "@/lib/stores/notes";
+import { useBindersStore } from "@/lib/stores/binders";
+import { useAvatarUrl } from "@/lib/profile/avatar";
+import { UserSettingsSync } from "@/components/app/user-settings-sync";
+import {
+  M3_ROOT_ID,
+  M3_THEME_ATTR,
+  M3_THEME_STORAGE_KEY,
+  ThemeToggle,
+  effectsDefault,
+  effectsFast,
+  spatialDefault,
+  spatialFast,
+  useM3Theme,
+} from "@/components/m3";
 
 interface AppShellProps {
   children: ReactNode;
@@ -37,29 +59,73 @@ interface NavItem {
   label: string;
   color: string;
   feature?: Feature;
+  /** Réservé aux administrateurs (RPC is_admin). */
+  adminOnly?: boolean;
 }
 
-// Tous les items de navigation avec leur feature associée
-const allNavItems: NavItem[] = [
-  { href: "/dashboard", icon: Home, label: "Accueil", color: "text-dusty", feature: "dashboard" },
-  { href: "/daily", icon: CalendarDays, label: "Journal quotidien", color: "text-lilas-500", feature: "daily" },
-  { href: "/binders", icon: FolderOpen, label: "Classeurs", color: "text-gold-500", feature: "binders" },
-  { href: "/complice", icon: Heart, label: "Complice", color: "text-dusty", feature: "complice" },
-  { href: "/coedition", icon: Users, label: "Co-édition", color: "text-indigo-500", feature: "coedition" },
-  { href: "/sos", icon: HeartHandshake, label: "Entraide", color: "text-rose-500", feature: "sos" },
-  { href: "/fables", icon: BookOpen, label: "Fables", color: "text-coral-400", feature: "fables" },
-  { href: "/kaidex", icon: Cat, label: "Kaidex", color: "text-lilas-500", feature: "kaidex" },
-  { href: "/story", icon: MessageCircle, label: "Mode Story", color: "text-plum-500", feature: "story" },
-  { href: "/atelier", icon: Palette, label: "Atelier", color: "text-amber-500", feature: "atelier" },
-  { href: "/journal/new", icon: PenLine, label: "Nouvelle entrée", color: "text-coral-400", feature: "journal" },
+interface NavGroup {
+  id: string;
+  /** Titre affiché au-dessus du groupe (rail déployé et menu mobile). */
+  title?: string;
+  items: NavItem[];
+}
+
+// Tous les items de navigation, groupés, avec leur feature associée
+const allNavGroups: NavGroup[] = [
+  {
+    id: "write",
+    items: [
+      { href: "/dashboard", icon: Home, label: "Accueil", color: "text-dusty", feature: "dashboard" },
+      { href: "/notes", icon: NotebookPen, label: "Mes notes", color: "text-coral-400", feature: "notes" },
+      { href: "/daily", icon: CalendarDays, label: "Journal quotidien", color: "text-lilas-500", feature: "daily" },
+      { href: "/binders", icon: FolderOpen, label: "Classeurs", color: "text-gold-500", feature: "binders" },
+      { href: "/story", icon: MessageCircle, label: "Mode Story", color: "text-plum-500", feature: "story" },
+      { href: "/ideas", icon: Lightbulb, label: "Idées d'écriture", color: "text-amber-500", feature: "ideas" },
+      { href: "/notes/new", icon: PenLine, label: "Nouvelle note", color: "text-coral-400", feature: "notes" },
+    ],
+  },
+  {
+    id: "together",
+    title: "Ensemble",
+    items: [
+      { href: "/fables", icon: BookOpen, label: "Fables", color: "text-coral-400", feature: "fables" },
+      { href: "/coedition", icon: Users, label: "Co-édition", color: "text-indigo-500", feature: "coedition" },
+      { href: "/complice", icon: Heart, label: "Complice", color: "text-dusty", feature: "complice" },
+      { href: "/sos", icon: HeartHandshake, label: "Entraide", color: "text-rose-500", feature: "sos" },
+      { href: "/emma", icon: Sparkles, label: "Emma", color: "text-plum-500", feature: "emma" },
+    ],
+  },
+  {
+    id: "universe",
+    title: "Mon univers",
+    items: [
+      { href: "/kaidex", icon: Cat, label: "Kaidex", color: "text-lilas-500", feature: "kaidex" },
+      { href: "/atelier", icon: Palette, label: "Atelier", color: "text-amber-500", feature: "atelier" },
+      { href: "/recap", icon: BarChart3, label: "Récap", color: "text-lilas-500", feature: "dashboard" },
+      { href: "/kaika-plus", icon: Crown, label: "Kaika+", color: "text-gold-500", feature: "premium" },
+    ],
+  },
+  {
+    id: "admin",
+    title: "Administration",
+    items: [
+      { href: "/admin/moderation", icon: ShieldCheck, label: "Modération", color: "text-dusty", feature: "admin", adminOnly: true },
+    ],
+  },
 ];
 
-// Filtrer les items selon les features activées
-function getFilteredNavItems(): NavItem[] {
-  return allNavItems.filter(item => {
-    if (!item.feature) return true;
-    return isFeatureEnabled(item.feature);
-  });
+// Filtrer les items selon les features activées (et le rôle admin)
+function getFilteredNavGroups(isAdmin: boolean): NavGroup[] {
+  return allNavGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (item.adminOnly && !isAdmin) return false;
+        if (!item.feature) return true;
+        return isFeatureEnabled(item.feature);
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 const bottomNavItems = [
@@ -69,7 +135,138 @@ const bottomNavItems = [
 function isNavItemActive(pathname: string, href: string) {
   if (pathname === href) return true;
   if (href === "/dashboard") return false;
-  return pathname.startsWith(href);
+  // « Nouvelle note » a sa propre entrée : « Mes notes » ne s'allume pas dessus.
+  if (href === "/notes" && pathname === "/notes/new") return false;
+  return pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Pages déjà passées en Material 3 Expressive. Les autres gardent leur
+ * habillage d'origine (classe `m3-legacy`) le temps de la migration.
+ */
+const M3_ROUTES = ["/dashboard", "/notes", "/ideas", "/u", "/daily", "/journal", "/binders", "/kaidex", "/atelier", "/settings", "/story", "/fables", "/complice", "/coedition", "/sos", "/emma", "/admin", "/recap", "/album", "/mot-du-jour", "/kaika-plus"];
+
+function isM3Route(pathname: string) {
+  return M3_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+}
+
+const RAIL_EXPANDED = 280;
+const RAIL_COLLAPSED = 80;
+
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/* ------------------------------------------------------------------ */
+/* Élément de navigation : pilule active partagée (layoutId) qui glisse */
+/* d'un lien à l'autre, state layer au survol, icône qui rebondit.      */
+/* ------------------------------------------------------------------ */
+
+function NavEntry({
+  href,
+  icon: Icon,
+  label,
+  active,
+  collapsed = false,
+  indicatorId,
+  onNavigate,
+  large = false,
+}: {
+  href: string;
+  icon: React.ElementType;
+  label: string;
+  active: boolean;
+  collapsed?: boolean;
+  indicatorId: string;
+  onNavigate?: () => void;
+  large?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
+      className={cn(
+        "state-layer relative flex items-center rounded-full",
+        large ? "h-14 gap-4 px-5" : "h-12 gap-3 px-4",
+        collapsed && "justify-center px-0",
+        active
+          ? "text-m3-on-secondary-container"
+          : "text-m3-on-surface-variant hover:text-m3-on-surface"
+      )}
+    >
+      {active && (
+        <motion.span
+          layoutId={indicatorId}
+          className="absolute inset-0 -z-10 rounded-full bg-m3-secondary-container"
+          transition={spatialDefault}
+          aria-hidden="true"
+        />
+      )}
+      <motion.span
+        key={active ? "on" : "off"}
+        className="flex shrink-0"
+        initial={active ? { scale: 0.6, rotate: -12 } : false}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={spatialFast}
+      >
+        <Icon
+          strokeWidth={active ? 2.2 : 1.8}
+          className={large ? "h-6 w-6" : "h-[1.3rem] w-[1.3rem]"}
+          aria-hidden="true"
+        />
+      </motion.span>
+      <AnimatePresence initial={false}>
+        {!collapsed && (
+          <motion.span
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0, transition: { ...effectsDefault, delay: 0.08 } }}
+            exit={{ opacity: 0, x: -6, transition: effectsFast }}
+            className={cn(
+              "min-w-0 truncate whitespace-nowrap",
+              large ? "type-title-m" : "type-label-l",
+              active ? "font-semibold" : "font-medium"
+            )}
+          >
+            {label}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </Link>
+  );
+}
+
+function Avatar({
+  url,
+  initial,
+  className,
+}: {
+  url: string | null;
+  initial: string;
+  className?: string;
+}) {
+  if (url) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={url}
+        alt=""
+        referrerPolicy="no-referrer"
+        className={cn("h-10 w-10 shrink-0 rounded-full object-cover", className)}
+      />
+    );
+  }
+  return (
+    <div
+      className={cn(
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-m3-tertiary-container type-title-m text-m3-on-tertiary-container",
+        className
+      )}
+      aria-hidden="true"
+    >
+      {initial}
+    </div>
+  );
 }
 
 export function AppShell({ children }: AppShellProps) {
@@ -78,9 +275,72 @@ export function AppShell({ children }: AppShellProps) {
   const { user, signOut } = useAuthStore();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  
-  // Filtrer les items de navigation selon le mode (MVP/Full)
-  const navItems = useMemo(() => getFilteredNavItems(), []);
+  const [scrolled, setScrolled] = useState(false);
+  const theme = useM3Theme();
+
+  const userId = user?.id ?? null;
+  const [adminFor, setAdminFor] = useState<string | null>(null);
+  const isAdmin = !!userId && adminFor === userId;
+
+  // Filtrer les items de navigation selon le mode (MVP/Full) et le rôle
+  const navGroups = useMemo(() => getFilteredNavGroups(isAdmin), [isAdmin]);
+
+  // Changement de compte (ou déconnexion) : on vide les caches de notes et
+  // de classeurs pour ne jamais montrer les écrits du compte précédent.
+  const previousUserRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previous = previousUserRef.current;
+    previousUserRef.current = userId;
+    if (previous && previous !== userId) {
+      useNotesStore.getState().reset();
+      useBindersStore.getState().reset();
+    }
+  }, [userId]);
+
+  // Entrée « Modération » : seulement si la RPC is_admin() répond vrai.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    Promise.resolve(createClient().rpc("is_admin"))
+      .then(({ data, error }) => {
+        if (!cancelled && !error && data === true) setAdminFor(userId);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  const legacy = !isM3Route(pathname);
+
+  // Thème mémorisé appliqué avant la peinture, y compris après une navigation
+  // côté client depuis la landing (le script anti-flash ne rejoue pas).
+  useIsoLayoutEffect(() => {
+    try {
+      const pref = localStorage.getItem(M3_THEME_STORAGE_KEY);
+      const root = document.getElementById(M3_ROOT_ID);
+      if (root && (pref === "light" || pref === "dark")) root.setAttribute(M3_THEME_ATTR, pref);
+    } catch {
+      /* stockage indisponible */
+    }
+  }, []);
+
+  // Barre supérieure mobile : passe en surface-container dès que le contenu défile dessous.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Échap ferme le menu mobile.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileMenuOpen]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -97,9 +357,8 @@ export function AppShell({ children }: AppShellProps) {
     return user?.email?.[0]?.toUpperCase() || "?";
   };
 
-  const getUserAvatarUrl = () => {
-    return user?.user_metadata?.avatar_url || null;
-  };
+  // Avatar privé (`avatars:{chemin}`, comme le mobile) résolu en URL signée.
+  const avatarSrc = useAvatarUrl(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null);
 
   const getUserName = () => {
     if (user?.user_metadata?.full_name) {
@@ -111,413 +370,386 @@ export function AppShell({ children }: AppShellProps) {
     return user?.email?.split("@")[0] || "Utilisateur";
   };
 
+  const collapsed = sidebarCollapsed;
+
   return (
-    <div className="min-h-screen flex">
-      {/* Desktop Sidebar */}
-      <motion.aside
-        initial={false}
-        animate={{ width: sidebarCollapsed ? 80 : 280 }}
-        transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-        className="hidden lg:flex flex-col fixed left-0 top-0 bottom-0 z-40 bg-cream-50/90 backdrop-blur-xl border-r border-cream-200/80 shadow-[2px_0_24px_-8px_rgba(61,48,40,0.08)]"
-      >
-        {/* Logo */}
-        <div className="flex items-center justify-between gap-2 px-3 h-[4.25rem] shrink-0 border-b border-cream-200/90 bg-white/40 backdrop-blur-sm">
-          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
-            <motion.div
-              className="w-10 h-10 shrink-0"
-              whileHover={{ scale: 1.04, rotate: 4 }}
-              transition={{ type: "spring", stiffness: 400, damping: 20 }}
-            >
-              <KaikaLogo size={40} className="rounded-xl shadow-soft ring-1 ring-cream-200/80" priority />
-            </motion.div>
-            <AnimatePresence>
-              {!sidebarCollapsed && (
-                <motion.span
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -8 }}
-                  transition={{ duration: 0.2 }}
-                  className="text-xl font-serif font-semibold text-text-primary tracking-tight truncate"
-                >
-                  Kaika
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </Link>
-          
+    <MotionConfig reducedMotion="user">
+      <UserSettingsSync userId={userId} />
+      <div className="flex min-h-screen bg-m3-surface">
+        {/* ============================================================ */}
+        {/* Desktop : rail de navigation M3 Expressive (étendu / réduit) */}
+        {/* ============================================================ */}
+        <motion.aside
+          initial={false}
+          animate={{ width: collapsed ? RAIL_COLLAPSED : RAIL_EXPANDED }}
+          transition={spatialDefault}
+          className="fixed bottom-0 left-0 top-0 z-40 hidden flex-col bg-m3-surface-container-low lg:flex"
+        >
+          {/* Poignée réduire / développer, à cheval sur le bord du rail */}
           <motion.button
             type="button"
-            aria-label={sidebarCollapsed ? "Développer le menu" : "Réduire le menu"}
+            aria-label={collapsed ? "Développer le menu" : "Réduire le menu"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Développer le menu" : "Réduire le menu"}
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="p-2 rounded-xl hover:bg-cream-100/90 text-text-muted hover:text-text-primary transition-colors duration-200 shrink-0"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.96 }}
+            className="absolute -right-4 top-[1.6rem] z-10 flex h-8 w-8 items-center justify-center rounded-full border border-m3-outline-variant bg-m3-surface-container-highest text-m3-on-surface-variant elev-1 transition-colors hover:text-m3-on-surface"
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.88 }}
+            transition={spatialFast}
           >
-            <ChevronLeft
-              strokeWidth={1.75}
-              className={cn(
-                "w-4 h-4 transition-transform duration-300 ease-out",
-                sidebarCollapsed && "rotate-180"
-              )}
-            />
-          </motion.button>
-        </div>
-
-        <div className="flex flex-1 flex-col min-h-0">
-          {/* Navigation — hauteur contenu ; le spacer pousse le pied vers le bas */}
-          <nav
-            className="shrink-0 px-2.5 py-3 space-y-0.5 overflow-y-auto overscroll-contain max-h-[min(60vh,calc(100dvh-13rem))]"
-            aria-label="Navigation principale"
-          >
-            {navItems.map((item) => {
-              const isActive = isNavItemActive(pathname, item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusty/25 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-50"
-                >
-                  <motion.div
-                    className={cn(
-                      "relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-[background-color,box-shadow,color,transform] duration-200 ease-out group/nav",
-                      isActive
-                        ? "bg-white text-text-primary shadow-sm ring-1 ring-lilas-200/50"
-                        : "text-text-secondary hover:bg-white/70 hover:text-text-primary hover:shadow-sm"
-                    )}
-                    whileHover={{ x: 2 }}
-                    whileTap={{ scale: 0.99 }}
-                  >
-                    {isActive && (
-                      <span
-                        className="absolute left-0 top-1/2 -translate-y-1/2 h-[60%] w-[3px] rounded-full bg-gradient-to-b from-dusty to-lilas-400"
-                        aria-hidden
-                      />
-                    )}
-                    <item.icon
-                      strokeWidth={1.65}
-                      className={cn(
-                        "w-[1.15rem] h-[1.15rem] shrink-0 transition-colors duration-200",
-                        isActive
-                          ? "text-dusty"
-                          : "text-text-muted group-hover/nav:text-dusty"
-                      )}
-                    />
-                    <AnimatePresence>
-                      {!sidebarCollapsed && (
-                        <motion.span
-                          initial={{ opacity: 0, x: -6 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: -6 }}
-                          transition={{ duration: 0.15 }}
-                          className="text-[13px] font-medium tracking-wide text-left leading-snug min-w-0"
-                        >
-                          {item.label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </motion.div>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex-1 min-h-2" aria-hidden />
-
-          {/* Bottom section */}
-          <div className="shrink-0 px-2.5 pb-3 pt-2 border-t border-cream-200/90 bg-white/30 backdrop-blur-sm space-y-1">
-            {bottomNavItems.map((item) => {
-              const isActive = isNavItemActive(pathname, item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusty/25 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-50"
-                >
-                  <motion.div
-                    className={cn(
-                      "relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-[background-color,box-shadow,color,transform] duration-200 ease-out group/nav",
-                      isActive
-                        ? "bg-white text-text-primary shadow-sm ring-1 ring-cream-300/80"
-                        : "text-text-muted hover:bg-white/70 hover:text-text-primary hover:shadow-sm"
-                    )}
-                    whileHover={{ x: 2 }}
-                    whileTap={{ scale: 0.99 }}
-                  >
-                    {isActive && (
-                      <span
-                        className="absolute left-0 top-1/2 -translate-y-1/2 h-[55%] w-[3px] rounded-full bg-dusty/80"
-                        aria-hidden
-                      />
-                    )}
-                    <item.icon
-                      strokeWidth={1.65}
-                      className="w-[1.15rem] h-[1.15rem] shrink-0 text-text-muted group-hover/nav:text-dusty"
-                    />
-                    <AnimatePresence>
-                      {!sidebarCollapsed && (
-                        <motion.span
-                          initial={{ opacity: 0, x: -6 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: -6 }}
-                          className="text-[13px] font-medium tracking-wide"
-                        >
-                          {item.label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </motion.div>
-                </Link>
-              );
-            })}
-
-            {user && (
-              <div
-                className={cn(
-                  "mt-2 pt-2 border-t border-cream-200/80",
-                  sidebarCollapsed ? "px-0.5" : ""
-                )}
-              >
-                <div
-                  className={cn(
-                    "flex items-center gap-3 rounded-2xl border border-cream-200/70 bg-white/80 p-2.5 shadow-sm",
-                    !sidebarCollapsed && "pr-3"
-                  )}
-                >
-                  {getUserAvatarUrl() ? (
-                    <img
-                      src={getUserAvatarUrl()!}
-                      alt=""
-                      className="w-10 h-10 rounded-xl object-cover shrink-0 ring-1 ring-cream-200/80"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-dusty to-lilas-400 flex items-center justify-center text-white font-semibold text-sm shrink-0 shadow-sm ring-1 ring-white/40">
-                      {getUserInitial()}
-                    </div>
-                  )}
-                  <AnimatePresence>
-                    {!sidebarCollapsed && (
-                      <motion.div
-                        initial={{ opacity: 0, x: -6 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -6 }}
-                        className="flex-1 min-w-0"
-                      >
-                        <p className="text-sm font-semibold text-text-primary leading-tight truncate">
-                          {getUserName()}
-                        </p>
-                        <p
-                          className="mt-0.5 text-[11px] leading-snug text-text-muted line-clamp-2 break-all"
-                          title={user.email ?? undefined}
-                        >
-                          {user.email}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                <motion.button
-                  type="button"
-                  onClick={handleSignOut}
-                  className={cn(
-                    "group/signout mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-text-secondary transition-colors duration-200 hover:bg-rose-50/90 hover:text-rose-700",
-                    sidebarCollapsed && "justify-center px-2"
-                  )}
-                  whileHover={{ x: sidebarCollapsed ? 0 : 2 }}
-                  whileTap={{ scale: 0.99 }}
-                >
-                  <LogOut
-                    strokeWidth={1.65}
-                    className="h-[1.05rem] w-[1.05rem] shrink-0 text-text-muted transition-colors duration-200 group-hover/signout:text-rose-600"
-                    aria-hidden
-                  />
-                  <AnimatePresence>
-                    {!sidebarCollapsed && (
-                      <motion.span
-                        initial={{ opacity: 0, x: -6 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -6 }}
-                        className="text-left"
-                      >
-                        Déconnexion
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </motion.button>
-              </div>
-            )}
-          </div>
-        </div>
-      </motion.aside>
-
-      {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 glass border-b border-cream-200">
-        <div className="flex items-center justify-between px-4 h-16">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <KaikaLogo size={36} className="rounded-xl shadow-soft" priority />
-            <span className="text-xl font-serif font-semibold text-text-primary">
-              Kaika
-            </span>
-          </Link>
-          
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl text-text-secondary hover:bg-cream-100 transition-colors"
-          >
-            {mobileMenuOpen ? (
-              <X className="w-6 h-6" />
-            ) : (
-              <Menu className="w-6 h-6" />
-            )}
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="border-t border-cream-200 bg-white/95 backdrop-blur-xl overflow-hidden"
+            <motion.span
+              className="flex"
+              animate={{ rotate: collapsed ? 180 : 0 }}
+              transition={spatialDefault}
             >
-              <nav className="p-4 space-y-0.5" aria-label="Navigation principale">
-                {navItems.map((item) => {
-                  const isActive = isNavItemActive(pathname, item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusty/25 focus-visible:ring-offset-2"
-                    >
-                      <div
-                        className={cn(
-                          "relative flex items-center gap-3 rounded-xl px-4 py-3 transition-[background-color,box-shadow] duration-200",
-                          isActive
-                            ? "bg-white text-text-primary shadow-sm ring-1 ring-lilas-200/50"
-                            : "text-text-secondary hover:bg-cream-100/90"
-                        )}
-                      >
-                        {isActive && (
-                          <span
-                            className="absolute left-0 top-1/2 -translate-y-1/2 h-[55%] w-[3px] rounded-full bg-gradient-to-b from-dusty to-lilas-400"
-                            aria-hidden
-                          />
-                        )}
-                        <item.icon
-                          strokeWidth={1.65}
-                          className={cn(
-                            "w-5 h-5 shrink-0",
-                            isActive ? "text-dusty" : "text-text-muted"
-                          )}
-                        />
-                        <span className="text-[15px] font-medium tracking-wide">{item.label}</span>
-                      </div>
-                    </Link>
-                  );
-                })}
-                
-                <div className="border-t border-cream-200/90 my-3" />
-                
-                {bottomNavItems.map((item) => {
-                  const isActive = isNavItemActive(pathname, item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dusty/25 focus-visible:ring-offset-2"
-                    >
-                      <div
-                        className={cn(
-                          "relative flex items-center gap-3 rounded-xl px-4 py-3 transition-[background-color,box-shadow] duration-200",
-                          isActive
-                            ? "bg-white shadow-sm ring-1 ring-cream-300/80 text-text-primary"
-                            : "text-text-secondary hover:bg-cream-100/90"
-                        )}
-                      >
-                        {isActive && (
-                          <span
-                            className="absolute left-0 top-1/2 -translate-y-1/2 h-[50%] w-[3px] rounded-full bg-dusty/80"
-                            aria-hidden
-                          />
-                        )}
-                        <item.icon
-                          strokeWidth={1.65}
-                          className="w-5 h-5 shrink-0 text-text-muted"
-                        />
-                        <span className="text-[15px] font-medium tracking-wide">{item.label}</span>
-                      </div>
-                    </Link>
-                  );
-                })}
-                
+              <ChevronLeft className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            </motion.span>
+          </motion.button>
+
+          {/* Logo + bascule de thème */}
+          <div
+            className={cn(
+              "flex h-[5rem] shrink-0 items-center gap-2",
+              collapsed ? "justify-center px-0" : "justify-between pl-5 pr-7"
+            )}
+          >
+            <Link
+              href="/dashboard"
+              className="group/logo flex min-w-0 items-center gap-3 rounded-full"
+              aria-label="Kaika, accueil"
+            >
+              <motion.span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-m3-surface-container-lowest elev-1"
+                whileHover={{ rotate: -8, scale: 1.06, borderRadius: 22 }}
+                whileTap={{ scale: 0.92 }}
+                transition={spatialFast}
+              >
+                <KaikaLogo size={30} priority />
+              </motion.span>
+              <AnimatePresence initial={false}>
+                {!collapsed && (
+                  <motion.span
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0, transition: { ...effectsDefault, delay: 0.08 } }}
+                    exit={{ opacity: 0, x: -6, transition: effectsFast }}
+                    className="type-headline-s whitespace-nowrap text-m3-on-surface"
+                  >
+                    Kaika
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </Link>
+            {!collapsed && <ThemeToggle theme={theme} />}
+          </div>
+
+          <LayoutGroup id="rail">
+            <div className="flex min-h-0 flex-1 flex-col">
+              {/* Navigation principale */}
+              <nav
+                className="max-h-[min(62vh,calc(100dvh-15rem))] shrink-0 space-y-1 overflow-y-auto overscroll-contain px-3 py-2"
+                aria-label="Navigation principale"
+              >
+                {navGroups.map((group, index) => (
+                  <div key={group.id} role="group" aria-label={group.title} className="space-y-1">
+                    {index > 0 &&
+                      (collapsed || !group.title ? (
+                        <div className="mx-4 my-2 h-px bg-m3-outline-variant" aria-hidden="true" />
+                      ) : (
+                        <p className="px-4 pb-1 pt-3 type-label-m text-m3-on-surface-variant">{group.title}</p>
+                      ))}
+                    {group.items.map((item) => (
+                      <NavEntry
+                        key={item.href}
+                        href={item.href}
+                        icon={item.icon}
+                        label={item.label}
+                        active={isNavItemActive(pathname, item.href)}
+                        collapsed={collapsed}
+                        indicatorId="rail-indicator"
+                      />
+                    ))}
+                  </div>
+                ))}
+              </nav>
+
+              <div className="min-h-2 flex-1" aria-hidden="true" />
+
+              {/* Pied du rail */}
+              <div className="shrink-0 space-y-1 px-3 pb-4 pt-2">
+                {collapsed && (
+                  <div className="flex justify-center pb-1">
+                    <ThemeToggle theme={theme} />
+                  </div>
+                )}
+
+                {bottomNavItems.map((item) => (
+                  <NavEntry
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    label={item.label}
+                    active={isNavItemActive(pathname, item.href)}
+                    collapsed={collapsed}
+                    indicatorId="rail-indicator"
+                  />
+                ))}
+
                 {user && (
                   <>
-                    <div className="border-t border-cream-200/90 my-3" />
-                    <div className="flex items-start gap-3 rounded-2xl border border-cream-200/70 bg-cream-50/80 px-3 py-3">
-                      {getUserAvatarUrl() ? (
-                        <img 
-                          src={getUserAvatarUrl()!} 
-                          alt="" 
-                          className="w-10 h-10 rounded-xl object-cover shrink-0 ring-1 ring-cream-200/80"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-dusty to-lilas-400 flex items-center justify-center text-white font-semibold text-sm shrink-0 shadow-sm">
-                          {getUserInitial()}
-                        </div>
+                    <div
+                      className={cn(
+                        "mt-2 flex items-center gap-3 rounded-[24px] bg-m3-surface-container-high p-2",
+                        !collapsed && "pr-3",
+                        collapsed && "justify-center bg-transparent p-0 py-1"
                       )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-text-primary leading-tight truncate">
-                          {getUserName()}
-                        </p>
-                        <p
-                          className="mt-1 text-[11px] leading-snug text-text-muted line-clamp-2 break-all"
-                          title={user.email ?? undefined}
-                        >
-                          {user.email}
-                        </p>
-                      </div>
+                      title={collapsed ? `${getUserName()} · ${user.email ?? ""}` : undefined}
+                    >
+                      <Avatar url={avatarSrc} initial={getUserInitial()} />
+                      <AnimatePresence initial={false}>
+                        {!collapsed && (
+                          <motion.div
+                            initial={{ opacity: 0, x: -6 }}
+                            animate={{ opacity: 1, x: 0, transition: { ...effectsDefault, delay: 0.08 } }}
+                            exit={{ opacity: 0, x: -6, transition: effectsFast }}
+                            className="min-w-0 flex-1"
+                          >
+                            <p className="truncate type-title-s text-m3-on-surface">{getUserName()}</p>
+                            <p
+                              className="mt-0.5 line-clamp-2 break-all type-body-s text-m3-on-surface-variant"
+                              title={user.email ?? undefined}
+                            >
+                              {user.email}
+                            </p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
+
                     <button
                       type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        handleSignOut();
-                      }}
-                      className="group/signout mt-1 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-text-secondary transition-colors duration-200 hover:bg-rose-50/90 hover:text-rose-700"
+                      onClick={handleSignOut}
+                      aria-label={collapsed ? "Déconnexion" : undefined}
+                      title={collapsed ? "Déconnexion" : undefined}
+                      className={cn(
+                        "state-layer group/signout flex h-12 w-full items-center gap-3 rounded-full px-4 text-m3-on-surface-variant transition-colors duration-200 hover:text-m3-error",
+                        collapsed && "justify-center px-0"
+                      )}
                     >
                       <LogOut
-                        strokeWidth={1.65}
-                        className="h-5 w-5 shrink-0 text-text-muted transition-colors group-hover/signout:text-rose-600"
-                        aria-hidden
+                        strokeWidth={1.8}
+                        className="h-[1.2rem] w-[1.2rem] shrink-0 transition-transform duration-300 group-hover/signout:translate-x-0.5"
+                        aria-hidden="true"
                       />
-                      <span className="text-[15px] font-medium">Déconnexion</span>
+                      <AnimatePresence initial={false}>
+                        {!collapsed && (
+                          <motion.span
+                            initial={{ opacity: 0, x: -6 }}
+                            animate={{ opacity: 1, x: 0, transition: { ...effectsDefault, delay: 0.08 } }}
+                            exit={{ opacity: 0, x: -6, transition: effectsFast }}
+                            className="whitespace-nowrap type-label-l"
+                          >
+                            Déconnexion
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </button>
                   </>
                 )}
-              </nav>
-            </motion.div>
+              </div>
+            </div>
+          </LayoutGroup>
+        </motion.aside>
+
+        {/* ============================================================ */}
+        {/* Mobile : barre d'application supérieure + menu déroulant      */}
+        {/* ============================================================ */}
+        <header
+          className={cn(
+            "fixed left-0 right-0 top-0 z-50 transition-colors duration-200 lg:hidden",
+            scrolled || mobileMenuOpen ? "bg-m3-surface-container" : "bg-m3-surface"
+          )}
+        >
+          <div className="flex h-16 items-center justify-between pl-4 pr-2">
+            <Link href="/dashboard" className="flex items-center gap-2.5 rounded-full" aria-label="Kaika, accueil">
+              <span className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-m3-surface-container-lowest elev-1">
+                <KaikaLogo size={28} priority />
+              </span>
+              <span className="type-headline-s text-m3-on-surface">Kaika</span>
+            </Link>
+
+            <div className="flex items-center gap-1">
+              <ThemeToggle theme={theme} />
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="kaika-mobile-menu"
+                className="state-layer relative flex h-12 w-12 items-center justify-center rounded-full text-m3-on-surface-variant"
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={mobileMenuOpen ? "close" : "open"}
+                    className="flex"
+                    initial={{ rotate: -90, scale: 0.4, opacity: 0 }}
+                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                    exit={{ rotate: 90, scale: 0.4, opacity: 0 }}
+                    transition={{ ...spatialFast, opacity: effectsFast }}
+                  >
+                    {mobileMenuOpen ? (
+                      <X className="h-6 w-6" aria-hidden="true" />
+                    ) : (
+                      <Menu className="h-6 w-6" aria-hidden="true" />
+                    )}
+                  </motion.span>
+                </AnimatePresence>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <>
+              {/* Voile */}
+              <motion.div
+                key="scrim"
+                className="fixed inset-0 top-16 z-40 bg-black/40 lg:hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={effectsDefault}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-hidden="true"
+              />
+              <motion.div
+                key="sheet"
+                id="kaika-mobile-menu"
+                className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-b-[28px] bg-m3-surface-container elev-3 lg:hidden"
+                initial={{ clipPath: "inset(0% 0% 100% 0% round 0px 0px 28px 28px)" }}
+                animate={{ clipPath: "inset(0% 0% 0% 0% round 0px 0px 28px 28px)" }}
+                exit={{ clipPath: "inset(0% 0% 100% 0% round 0px 0px 28px 28px)" }}
+                transition={spatialDefault}
+              >
+                <LayoutGroup id="sheet">
+                  <motion.nav
+                    className="space-y-1 p-3 pb-5"
+                    aria-label="Navigation principale"
+                    initial="hidden"
+                    animate="show"
+                    variants={{ show: { transition: { staggerChildren: 0.025, delayChildren: 0.04 } } }}
+                  >
+                    {navGroups.map((group, index) => (
+                      <div key={group.id} role="group" aria-label={group.title} className="space-y-1">
+                        {index > 0 && group.title && (
+                          <motion.p
+                            className="px-5 pb-1 pt-3 type-label-l text-m3-on-surface-variant"
+                            variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: effectsDefault } }}
+                          >
+                            {group.title}
+                          </motion.p>
+                        )}
+                        {group.items.map((item) => (
+                          <motion.div
+                            key={item.href}
+                            variants={{
+                              hidden: { opacity: 0, y: -10 },
+                              show: { opacity: 1, y: 0, transition: { y: spatialDefault, opacity: effectsDefault } },
+                            }}
+                          >
+                            <NavEntry
+                              href={item.href}
+                              icon={item.icon}
+                              label={item.label}
+                              active={isNavItemActive(pathname, item.href)}
+                              indicatorId="sheet-indicator"
+                              onNavigate={() => setMobileMenuOpen(false)}
+                              large
+                            />
+                          </motion.div>
+                        ))}
+                      </div>
+                    ))}
+
+                    <div className="mx-4 my-3 h-px bg-m3-outline-variant" aria-hidden="true" />
+
+                    {bottomNavItems.map((item) => (
+                      <motion.div
+                        key={item.href}
+                        variants={{
+                          hidden: { opacity: 0, y: -10 },
+                          show: { opacity: 1, y: 0, transition: { y: spatialDefault, opacity: effectsDefault } },
+                        }}
+                      >
+                        <NavEntry
+                          href={item.href}
+                          icon={item.icon}
+                          label={item.label}
+                          active={isNavItemActive(pathname, item.href)}
+                          indicatorId="sheet-indicator"
+                          onNavigate={() => setMobileMenuOpen(false)}
+                          large
+                        />
+                      </motion.div>
+                    ))}
+
+                    {user && (
+                      <motion.div
+                        variants={{
+                          hidden: { opacity: 0, y: -10 },
+                          show: { opacity: 1, y: 0, transition: { y: spatialDefault, opacity: effectsDefault } },
+                        }}
+                      >
+                        <div className="mx-1 mt-3 flex items-start gap-3 rounded-[24px] bg-m3-surface-container-high p-3">
+                          <Avatar url={avatarSrc} initial={getUserInitial()} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate type-title-s text-m3-on-surface">{getUserName()}</p>
+                            <p
+                              className="mt-0.5 line-clamp-2 break-all type-body-s text-m3-on-surface-variant"
+                              title={user.email ?? undefined}
+                            >
+                              {user.email}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            handleSignOut();
+                          }}
+                          className="state-layer mt-1 flex h-14 w-full items-center gap-4 rounded-full px-5 text-left text-m3-on-surface-variant transition-colors duration-200 hover:text-m3-error"
+                        >
+                          <LogOut strokeWidth={1.8} className="h-6 w-6 shrink-0" aria-hidden="true" />
+                          <span className="type-title-m font-medium">Déconnexion</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </motion.nav>
+                </LayoutGroup>
+              </motion.div>
+            </>
           )}
         </AnimatePresence>
-      </header>
 
-      {/* Main Content */}
-      <main className={cn(
-        "flex-1 min-h-screen transition-all duration-300",
-        "lg:ml-[280px]",
-        sidebarCollapsed && "lg:ml-[80px]"
-      )}>
-        {/* Add padding for mobile header */}
-        <div className="pt-16 lg:pt-0 min-h-screen">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-            {children}
+        {/* ============================================================ */}
+        {/* Contenu                                                       */}
+        {/* ============================================================ */}
+        <main
+          className={cn(
+            "m3-rail-offset min-h-screen min-w-0 flex-1",
+            collapsed ? "lg:ml-[80px]" : "lg:ml-[280px]"
+          )}
+        >
+          {/* Marge haute pour la barre mobile */}
+          <div className={cn("min-h-screen pt-16 lg:pt-0", legacy && "m3-legacy")}>
+            <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+              {children}
+            </div>
           </div>
-        </div>
-      </main>
-    </div>
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
 

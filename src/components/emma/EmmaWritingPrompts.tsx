@@ -1,109 +1,104 @@
 "use client";
 
+/**
+ * Idées d'écriture proposées par Emma. L'idée choisie passe à l'éditeur de
+ * notes par sessionStorage (`emma_writing_prompt`, lu par /notes/new).
+ */
 import { memo, useCallback } from "react";
-import { motion } from "framer-motion";
-import { X, PenLine, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { ArrowRight, PenLine, RefreshCw, X } from "lucide-react";
+import { IconButton } from "@/components/m3";
+import { Button } from "@/components/m3/ui/button";
 import { useEmmaStore } from "@/lib/stores/emma";
 
-/**
- * Suggestions d'écriture personnalisées par Emma
- * Avec lien direct vers le journal
- */
+export const EMMA_WRITING_PROMPT_KEY = "emma_writing_prompt";
+const NEW_NOTE_HREF = "/notes/new";
+
 export const EmmaWritingPrompts = memo(function EmmaWritingPrompts() {
   const router = useRouter();
-  const { currentWritingPrompts, dismissWritingPrompts, minimize } = useEmmaStore();
+  const prompts = useEmmaStore((s) => s.writingPrompts);
+  const dismissWritingPrompts = useEmmaStore((s) => s.dismissWritingPrompts);
+  const showWritingPrompts = useEmmaStore((s) => s.showWritingPrompts);
+  const minimize = useEmmaStore((s) => s.minimize);
 
-  const handleSelectPrompt = useCallback((prompt: string) => {
-    // Stocker le prompt dans sessionStorage pour le pré-remplir dans le journal
-    sessionStorage.setItem("emma_writing_prompt", prompt);
-    
-    // Minimiser Emma et naviguer vers le journal
-    minimize();
-    router.push("/journal/new");
-  }, [minimize, router]);
+  const openEditor = useCallback(
+    (prompt?: string) => {
+      try {
+        if (prompt) sessionStorage.setItem(EMMA_WRITING_PROMPT_KEY, prompt);
+      } catch {
+        // Stockage indisponible : l'éditeur s'ouvre sans idée pré-remplie.
+      }
+      dismissWritingPrompts();
+      minimize();
+      router.push(NEW_NOTE_HREF);
+    },
+    [dismissWritingPrompts, minimize, router]
+  );
 
-  if (currentWritingPrompts.length === 0) return null;
+  if (prompts.length === 0) return null;
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-peach-100/50 to-white">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-cream-200">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-peach-100 flex items-center justify-center text-coral-400">
-            <PenLine className="w-5 h-5" />
-          </div>
+    <div className="flex h-full min-h-0 flex-col bg-m3-surface-container-low">
+      <div className="flex items-center justify-between gap-2 bg-m3-surface-container px-3 py-2">
+        <div className="flex items-center gap-3 pl-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-m3-primary-container text-m3-on-primary-container"
+          >
+            <PenLine className="h-5 w-5" />
+          </span>
           <div>
-            <p className="font-medium text-text-primary">Idées d&apos;écriture</p>
-            <p className="text-xs text-text-muted">Choisis celle qui te parle</p>
+            <p id="emma-prompts-title" className="type-title-m text-m3-on-surface">
+              Idées d&apos;écriture
+            </p>
+            <p className="type-body-s text-m3-on-surface-variant">Choisis celle qui te parle</p>
           </div>
         </div>
-        
-        <button
-          onClick={dismissWritingPrompts}
-          className="p-2 rounded-lg hover:bg-cream-100 text-text-muted transition-colors"
-          aria-label="Fermer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex">
+          <IconButton label="Autres idées" onClick={showWritingPrompts}>
+            <RefreshCw className="h-5 w-5" aria-hidden="true" />
+          </IconButton>
+          <IconButton label="Revenir à la conversation" onClick={dismissWritingPrompts}>
+            <X className="h-5 w-5" aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
 
-      {/* Liste des prompts */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-sm text-text-secondary mb-4"
-        >
-          Voici quelques pistes pour toi...
-        </motion.p>
-        
-        {currentWritingPrompts.map((prompt, index) => (
-          <motion.button
-            key={index}
-            initial={{ opacity: 0, x: -20 }}
+      <ul className="flex-1 space-y-2 overflow-y-auto p-4">
+        {prompts.map((prompt, index) => (
+          <motion.li
+            key={prompt}
+            initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.1 }}
-            onClick={() => handleSelectPrompt(prompt)}
-            className="w-full text-left p-4 bg-white rounded-xl border border-cream-200 hover:border-dusty hover:shadow-soft group transition-all"
+            transition={{ delay: index * 0.06 }}
           >
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-peach-100 text-coral-400 flex items-center justify-center flex-shrink-0 text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => openEditor(prompt)}
+              className="state-layer group flex w-full items-start gap-3 rounded-[20px] bg-m3-surface-container p-4 text-left"
+            >
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-m3-primary-container type-label-m text-m3-on-primary-container">
                 {index + 1}
-              </div>
-              <p className="text-sm text-text-primary leading-relaxed flex-1">
-                {prompt}
-              </p>
-              <ArrowRight className="w-4 h-4 text-text-light group-hover:text-dusty group-hover:translate-x-1 transition-all flex-shrink-0 mt-0.5" />
-            </div>
-          </motion.button>
+              </span>
+              <span className="flex-1 type-body-m text-m3-on-surface">{prompt}</span>
+              <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-m3-on-surface-variant" aria-hidden="true" />
+            </button>
+          </motion.li>
         ))}
-      </div>
+      </ul>
 
-      {/* Footer */}
-      <div className="p-4 border-t border-cream-200 space-y-2">
-        <button
-          onClick={() => {
-            minimize();
-            router.push("/journal/new");
-          }}
-          className="w-full py-3 px-4 bg-gradient-to-r from-dusty to-plum-400 hover:from-dusty-dark hover:to-plum-500 text-white rounded-xl font-medium transition-all flex items-center justify-center gap-2 shadow-soft"
-        >
-          <PenLine className="w-4 h-4" />
-          <span>Écrire librement</span>
-        </button>
-        
-        <button
-          onClick={dismissWritingPrompts}
-          className="w-full py-2 text-sm text-text-muted hover:text-text-secondary transition-colors"
-        >
+      <div className="space-y-1 bg-m3-surface-container p-3">
+        <Button className="w-full" onClick={() => openEditor()}>
+          <PenLine aria-hidden="true" />
+          Écrire librement
+        </Button>
+        <Button variant="ghost" className="w-full" onClick={dismissWritingPrompts}>
           Pas maintenant
-        </button>
+        </Button>
       </div>
     </div>
   );
 });
 
 export default EmmaWritingPrompts;
-
-

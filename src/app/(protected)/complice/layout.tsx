@@ -26,18 +26,14 @@ export default function CompliceLayout({
   }, [duo?.status, subscribeToPresence]);
 
   return (
-    <div className="min-h-screen">
-      {/* Fond dégradé spécifique Complice */}
-      <div className="fixed inset-0 -z-10 bg-gradient-to-br from-cream-50 via-rose-50/40 to-lilas-50/40" />
-      
-      {/* Effet de lueur douce */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-dusty/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-lilas-300/10 rounded-full blur-3xl" />
+    <div className="relative isolate">
+      {/* Ambiance Complice : deux halos tonaux très doux derrière le contenu */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="absolute left-1/4 top-1/4 h-96 w-96 rounded-full bg-m3-primary-container/40 blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 h-80 w-80 rounded-full bg-m3-secondary-container/40 blur-3xl" />
       </div>
 
       {children}
     </div>
   );
 }
-

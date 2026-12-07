@@ -1,4 +1,7 @@
 import { Metadata } from "next";
+import "@/components/landing/m3/tokens.css";
+import { M3Root } from "@/components/landing/m3/M3Root";
+import { AuthShell } from "@/components/landing/site/auth/AuthShell";
 
 export const metadata: Metadata = {
   robots: {
@@ -13,18 +16,8 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex flex-col">
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
-        {children}
-      </main>
-      
-      {/* Decorative background elements */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 -left-1/4 w-1/2 h-1/2 bg-lavender-200/30 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 -right-1/4 w-1/2 h-1/2 bg-peach-200/30 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/3 h-1/3 bg-dusty-light/20 rounded-full blur-3xl" />
-      </div>
-    </div>
+    <M3Root>
+      <AuthShell>{children}</AuthShell>
+    </M3Root>
   );
 }
-

@@ -5,6 +5,10 @@ import { useAuthStore } from "@/lib/stores/auth";
 import { AppShell } from "@/components/app/app-shell";
 import { EmmaWidget } from "@/components/emma";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { M3Root } from "@/components/m3";
+import { NowPlayingBar } from "@/components/ambiance/now-playing-bar";
+import "@/components/landing/m3/tokens.css";
+import "@/components/m3/app.css";
 
 export default function ProtectedLayout({
   children,
@@ -22,7 +26,12 @@ export default function ProtectedLayout({
 
   return (
     <>
-      <AppShell>{children}</AppShell>
+      {/* Racine Material 3 Expressive partagée avec la landing (thème clair/sombre commun) */}
+      <M3Root>
+        <AppShell>{children}</AppShell>
+        {/* Ambiance sonore : une seule lecture, qui suit la navigation */}
+        <NowPlayingBar />
+      </M3Root>
       {showEmma && <EmmaWidget />}
     </>
   );

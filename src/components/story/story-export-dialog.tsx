@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { FileText, Download, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/m3/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/components/m3/ui/dialog";
 import type { StoryState } from "@/lib/story/types";
 import { buildStorySummaryHtml, buildStorySummaryText } from "@/lib/story/summary";
 import { downloadTextFile, exportHtmlToPdfViaPrintWindow } from "@/lib/story/export";
@@ -22,8 +22,12 @@ export function StoryExportDialog({ state }: { state: StoryState }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <FileText className="w-4 h-4" />
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-m3-on-night/20 text-m3-on-night hover:bg-m3-on-night/5"
+        >
+          <FileText aria-hidden="true" />
           Synthèse & Export
         </Button>
       </DialogTrigger>
@@ -35,22 +39,27 @@ export function StoryExportDialog({ state }: { state: StoryState }) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-xl border border-kaika-slate-200 bg-kaika-slate-50 p-4 max-h-[50vh] overflow-auto">
-          <pre className="whitespace-pre-wrap text-sm leading-relaxed text-kaika-slate-800">
+        <div
+          className="max-h-[50vh] overflow-auto rounded-[20px] bg-m3-surface-container-lowest p-5"
+          tabIndex={0}
+          role="region"
+          aria-label="Aperçu de la synthèse"
+        >
+          <pre className="whitespace-pre-wrap font-sans type-body-m text-m3-on-surface">
             {summaryText}
           </pre>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button
             variant="secondary"
             onClick={() => downloadTextFile("kaika-story.txt", summaryText)}
           >
-            <Download className="w-4 h-4" />
+            <Download aria-hidden="true" />
             Télécharger TXT
           </Button>
           <Button
-            variant="premium"
+            variant="default"
             onClick={() =>
               exportHtmlToPdfViaPrintWindow({
                 title: "Kaika — Mode Story",
@@ -58,7 +67,7 @@ export function StoryExportDialog({ state }: { state: StoryState }) {
               })
             }
           >
-            <Printer className="w-4 h-4" />
+            <Printer aria-hidden="true" />
             Export PDF
           </Button>
         </div>

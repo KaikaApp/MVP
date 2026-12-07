@@ -1,100 +1,140 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { PenTool, HelpCircle, Scroll, Heart, MessageSquare } from "lucide-react";
-import { Fireflies } from "./illustrations/Fireflies";
-import { FableBook } from "./illustrations/FableBook";
+import {
+  Card,
+  Chip,
+  MorphShape,
+  SectionHeader,
+  ShapeIcon,
+  effectsSlow,
+  inViewOnce,
+  spatialSlow,
+  type ShapeName,
+} from "./m3";
 
-const FABLES_FIREFLY_COLORS = ["bg-lilas-300", "bg-gold-300"];
+const features: {
+  icon: typeof Scroll;
+  title: string;
+  description: string;
+  shape: ShapeName;
+  hoverShape: ShapeName;
+  fill: string;
+  ink: string;
+}[] = [
+  {
+    icon: Scroll,
+    title: "Lecture en flux",
+    description:
+      "Découvrez des fables créées par la communauté dans un fil infini d'histoires touchantes.",
+    shape: "cookie6",
+    hoverShape: "flower",
+    fill: "fill-m3-secondary-container",
+    ink: "text-m3-on-secondary-container",
+  },
+  {
+    icon: PenTool,
+    title: "Création libre",
+    description: "Écrivez vos propres fables et partagez-les anonymement ou sous votre plume.",
+    shape: "diamond",
+    hoverShape: "gem",
+    fill: "fill-m3-primary-container",
+    ink: "text-m3-on-primary-container",
+  },
+  {
+    icon: HelpCircle,
+    title: "Question de la semaine",
+    description: "Répondez à une question profonde et lisez les réponses anonymes des autres.",
+    shape: "softBoom",
+    hoverShape: "boom",
+    fill: "fill-m3-tertiary-container",
+    ink: "text-m3-on-tertiary-container",
+  },
+];
 
 export function FablesSection() {
   return (
-    <section
-      id="fables"
-      className="py-24 md:py-32 relative overflow-hidden"
-    >
-      {/* Background */}
-      <div className="absolute inset-0 bg-gradient-to-b from-white via-lavender-100/40 to-lilas-50/30" />
-      <Fireflies count={8} className="opacity-40" colors={FABLES_FIREFLY_COLORS} />
+    <section id="fables" className="scroll-mt-nav relative px-2 py-6 sm:px-4">
+      <div className="relative overflow-hidden rounded-m3-xxl bg-m3-surface-container-low py-20 md:py-28">
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+          <SectionHeader
+            eyebrow="Création & Communauté"
+            tone="secondary"
+            title="Fables"
+            description="Lisez, créez et partagez des histoires dans un flux poétique et inspirant"
+            className="mb-14 md:mb-16"
+          />
 
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <FableBook className="w-56 mx-auto mb-6" />
-          <span className="inline-block px-4 py-1.5 rounded-full bg-lavender-100 text-lavender-400 text-xs uppercase tracking-[0.15em] font-medium mb-4">
-            Création & Communauté
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-text-primary mb-5">
-            Fables
-          </h2>
-          <p className="text-lg text-text-secondary max-w-lg mx-auto">
-            Lisez, créez et partagez des histoires dans un flux poétique et inspirant
-          </p>
-        </div>
-
-        {/* Features grid */}
-        <div className="grid md:grid-cols-3 gap-6 mb-12">
-          {[
-            {
-              icon: Scroll,
-              title: "Lecture en flux",
-              description: "Découvrez des fables créées par la communauté dans un fil infini d'histoires touchantes.",
-              gradient: "from-lavender-300 to-lilas-400",
-            },
-            {
-              icon: PenTool,
-              title: "Création libre",
-              description: "Écrivez vos propres fables et partagez-les anonymement ou sous votre plume.",
-              gradient: "from-rose-300 to-dusty",
-            },
-            {
-              icon: HelpCircle,
-              title: "Question de la semaine",
-              description: "Répondez à une question profonde et lisez les réponses anonymes des autres.",
-              gradient: "from-gold-300 to-gold-400",
-            },
-          ].map((feature) => {
-            const IconComponent = feature.icon;
-            return (
-              <div key={feature.title}>
-                <div className="card-feminine h-full text-center p-8 transition-transform duration-300 hover:-translate-y-1">
-                  <div
-                    className={`w-14 h-14 mx-auto mb-5 rounded-2xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center shadow-lg`}
-                  >
-                    <IconComponent className="w-6 h-6 text-white" />
-                  </div>
-                  <h3 className="text-lg font-display text-text-primary mb-3">
-                    {feature.title}
-                  </h3>
-                  <p className="text-sm text-text-secondary leading-relaxed">
-                    {feature.description}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Weekly question preview */}
-        <div className="max-w-2xl mx-auto">
-          <div className="p-8 rounded-3xl bg-white/80 backdrop-blur-sm border border-lavender-200/50 shadow-soft text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-200/50 text-gold-500 text-xs font-medium mb-4">
-              <HelpCircle className="w-3 h-3" />
-              Question de la semaine
-            </div>
-            <h3 className="text-xl sm:text-2xl font-display text-text-primary mb-4 italic">
-              "Quel est le conseil que vous auriez aimé recevoir il y a 5 ans ?"
-            </h3>
-            <div className="flex items-center justify-center gap-6 text-sm text-text-muted">
-              <div className="flex items-center gap-1.5">
-                <MessageSquare className="w-4 h-4" />
-                <span>342 réponses</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Heart className="w-4 h-4" />
-                <span>1.2k cœurs</span>
-              </div>
-            </div>
+          <div className="mb-6 grid gap-4 md:grid-cols-3">
+            {features.map((feature, i) => (
+              <Card
+                key={feature.title}
+                as="article"
+                index={i}
+                className="card-hover flex h-full flex-col items-center rounded-m3-xl bg-m3-surface-container-lowest p-7 text-center elev-1"
+              >
+                <ShapeIcon
+                  icon={feature.icon}
+                  shape={feature.shape}
+                  hoverShape={feature.hoverShape}
+                  fillClassName={feature.fill}
+                  iconClassName={feature.ink}
+                  className="mb-5 h-16 w-16"
+                  iconSize="h-7 w-7"
+                />
+                <h3 className="type-headline-s mb-2 text-m3-on-surface">{feature.title}</h3>
+                <p className="type-body-m text-m3-on-surface-variant">{feature.description}</p>
+              </Card>
+            ))}
           </div>
+
+          {/* Question de la semaine */}
+          <motion.div
+            className="relative overflow-hidden rounded-m3-xxl bg-m3-tertiary-container px-6 py-10 text-center text-m3-on-tertiary-container sm:px-12 sm:py-14"
+            initial={{ opacity: 0, y: 40, borderRadius: 120 }}
+            whileInView={{ opacity: 1, y: 0, borderRadius: 48 }}
+            viewport={inViewOnce}
+            transition={{ ...spatialSlow, opacity: effectsSlow }}
+          >
+            <MorphShape
+              cycle={["burst", "softBoom", "sunny"]}
+              interval={3400}
+              spin={30}
+              className="pointer-events-none absolute -bottom-16 -left-12 h-48 w-48 text-m3-tertiary/10"
+            />
+            <MorphShape
+              cycle={["cookie9", "clover4", "flower"]}
+              interval={3900}
+              spin={-30}
+              className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 text-m3-tertiary/10"
+            />
+            <Chip tone="tertiary" icon={HelpCircle} className="relative mb-5 bg-m3-surface-container-lowest/60">
+              Question de la semaine
+            </Chip>
+            <h3 className="type-headline-l relative mx-auto mb-7 max-w-2xl italic">
+              « Quel est le conseil que vous auriez aimé recevoir il y a 5 ans ? »
+            </h3>
+            <div className="relative flex items-center justify-center gap-3">
+              <span className="inline-flex h-10 items-center gap-2 rounded-full bg-m3-surface-container-lowest/60 px-4 type-label-l">
+                <MessageSquare className="h-[18px] w-[18px]" aria-hidden="true" />
+                342 réponses
+              </span>
+              <motion.span
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-m3-surface-container-lowest/60 px-4 type-label-l"
+                whileHover="hover"
+              >
+                <motion.span
+                  className="inline-flex"
+                  variants={{ hover: { scale: [1, 1.35, 1.1], rotate: [0, -12, 0] } }}
+                  transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}
+                >
+                  <Heart className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+                </motion.span>
+                1.2k cœurs
+              </motion.span>
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>

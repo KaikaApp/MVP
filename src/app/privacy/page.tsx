@@ -1,28 +1,30 @@
-/* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import { motion } from "framer-motion";
-import Link from "next/link";
-import { 
-  ArrowLeft, 
-  Shield, 
-  Eye, 
-  Database, 
+import {
+  Shield,
+  Eye,
+  Database,
   Lock,
   Cookie,
   UserCheck,
   Trash2,
-  Mail
+  Mail,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { KaikaLogo } from "@/components/app/kaika-logo";
+import { Button } from "@/components/landing/m3/Button";
+import { SubpageShell } from "@/components/landing/site/SubpageShell";
+import {
+  DocLinks,
+  DocSection,
+  DocToc,
+  HighlightCard,
+  LastUpdated,
+  PageHero,
+} from "@/components/landing/site/DocBlocks";
 
 const sections = [
   {
     id: "collecte",
     icon: Database,
-    iconBg: "bg-kaika-lavender-100",
-    iconColor: "text-kaika-lavender-600",
     title: "Données collectées",
     content: [
       {
@@ -42,8 +44,6 @@ const sections = [
   {
     id: "utilisation",
     icon: Eye,
-    iconBg: "bg-kaika-peach-100",
-    iconColor: "text-kaika-peach-600",
     title: "Utilisation des données",
     content: [
       {
@@ -63,8 +63,6 @@ const sections = [
   {
     id: "protection",
     icon: Lock,
-    iconBg: "bg-kaika-mint-100",
-    iconColor: "text-kaika-mint-600",
     title: "Protection des données",
     content: [
       {
@@ -84,8 +82,6 @@ const sections = [
   {
     id: "cookies",
     icon: Cookie,
-    iconBg: "bg-kaika-cream-200",
-    iconColor: "text-kaika-cream-700",
     title: "Cookies",
     content: [
       {
@@ -105,8 +101,6 @@ const sections = [
   {
     id: "droits",
     icon: UserCheck,
-    iconBg: "bg-kaika-lavender-100",
-    iconColor: "text-kaika-lavender-600",
     title: "Vos droits",
     content: [
       {
@@ -130,8 +124,6 @@ const sections = [
   {
     id: "suppression",
     icon: Trash2,
-    iconBg: "bg-kaika-peach-100",
-    iconColor: "text-kaika-peach-600",
     title: "Suppression des données",
     content: [
       {
@@ -148,197 +140,79 @@ const sections = [
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <motion.header
-        className="max-w-5xl mx-auto w-full px-4 sm:px-6 pt-6 flex items-center justify-between"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <Link href="/" className="flex items-center gap-3">
-          <motion.div
-            className="w-10 h-10"
-            whileHover={{ scale: 1.05, rotate: 5 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <KaikaLogo size={40} className="rounded-xl shadow-soft" />
-          </motion.div>
-          <span className="text-xl font-bold text-kaika-slate-800 tracking-tight">
-            Kaika
-          </span>
-        </Link>
-
-        <Link href="/">
-          <Button variant="ghost" className="gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Retour
-          </Button>
-        </Link>
-      </motion.header>
-
-      {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          {/* Hero */}
-          <div className="text-center mb-16">
-            <motion.div
-              className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-kaika-lavender-100 to-kaika-mint-100 mb-6"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", delay: 0.2 }}
-            >
-              <Shield className="w-10 h-10 text-kaika-lavender-600" />
-            </motion.div>
-            <h1 className="page-title mb-4">
-              Politique de Confidentialité
-            </h1>
-            <p className="text-xl text-kaika-slate-500 max-w-2xl mx-auto">
-              Chez Kaika, la protection de vos données personnelles est notre priorité absolue. 
+    <SubpageShell>
+      <div className="mx-auto max-w-4xl">
+        <PageHero
+          icon={Shield}
+          title="Politique de Confidentialité"
+          description={
+            <>
+              Chez Kaika, la protection de vos données personnelles est notre priorité absolue.
               Voici comment nous protégeons votre vie privée.
-            </p>
-          </div>
+            </>
+          }
+        />
 
-          {/* Engagement Card */}
-          <motion.div
-            className="bg-gradient-to-br from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400 rounded-3xl p-1 mb-12"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-          >
-            <div className="bg-white rounded-[22px] p-8 text-center">
-              <h2 className="text-2xl font-bold text-kaika-slate-800 mb-4">Notre engagement</h2>
-              <p className="text-kaika-slate-600 leading-relaxed max-w-2xl mx-auto">
-                Vos pensées les plus intimes méritent la plus grande protection. Nous ne vendons jamais vos données, 
-                nous n'affichons pas de publicité, et nous vous donnons le contrôle total sur vos informations.
-                <span className="block mt-4 font-semibold text-kaika-lavender-600">
-                  Vos données vous appartiennent. Toujours.
-                </span>
-              </p>
-            </div>
-          </motion.div>
+        {/* Engagement */}
+        <HighlightCard className="mb-10 text-center">
+          <h2 className="type-headline-m mb-4">Notre engagement</h2>
+          <p className="type-body-l mx-auto max-w-2xl">
+            Vos pensées les plus intimes méritent la plus grande protection. Nous ne vendons jamais vos données,
+            nous n'affichons pas de publicité, et nous vous donnons le contrôle total sur vos informations.
+            <span className="mt-4 block font-serif text-xl italic text-m3-primary">
+              Vos données vous appartiennent. Toujours.
+            </span>
+          </p>
+        </HighlightCard>
 
-          {/* Table of Contents */}
-          <motion.nav
-            className="bg-kaika-slate-50 rounded-2xl p-6 mb-12"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <h3 className="font-semibold text-kaika-slate-800 mb-4">Sommaire</h3>
-            <ul className="grid sm:grid-cols-2 gap-2">
-              {sections.map((section, index) => (
-                <li key={section.id}>
-                  <a 
-                    href={`#${section.id}`}
-                    className="flex items-center gap-2 text-kaika-slate-600 hover:text-kaika-lavender-600 transition-colors p-2 rounded-lg hover:bg-white"
-                  >
-                    <span className="text-kaika-lavender-400">{index + 1}.</span>
-                    {section.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </motion.nav>
+        <DocToc items={sections.map(({ id, title }) => ({ id, title }))} />
 
-          {/* Content Sections */}
-          <div className="space-y-8">
-            {sections.map((section, index) => (
-              <motion.section
-                key={section.id}
-                id={section.id}
-                className="bg-white rounded-3xl p-8 border border-kaika-slate-100 shadow-soft scroll-mt-8"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 + index * 0.05 }}
-              >
-                <div className="flex items-center gap-3 mb-6">
-                  <div className={`w-12 h-12 rounded-2xl ${section.iconBg} flex items-center justify-center`}>
-                    <section.icon className={`w-6 h-6 ${section.iconColor}`} />
+        <div className="space-y-6">
+          {sections.map((section, index) => (
+            <DocSection key={section.id} id={section.id} icon={section.icon} title={section.title} tone={index}>
+              <div className="space-y-6">
+                {section.content.map((item, i) => (
+                  <div key={i}>
+                    <h3 className="type-title-m mb-2 text-m3-on-surface">{item.subtitle}</h3>
+                    <p>{item.text}</p>
                   </div>
-                  <h2 className="text-2xl font-bold text-kaika-slate-800">{section.title}</h2>
-                </div>
-                <div className="space-y-6">
-                  {section.content.map((item, i) => (
-                    <div key={i}>
-                      <h3 className="font-semibold text-kaika-slate-700 mb-2">{item.subtitle}</h3>
-                      <p className="text-kaika-slate-600 leading-relaxed">{item.text}</p>
-                    </div>
-                  ))}
-                </div>
-              </motion.section>
-            ))}
-          </div>
-
-          {/* Contact Section */}
-          <motion.section
-            className="bg-gradient-to-br from-kaika-lavender-50 to-kaika-peach-50 rounded-3xl p-8 border border-kaika-lavender-100 mt-12"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-          >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-soft">
-                <Mail className="w-6 h-6 text-kaika-lavender-600" />
+                ))}
               </div>
-              <h2 className="text-2xl font-bold text-kaika-slate-800">Une question ?</h2>
-            </div>
-            <p className="text-kaika-slate-600 leading-relaxed mb-6">
-              Pour toute question concernant cette politique de confidentialité ou pour exercer vos droits, 
-              vous pouvez nous contacter :
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <a href="mailto:privacy@kaika.app">
-                <Button variant="default" className="rounded-xl gap-2">
-                  <Mail className="w-4 h-4" />
-                  privacy@kaika.app
-                </Button>
-              </a>
-              <Link href="/contact">
-                <Button variant="outline" className="rounded-xl">
-                  Page de contact
-                </Button>
-              </Link>
-            </div>
-          </motion.section>
+            </DocSection>
+          ))}
+        </div>
 
-          {/* Links */}
-          <motion.div
-            className="mt-8 flex flex-wrap gap-4 justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.7 }}
-          >
-            <Link href="/legal">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                Mentions légales
-              </Button>
-            </Link>
-            <Link href="/terms">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                Conditions d'utilisation
-              </Button>
-            </Link>
-          </motion.div>
+        {/* Contact */}
+        <HighlightCard className="mt-10">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-m3-l bg-m3-surface-container-lowest text-m3-primary">
+              <Mail className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h2 className="type-headline-m">Une question ?</h2>
+          </div>
+          <p className="type-body-l mb-6">
+            Pour toute question concernant cette politique de confidentialité ou pour exercer vos droits,
+            vous pouvez nous contacter :
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button href="mailto:privacy@kaika.app" size="m" icon={Mail}>
+              privacy@kaika.app
+            </Button>
+            <Button href="/contact" variant="elevated" size="m">
+              Page de contact
+            </Button>
+          </div>
+        </HighlightCard>
 
-          {/* Footer */}
-          <motion.div
-            className="mt-12 text-center text-sm text-kaika-slate-400"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
-          >
-            <p>Dernière mise à jour : {new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </motion.div>
-        </motion.div>
-      </main>
-    </div>
+        <DocLinks
+          links={[
+            { href: "/legal", label: "Mentions légales" },
+            { href: "/terms", label: "Conditions d'utilisation" },
+          ]}
+        />
+
+        <LastUpdated />
+      </div>
+    </SubpageShell>
   );
 }
-
-
-

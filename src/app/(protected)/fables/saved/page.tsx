@@ -4,10 +4,11 @@ import { useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { 
-  ArrowLeft, 
   Bookmark,
   BookOpen,
 } from "lucide-react";
+import { Button } from "@/components/m3/ui/button";
+import { PageHeader, ShapeBadge, enterUp } from "@/components/m3";
 import { useFablesStore } from "@/lib/stores/fables";
 import { FableCard, FableCardSkeleton } from "@/components/fables/FableCard";
 import type { FableCardData } from "@/lib/fables/types";
@@ -45,60 +46,42 @@ export default function SavedFablesPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <header className="flex items-center gap-4">
-        <Link
-          href="/fables"
-          className="p-2 rounded-full hover:bg-cream-100 text-text-muted hover:text-text-primary transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <motion.h1
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="page-title"
-          >
-            Fables enregistrées
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-text-muted text-sm"
-          >
-            {savedFables.length} fable{savedFables.length !== 1 ? "s" : ""} sauvegardée{savedFables.length !== 1 ? "s" : ""}
-          </motion.p>
-        </div>
-      </header>
+      <PageHeader
+        className="mb-2"
+        backHref="/fables"
+        backLabel="Retour aux fables"
+        icon={<Bookmark className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie6"
+        tone="secondary"
+        title="Fables enregistrées"
+        subtitle={`${savedFables.length} fable${savedFables.length !== 1 ? "s" : ""} sauvegardée${savedFables.length !== 1 ? "s" : ""}`}
+      />
 
       {/* Liste des fables */}
       {loading ? (
-        <div className="space-y-6">
+        <div className="space-y-6" role="status" aria-label="Chargement des fables enregistrées">
           <FableCardSkeleton />
           <FableCardSkeleton />
         </div>
       ) : savedFables.length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center py-16"
-        >
-          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-gold-200/50 to-dusty-light/30 flex items-center justify-center">
-            <Bookmark className="w-10 h-10 text-gold-500" />
-          </div>
-          <h3 className="font-serif text-xl text-text-primary mb-2">
+        <motion.div className="py-16 text-center" {...enterUp(0.1)}>
+          <motion.div className="mx-auto mb-6 w-fit" initial="rest" animate="rest" whileHover="hover">
+            <ShapeBadge shape="cookie9" tone="secondary" className="h-20 w-20">
+              <Bookmark className="h-9 w-9" aria-hidden="true" />
+            </ShapeBadge>
+          </motion.div>
+          <h2 className="mb-2 type-headline-s text-m3-on-surface">
             Aucune fable enregistrée
-          </h3>
-          <p className="text-text-muted text-sm mb-6 max-w-sm mx-auto">
+          </h2>
+          <p className="mx-auto mb-6 max-w-sm type-body-l text-m3-on-surface-variant">
             Explorez les fables et enregistrez celles que vous aimez pour les retrouver facilement.
           </p>
-          <Link
-            href="/fables"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-dusty text-white font-medium shadow-rose hover:shadow-lg transition-all"
-          >
-            <BookOpen className="w-5 h-5" />
-            Explorer les fables
-          </Link>
+          <Button asChild size="lg">
+            <Link href="/fables">
+              <BookOpen aria-hidden="true" />
+              Explorer les fables
+            </Link>
+          </Button>
         </motion.div>
       ) : (
         <div className="space-y-6">
@@ -119,7 +102,3 @@ export default function SavedFablesPage() {
     </div>
   );
 }
-
-
-
-

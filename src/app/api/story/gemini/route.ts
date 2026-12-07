@@ -1,8 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { StoryPeriod } from "@/lib/story/types";
+import { requireUser } from "@/lib/shared/require-user";
+
+/**
+ * Périodes acceptées : celles du catalogue commun web / mobile
+ * (`enfance`, `adolescence`, `jeune-adulte`, `aujourdhui`) et, pour
+ * compatibilité, celles de l'ancien mode conversationnel.
+ */
+type StoryRoutePeriod =
+  | "enfance"
+  | "adolescence"
+  | "jeune-adulte"
+  | "aujourdhui"
+  | "childhood"
+  | "teenage"
+  | "today";
 
 type GeminiStoryRequest = {
-  period: StoryPeriod;
+  period: StoryRoutePeriod;
   slotId?: string;
   missingIntents?: string[];
   metadata?: { location?: string; time?: string; emotion?: string };
@@ -14,14 +28,18 @@ type GeminiStoryResponse = {
   tagsPatch?: { location?: string; time?: string; emotion?: string };
 };
 
-const PERIOD_LABEL: Record<StoryPeriod, string> = {
+const PERIOD_LABEL: Record<StoryRoutePeriod, string> = {
+  enfance: "Enfance",
+  adolescence: "Adolescence",
+  "jeune-adulte": "Jeune adulte",
+  aujourdhui: "Aujourd’hui",
   childhood: "Enfance",
   teenage: "Adolescence",
   today: "Aujourd’hui",
 };
 
-function isStoryPeriod(x: unknown): x is StoryPeriod {
-  return x === "childhood" || x === "teenage" || x === "today";
+function isStoryPeriod(x: unknown): x is StoryRoutePeriod {
+  return typeof x === "string" && Object.prototype.hasOwnProperty.call(PERIOD_LABEL, x);
 }
 
 function safeString(x: unknown, max = 2200): string | undefined {
@@ -46,7 +64,7 @@ function extractJson(text: string): unknown {
   if (start >= 0 && end > start) {
     try {
       return JSON.parse(trimmed.slice(start, end + 1));
-    } catch (e) {
+    } catch {
       // Fallback si le JSON est mal formé
       return { question: trimmed };
     }
@@ -56,6 +74,10 @@ function extractJson(text: string): unknown {
 
 export async function POST(request: NextRequest) {
   try {
+    // Les écrits envoyés sont privés et l'appel coûte : réservé aux personnes connectées.
+    const auth = await requireUser();
+    if (auth.response) return auth.response;
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: "Clé API manquante" }, { status: 500 });
 
@@ -70,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     const prompt = `
 Tu es un bot narratif bienveillant et poétique pour une application d’introspection nommée Kaika.
-Tu mènes un dialogue guidé, progressif, en 3 périodes : Enfance → Adolescence → Aujourd’hui.
+Tu accompagnes l'écriture d'un récit de vie, en 4 périodes : Enfance → Adolescence → Jeune adulte → Aujourd’hui.
 
 Ta mission :
 1. Analyse la DERNIÈRE réponse de l'utilisateur dans l'historique ci-dessous.
@@ -120,15 +142,14 @@ Exemple de format :
     
     if (!rawText) throw new Error("Réponse vide de Gemini");
 
-    const parsed = extractJson(rawText) as any;
-    
-    return NextResponse.json({
-      question: parsed.question || "Je t'écoute...",
-      tagsPatch: parsed.tagsPatch
-    });
+    const parsed = extractJson(rawText) as Partial<GeminiStoryResponse>;
 
-  } catch (error: any) {
+    return NextResponse.json({
+      question: typeof parsed.question === "string" && parsed.question.trim() ? parsed.question : "Je t'écoute...",
+      tagsPatch: parsed.tagsPatch,
+    });
+  } catch (error: unknown) {
     console.error("[Gemini Story] Erreur route:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Erreur interne" }, { status: 500 });
   }
 }

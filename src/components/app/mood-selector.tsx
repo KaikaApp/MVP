@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { MOODS } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { spatialFast } from "@/components/m3";
 
 interface MoodSelectorProps {
   value: string;
@@ -13,10 +14,10 @@ interface MoodSelectorProps {
 export function MoodSelector({ value, onChange, className }: MoodSelectorProps) {
   return (
     <div className={cn("space-y-3", className)}>
-      <label className="text-sm font-medium text-text-secondary">
+      <label id="mood-selector-label" className="type-label-l text-m3-on-surface-variant">
         Comment te sens-tu ?
       </label>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-labelledby="mood-selector-label">
         {MOODS.map((mood) => {
           const isSelected = value === mood.value;
           return (
@@ -24,16 +25,26 @@ export function MoodSelector({ value, onChange, className }: MoodSelectorProps) 
               key={mood.value}
               type="button"
               onClick={() => onChange(mood.value)}
+              aria-pressed={isSelected}
               className={cn(
-                "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all border",
+                "state-layer flex h-10 items-center gap-2 border pl-2.5 pr-4 type-label-l transition-colors duration-200",
                 isSelected
-                  ? "bg-lilas-100 border-lilas-300 text-lilas-500 shadow-soft"
-                  : "bg-white border-cream-200 text-text-secondary hover:border-lilas-200 hover:bg-lilas-50"
+                  ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container"
+                  : "border-m3-outline-variant bg-transparent text-m3-on-surface-variant hover:text-m3-on-surface"
               )}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+              initial={false}
+              animate={{ borderRadius: isSelected ? 20 : 10 }}
+              whileTap={{ scale: 0.94 }}
+              transition={spatialFast}
             >
-              <span className="text-lg mood-emoji">{mood.emoji}</span>
+              <motion.span
+                className="text-lg mood-emoji"
+                animate={isSelected ? { scale: [1, 1.3, 1], rotate: [0, -12, 0] } : { scale: 1, rotate: 0 }}
+                transition={{ duration: 0.45 }}
+                aria-hidden="true"
+              >
+                {mood.emoji}
+              </motion.span>
               <span>{mood.label}</span>
             </motion.button>
           );
@@ -58,7 +69,7 @@ export function MoodBadge({ mood, className, showLabel = true }: MoodBadgeProps)
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium",
+        "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 type-label-m",
         getMoodBgColor(mood),
         className
       )}
@@ -70,17 +81,18 @@ export function MoodBadge({ mood, className, showLabel = true }: MoodBadgeProps)
 }
 
 function getMoodBgColor(mood: string): string {
+  // Rôles tonals M3 (suivent le thème clair/sombre)
   const colors: Record<string, string> = {
-    happy: "bg-peach-100 text-coral-400",
-    sad: "bg-lilas-100 text-lilas-500",
-    calm: "bg-kaika-mint-100 text-kaika-mint-600",
-    excited: "bg-peach-200 text-coral-400",
-    anxious: "bg-lilas-200 text-lilas-500",
-    grateful: "bg-kaika-mint-200 text-kaika-mint-700",
-    inspired: "bg-gradient-to-r from-lilas-100 to-peach-100 text-lilas-500",
-    reflective: "bg-cream-200 text-text-secondary",
-    loved: "bg-rose-100 text-rose-600",
-    peaceful: "bg-kaika-mint-100 text-kaika-mint-600",
+    happy: "bg-m3-tertiary-container text-m3-on-tertiary-container",
+    sad: "bg-m3-secondary-container text-m3-on-secondary-container",
+    calm: "bg-m3-success-container text-m3-on-success-container",
+    excited: "bg-m3-tertiary-container text-m3-on-tertiary-container",
+    anxious: "bg-m3-secondary-container text-m3-on-secondary-container",
+    grateful: "bg-m3-success-container text-m3-on-success-container",
+    inspired: "bg-m3-primary-container text-m3-on-primary-container",
+    reflective: "bg-m3-surface-container-highest text-m3-on-surface-variant",
+    loved: "bg-m3-primary-container text-m3-on-primary-container",
+    peaceful: "bg-m3-success-container text-m3-on-success-container",
   };
-  return colors[mood] || "bg-cream-200 text-text-secondary";
+  return colors[mood] || "bg-m3-surface-container-highest text-m3-on-surface-variant";
 }

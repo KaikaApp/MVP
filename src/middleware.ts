@@ -7,7 +7,7 @@ import { updateSession } from "@/lib/supabase/middleware";
  * En mode MVP (true), les routes non-MVP sont bloquées et redirigent vers /dashboard
  * Changer en false pour activer toutes les fonctionnalités
  */
-const IS_MVP_MODE = true;
+const IS_MVP_MODE = false;
 
 // Routes bloquées en mode MVP (seront redirigées vers /dashboard)
 const NON_MVP_ROUTES = [
@@ -16,6 +16,7 @@ const NON_MVP_ROUTES = [
   "/complice",
   "/coedition",
   "/sos",
+  "/emma",
   "/atelier/stickers",
   "/atelier/totems",
   "/atelier/packs",
@@ -23,13 +24,13 @@ const NON_MVP_ROUTES = [
 ];
 
 // APIs bloquées en mode MVP
+// (/api/sos et /api/emma n'existent plus ; /api/complice ne contient plus que
+// /api/complice/sos, qui reste bloquée en mode MVP.)
 const NON_MVP_API_ROUTES = [
   "/api/story",
   "/api/fables",
   "/api/complice",
   "/api/coedition",
-  "/api/sos",
-  "/api/emma",
 ];
 
 /**
@@ -92,7 +93,10 @@ export const config = {
      * - favicon.ico (favicon file)
      * - public files
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Exclus aussi : les pistes d'ambiance (mp3, flac), les fichiers JSON
+    // publics et /.well-known/ (association d'app iOS, sans redirection ni
+    // session).
+    "/((?!_next/static|_next/image|favicon.ico|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3|flac|json)$).*)",
   ],
 };
 

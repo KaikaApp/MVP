@@ -9,8 +9,6 @@ import {
   Loader2,
   Cloud,
   Check,
-  Clock,
-  Users,
   MessageSquare,
   History,
   Edit3,
@@ -23,6 +21,9 @@ import { CollaborativeEditor } from "@/components/coedition/CollaborativeEditor"
 import { PresenceList } from "@/components/coedition/PresenceList";
 import { CommentPanel } from "@/components/coedition/CommentPanel";
 import { VersionPanel } from "@/components/coedition/VersionPanel";
+import { CoeditionLoader } from "@/components/coedition/m3-ui";
+import { effectsDefault, enterUp, spatialDefault, spatialFast } from "@/components/m3";
+import { cn } from "@/lib/utils";
 
 type RightPanel = "none" | "comments" | "versions";
 
@@ -80,90 +81,106 @@ export default function DocumentPage() {
   }, []);
 
   if (loading || !currentDocument || !currentProject) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex flex-col items-center gap-4"
-        >
-          <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-          <p className="text-text-muted">Chargement du document...</p>
-        </motion.div>
-      </div>
-    );
+    return <CoeditionLoader label="Chargement du document..." />;
   }
 
   const unresolvedComments = comments.filter(c => !c.is_resolved).length;
 
+  const panelButtonClass = (active: boolean) =>
+    cn(
+      "state-layer relative inline-flex h-10 w-10 items-center justify-center transition-[border-radius,background-color,color] duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
+      active
+        ? "rounded-[12px] bg-m3-secondary-container text-m3-on-secondary-container"
+        : "rounded-full text-m3-on-surface-variant"
+    );
+
+  const modeButtonClass = (active: boolean) =>
+    cn(
+      "state-layer flex h-10 items-center gap-1.5 px-3 type-label-l transition-colors sm:px-4",
+      active
+        ? "bg-m3-secondary-container text-m3-on-secondary-container"
+        : "text-m3-on-surface-variant"
+    );
+
   return (
-    <div className="h-screen flex flex-col bg-white">
-      {/* Header */}
-      <header className="flex-none border-b border-cream-200 bg-white/95 backdrop-blur-sm z-10">
-        <div className="flex items-center justify-between px-4 py-3">
+    <motion.div
+      className="flex h-[calc(100dvh-7rem)] min-h-[32rem] flex-col overflow-hidden rounded-[28px] bg-m3-surface-container-low text-m3-on-surface elev-1 lg:h-[calc(100dvh-4rem)]"
+      {...enterUp(0, 16)}
+    >
+      {/* En-tête */}
+      <header className="z-10 flex-none border-b border-m3-outline-variant/60 bg-m3-surface-container">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 sm:px-4">
           {/* Navigation */}
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <Link
               href={`/coedition/${projectId}`}
-              className="p-2 hover:bg-cream-100 rounded-lg transition-colors"
+              className="state-layer flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-m3-on-surface-variant"
+              aria-label={`Retour au projet ${currentProject.title}`}
+              title="Retour au projet"
             >
-              <ArrowLeft className="w-5 h-5 text-text-muted" />
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </Link>
             
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="page-title min-w-0 truncate">
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <h1 className="min-w-0 truncate type-title-l text-m3-on-surface">
                   {currentDocument.title}
                 </h1>
                 <span 
-                  className="w-3 h-3 rounded-full"
+                  className="h-3 w-3 shrink-0 rounded-full"
                   style={{ backgroundColor: currentProject.cover_color }}
+                  aria-hidden="true"
                 />
               </div>
-              <p className="text-xs text-text-muted">
+              <p className="truncate type-body-s text-m3-on-surface-variant">
                 {currentProject.title}
               </p>
             </div>
           </div>
 
-          {/* Centre - Status de sauvegarde */}
-          <div className="flex items-center gap-4">
-            <AnimatePresence mode="wait">
-              {isSaving ? (
-                <motion.div
-                  key="saving"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-1.5 text-xs text-text-muted"
-                >
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Sauvegarde...</span>
-                </motion.div>
-              ) : lastSavedAt ? (
-                <motion.div
-                  key="saved"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-1.5 text-xs text-emerald-600"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Sauvegardé</span>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="cloud"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-1.5 text-xs text-text-light"
-                >
-                  <Cloud className="w-3.5 h-3.5" />
-                  <span>Brouillon</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+          {/* Centre - État de sauvegarde et présence */}
+          <div className="flex items-center gap-3">
+            <div className="min-w-[6.5rem]" role="status" aria-live="polite">
+              <AnimatePresence mode="wait" initial={false}>
+                {isSaving ? (
+                  <motion.span
+                    key="saving"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ y: spatialFast, opacity: effectsDefault }}
+                    className="flex h-8 items-center gap-1.5 rounded-full bg-m3-surface-container-highest px-3 type-label-m text-m3-on-surface-variant"
+                  >
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <span>Sauvegarde...</span>
+                  </motion.span>
+                ) : lastSavedAt ? (
+                  <motion.span
+                    key="saved"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ y: spatialFast, opacity: effectsDefault }}
+                    className="flex h-8 items-center gap-1.5 rounded-full bg-m3-success-container px-3 type-label-m text-m3-on-success-container"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Sauvegardé</span>
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="cloud"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ y: spatialFast, opacity: effectsDefault }}
+                    className="flex h-8 items-center gap-1.5 rounded-full px-3 type-label-m text-m3-on-surface-variant"
+                  >
+                    <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Brouillon</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </div>
 
             {/* Présence */}
             <PresenceList users={presence} />
@@ -171,69 +188,85 @@ export default function DocumentPage() {
 
           {/* Actions droite */}
           <div className="flex items-center gap-2">
-            {/* Mode d'édition */}
+            {/* Mode d'édition (bouton segmenté M3) */}
             {canEdit && (
-              <div className="flex items-center bg-cream-100 rounded-lg p-1">
+              <div
+                className="flex items-center overflow-hidden rounded-full border border-m3-outline-variant"
+                role="group"
+                aria-label="Mode d'écriture"
+              >
                 <button
+                  type="button"
                   onClick={() => setEditorMode("edit")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                    editorMode === "edit"
-                      ? "bg-white text-indigo-600 shadow-sm"
-                      : "text-text-muted hover:text-text-primary"
-                  }`}
+                  aria-pressed={editorMode === "edit"}
+                  className={modeButtonClass(editorMode === "edit")}
                 >
-                  <Edit3 className="w-4 h-4" />
+                  {editorMode === "edit" ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Edit3 className="h-4 w-4" aria-hidden="true" />
+                  )}
                   <span>Édition</span>
                 </button>
+                <span className="h-10 w-px bg-m3-outline-variant" aria-hidden="true" />
                 <button
+                  type="button"
                   onClick={() => setEditorMode("suggest")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                    editorMode === "suggest"
-                      ? "bg-white text-amber-600 shadow-sm"
-                      : "text-text-muted hover:text-text-primary"
-                  }`}
+                  aria-pressed={editorMode === "suggest"}
+                  className={modeButtonClass(editorMode === "suggest")}
                 >
-                  <PenTool className="w-4 h-4" />
+                  {editorMode === "suggest" ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <PenTool className="h-4 w-4" aria-hidden="true" />
+                  )}
                   <span>Suggestion</span>
                 </button>
               </div>
             )}
 
             {!canEdit && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-cream-100 rounded-lg text-sm text-text-muted">
-                <Eye className="w-4 h-4" />
+              <span className="flex h-8 items-center gap-1.5 rounded-full bg-m3-surface-container-highest px-3 type-label-m text-m3-on-surface-variant">
+                <Eye className="h-4 w-4" aria-hidden="true" />
                 <span>Lecture seule</span>
-              </div>
+              </span>
             )}
 
             {/* Panneaux latéraux */}
-            <div className="flex items-center gap-1 ml-2">
+            <div className="ml-1 flex items-center gap-1">
               {canComment && (
                 <button
+                  type="button"
                   onClick={() => togglePanel("comments")}
-                  className={`relative p-2 rounded-lg transition-colors ${
-                    rightPanel === "comments"
-                      ? "bg-indigo-100 text-indigo-600"
-                      : "hover:bg-cream-100 text-text-muted"
-                  }`}
+                  aria-label={
+                    unresolvedComments > 0
+                      ? `Commentaires (${unresolvedComments} non résolus)`
+                      : "Commentaires"
+                  }
+                  aria-pressed={rightPanel === "comments"}
+                  title="Commentaires"
+                  className={panelButtonClass(rightPanel === "comments")}
                 >
-                  <MessageSquare className="w-5 h-5" />
+                  <MessageSquare className="h-5 w-5" aria-hidden="true" />
                   {unresolvedComments > 0 && (
-                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-indigo-500 text-white text-xs rounded-full flex items-center justify-center">
+                    <span
+                      className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-m3-error px-1 type-label-s text-m3-on-error"
+                      aria-hidden="true"
+                    >
                       {unresolvedComments}
                     </span>
                   )}
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => togglePanel("versions")}
-                className={`p-2 rounded-lg transition-colors ${
-                  rightPanel === "versions"
-                    ? "bg-indigo-100 text-indigo-600"
-                    : "hover:bg-cream-100 text-text-muted"
-                }`}
+                aria-label="Historique des versions"
+                aria-pressed={rightPanel === "versions"}
+                title="Historique"
+                className={panelButtonClass(rightPanel === "versions")}
               >
-                <History className="w-5 h-5" />
+                <History className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -241,11 +274,9 @@ export default function DocumentPage() {
       </header>
 
       {/* Contenu principal */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="relative flex flex-1 overflow-hidden">
         {/* Éditeur */}
-        <main className={`flex-1 overflow-hidden transition-all ${
-          rightPanel !== "none" ? "mr-80" : ""
-        }`}>
+        <main className="min-w-0 flex-1 overflow-hidden">
           <CollaborativeEditor
             document={currentDocument}
             readOnly={!canEdit}
@@ -253,33 +284,35 @@ export default function DocumentPage() {
           />
         </main>
 
-        {/* Panneau latéral */}
+        {/* Panneau latéral (superposé sur mobile, dans le flux sur grand écran) */}
         <AnimatePresence>
           {rightPanel !== "none" && (
             <motion.aside
               initial={{ width: 0, opacity: 0 }}
               animate={{ width: 320, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
-              className="fixed right-0 top-[73px] bottom-0 w-80 border-l border-cream-200 bg-white overflow-hidden"
+              transition={{ width: spatialDefault, opacity: effectsDefault }}
+              className="absolute inset-y-0 right-0 z-20 max-w-full shrink-0 overflow-hidden border-l border-m3-outline-variant/60 bg-m3-surface-container-low elev-3 lg:static lg:!shadow-none"
+              aria-label={rightPanel === "comments" ? "Commentaires" : "Historique des versions"}
             >
-              {rightPanel === "comments" && (
-                <CommentPanel 
-                  documentId={docId}
-                  onClose={() => setRightPanel("none")}
-                />
-              )}
-              {rightPanel === "versions" && (
-                <VersionPanel 
-                  documentId={docId}
-                  onClose={() => setRightPanel("none")}
-                />
-              )}
+              <div className="h-full w-80 max-w-[100vw]">
+                {rightPanel === "comments" && (
+                  <CommentPanel 
+                    documentId={docId}
+                    onClose={() => setRightPanel("none")}
+                  />
+                )}
+                {rightPanel === "versions" && (
+                  <VersionPanel 
+                    documentId={docId}
+                    onClose={() => setRightPanel("none")}
+                  />
+                )}
+              </div>
             </motion.aside>
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 }
-
-

@@ -2,9 +2,16 @@
 
 import { useEffect, useState, useRef, useContext } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { NavigationLoadingContext } from "@/contexts/navigation-loading-context";
 import { KaikaLogo } from "@/components/app/kaika-logo";
+import { MorphShape } from "@/components/landing/m3/MorphShape";
+import { effectsDefault, spatialDefault, spatialFast } from "@/components/landing/m3/motion";
+import { LANDING_ROOT_ID, THEME_ATTR } from "@/components/landing/m3/theme-script";
+import type { ShapeName } from "@/components/landing/m3/shapes";
+
+/** Séquence du loading indicator M3 Expressive (formes qui morphent en tournant). */
+const LOADING_SHAPES: ShapeName[] = ["cookie9", "pentagon", "pill", "sunny", "cookie4", "gem", "softBurst"];
 
 // Composant interne exporté pour être utilisé dans le wrapper
 export function NavigationLoadingInner() {
@@ -16,6 +23,9 @@ export function NavigationLoadingInner() {
   const [localLoading, setLocalLoading] = useState(false);
   const currentPathRef = useRef(pathname);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Affichage différé (150 ms) d'une navigation en cours : partagé pour pouvoir
+  // l'annuler si la page change avant que le délai ne soit écoulé.
+  const pendingShowRef = useRef<NodeJS.Timeout | null>(null);
   
   // Utiliser le loading du contexte ou local
   const isLoading = contextLoading || localLoading;
@@ -23,6 +33,12 @@ export function NavigationLoadingInner() {
   useEffect(() => {
     // Mettre à jour la référence du pathname actuel
     currentPathRef.current = pathname;
+    // Navigation terminée avant le délai d'affichage : ne pas afficher le loader
+    // (sinon il s'affichait après l'arrêt et restait bloqué jusqu'à la navigation suivante).
+    if (pendingShowRef.current) {
+      clearTimeout(pendingShowRef.current);
+      pendingShowRef.current = null;
+    }
   }, [pathname]);
 
   useEffect(() => {
@@ -79,7 +95,6 @@ export function NavigationLoadingInner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    let loadingTimeout: NodeJS.Timeout | null = null;
     const checkInterval: NodeJS.Timeout | null = null;
 
     // Intercepter les clics sur les liens Next.js
@@ -110,11 +125,12 @@ export function NavigationLoadingInner() {
           !e.shiftKey
         ) {
           // Nettoyer les timeouts précédents
-          if (loadingTimeout) clearTimeout(loadingTimeout);
+          if (pendingShowRef.current) clearTimeout(pendingShowRef.current);
           if (checkInterval) clearInterval(checkInterval);
 
           // Délai de 150ms avant d'afficher le loader (pour éviter les flashs sur navigations rapides)
-          loadingTimeout = setTimeout(() => {
+          pendingShowRef.current = setTimeout(() => {
+            pendingShowRef.current = null;
             setLocalLoading(true);
           }, 150);
         }
@@ -126,77 +142,54 @@ export function NavigationLoadingInner() {
 
     return () => {
       document.removeEventListener("click", handleClick, true);
-      if (loadingTimeout) clearTimeout(loadingTimeout);
+      if (pendingShowRef.current) clearTimeout(pendingShowRef.current);
       if (checkInterval) clearInterval(checkInterval);
     };
   }, []);
 
+  // L'overlay est monté hors de la racine M3 (layout racine) : il reprend le
+  // thème actif de l'app (clair / sombre / système) sur son propre conteneur `.m3`.
+  const theme =
+    isLoading && typeof document !== "undefined"
+      ? document.getElementById(LANDING_ROOT_ID)?.getAttribute(THEME_ATTR) ?? undefined
+      : undefined;
+
   return (
-    <AnimatePresence>
-      {isLoading && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-white/80 backdrop-blur-sm"
-          aria-live="polite"
-          aria-label="Chargement de la page"
-        >
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {isLoading && (
           <motion.div
-            className="flex flex-col items-center gap-4"
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            transition={{ duration: 0.3 }}
+            key="navigation-loading"
+            className="m3 pointer-events-none fixed inset-x-0 top-0 z-[100] flex justify-center px-4 pt-[calc(env(safe-area-inset-top)+4.75rem)] lg:pt-5"
+            data-landing-theme={theme}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: effectsDefault }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
           >
-            {/* Logo animé */}
             <motion.div
-              className="w-16 h-16"
-              animate={{
-                scale: [1, 1.1, 1],
-                rotate: [0, 5, -5, 0],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-3 rounded-full bg-m3-surface-container-high py-2 pl-2 pr-5 text-m3-on-surface elev-3"
+              initial={{ y: -16, scale: 0.85 }}
+              animate={{ y: 0, scale: 1, transition: spatialFast }}
+              exit={{ y: -8, scale: 0.92, transition: spatialDefault }}
             >
-              <KaikaLogo size={64} className="rounded-2xl shadow-kaika" priority />
+              {/* Loading indicator M3 Expressive « contenu » : forme qui morphe dans un cercle tonal */}
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-m3-primary-container" aria-hidden="true">
+                <MorphShape
+                  cycle={LOADING_SHAPES}
+                  interval={650}
+                  spin={70}
+                  transition={spatialDefault}
+                  className="h-7 w-7 text-m3-primary"
+                />
+              </span>
+              <KaikaLogo size={20} alt="" className="hidden shrink-0 rounded-[6px] sm:block" />
+              <span className="type-label-l">Chargement de la page…</span>
             </motion.div>
-
-            {/* Barre de progression */}
-            <div className="w-48 h-1 bg-kaika-slate-100 rounded-full overflow-hidden">
-              <motion.div
-                className="h-full bg-gradient-to-r from-kaika-lavender-500 via-kaika-peach-400 to-kaika-mint-400"
-                initial={{ width: "0%" }}
-                animate={{
-                  width: ["0%", "70%", "100%"],
-                }}
-                transition={{
-                  duration: 1.5,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-              />
-            </div>
-
-            {/* Texte de chargement */}
-            <motion.p
-              className="text-sm text-kaika-slate-600 font-medium"
-              animate={{ opacity: [0.5, 1, 0.5] }}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            >
-              Chargement...
-            </motion.p>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

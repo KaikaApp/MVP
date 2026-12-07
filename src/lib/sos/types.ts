@@ -1,271 +1,138 @@
-// Types pour la fonctionnalité SOS Communautaire
+// ============================================
+// TYPES SOS - Kaika
+// Modèle commun web / mobile (sos_rooms, sos_messages, sos_listeners,
+// sos_reports, sos_suspensions, sos_room_ratings ; RPC claim_sos_room et
+// close_sos_room). Référence : lib/features/sos/data/sos_repository.dart.
+// ============================================
 
-export type SOSRequestStatus = 'waiting' | 'matched' | 'closed' | 'cancelled' | 'expired';
-export type SOSConversationStatus = 'active' | 'ended' | 'reported';
-export type SOSReportReason = 'inappropriate' | 'harassment' | 'dangerous' | 'spam' | 'other';
-export type SOSReportStatus = 'pending' | 'reviewed' | 'actioned' | 'dismissed';
+export type SOSIntent = "talk" | "listen" | "calm" | "company";
 
-// === Entités principales ===
+export const SOS_INTENTS: { key: SOSIntent; label: string; emoji: string }[] = [
+  { key: "talk", label: "J'ai besoin de parler", emoji: "💬" },
+  { key: "listen", label: "Je veux juste être écouté", emoji: "👂" },
+  { key: "calm", label: "J'ai besoin de me calmer", emoji: "🌊" },
+  { key: "company", label: "Je ne veux pas rester seul", emoji: "🤝" },
+];
 
-export interface SOSListenerStatus {
-  user_id: string;
-  is_available: boolean;
-  available_since: string | null;
-  max_concurrent_chats: number;
-  total_conversations: number;
-  average_rating: number;
-  created_at: string;
-  updated_at: string;
+export function intentLabel(intent: string | null | undefined): string {
+  return SOS_INTENTS.find((i) => i.key === intent)?.label ?? "Besoin de parler";
 }
 
-export interface SOSRequest {
+export function intentEmoji(intent: string | null | undefined): string {
+  return SOS_INTENTS.find((i) => i.key === intent)?.emoji ?? "💬";
+}
+
+export type SOSRoomStatus = "waiting" | "active" | "closed";
+
+export interface SOSRoom {
   id: string;
-  user_id: string;
-  status: SOSRequestStatus;
-  charter_accepted_at: string;
-  matched_at: string | null;
-  closed_at: string | null;
+  owner_id: string;
+  listener_id: string | null;
+  intent: SOSIntent | null;
+  status: SOSRoomStatus;
   created_at: string;
+  opened_at: string | null;
+  closed_at?: string | null;
 }
 
-export interface SOSConversation {
-  id: string;
-  request_id: string;
-  requester_id: string;
-  listener_id: string;
-  requester_display_name: string | null;
-  listener_display_name: string | null;
-  status: SOSConversationStatus;
-  audio_enabled: boolean;
-  started_at: string;
-  ended_at: string | null;
-  ended_by: string | null;
-  duration_seconds: number | null;
-  created_at: string;
-}
+export const SOS_ROOM_COLUMNS = "id, owner_id, listener_id, intent, status, created_at, opened_at, closed_at";
 
 export interface SOSMessage {
   id: string;
-  conversation_id: string;
-  sender_id: string;
+  room_id: string;
+  owner_id: string;
   content: string;
-  is_system_message: boolean;
   created_at: string;
 }
 
-export interface SOSReport {
-  id: string;
-  conversation_id: string;
-  reporter_id: string;
-  reported_user_id: string;
-  reason: SOSReportReason;
-  description: string | null;
-  status: SOSReportStatus;
-  reviewed_at: string | null;
-  reviewed_by: string | null;
-  action_taken: string | null;
-  created_at: string;
+export const SOS_MESSAGE_COLUMNS = "id, room_id, owner_id, content, created_at";
+
+export interface SOSListener {
+  charter_accepted_at: string;
+  is_available: boolean;
+  charter_version: number;
 }
 
-export interface SOSBlock {
-  id: string;
-  blocker_id: string;
-  blocked_id: string;
-  conversation_id: string | null;
-  created_at: string;
-}
+/** Version courante de la charte écoutant (sos_charter_version()). */
+export const SOS_CHARTER_VERSION = 2;
 
-export interface SOSConversationRating {
-  id: string;
-  conversation_id: string;
-  rater_id: string;
-  rating: number | null;
-  was_helpful: boolean | null;
-  created_at: string;
-}
+/** Durée d'un échange (sos_room_expires_at). */
+export const SOS_SESSION_MINUTES = 30;
+export const SOS_MESSAGE_MAX_LENGTH = 2000;
 
-// === États UI ===
-
-export type SOSUIState = 
-  | 'idle'              // Pas de demande/conversation active
-  | 'accepting_charter' // Affichage de la charte à accepter
-  | 'waiting'           // Recherche d'un écoutant
-  | 'matched'           // Mise en relation établie
-  | 'in_conversation'   // Conversation en cours
-  | 'ended'             // Conversation terminée
-  | 'reporting'         // Signalement en cours
-  | 'rating';           // Évaluation post-conversation
-
-export type SOSListenerUIState =
-  | 'offline'           // Non disponible pour écouter
-  | 'available'         // Disponible et en attente
-  | 'in_conversation'   // En conversation active
-  | 'max_reached';      // Limite de conversations atteinte
-
-// === Payloads API ===
-
-export interface CreateSOSRequestPayload {
-  displayName?: string;
-}
-
-export interface AcceptSOSRequestPayload {
-  requestId: string;
-  displayName?: string;
-}
-
-export interface SendSOSMessagePayload {
-  conversationId: string;
-  content: string;
-}
-
-export interface EndSOSConversationPayload {
-  conversationId: string;
-}
-
-export interface CreateSOSReportPayload {
-  conversationId: string;
-  reportedUserId: string;
-  reason: SOSReportReason;
-  description?: string;
-}
-
-export interface BlockSOSUserPayload {
-  blockedUserId: string;
-  conversationId?: string;
-}
-
-export interface RateSOSConversationPayload {
-  conversationId: string;
-  rating?: number;
-  wasHelpful?: boolean;
-}
-
-// === Réponses API ===
-
-export interface SOSRequestResponse {
-  success: boolean;
-  data?: SOSRequest;
-  error?: string;
-}
-
-export interface SOSConversationResponse {
-  success: boolean;
-  data?: SOSConversation;
-  error?: string;
-}
-
-export interface SOSMatchResponse {
-  success: boolean;
-  data?: {
-    conversation: SOSConversation;
-    partnerDisplayName: string;
-  };
-  error?: string;
-}
-
-// === Configuration ===
-
-export const SOS_CONFIG = {
-  // Durée max d'attente avant expiration (en ms)
-  MAX_WAITING_TIME: 15 * 60 * 1000, // 15 minutes
-  
-  // Intervalle de polling pour vérifier le matching (en ms)
-  POLLING_INTERVAL: 3000, // 3 secondes
-  
-  // Nombre max de conversations simultanées pour un écoutant
-  MAX_CONCURRENT_CHATS: 3,
-  
-  // Mots-clés qui déclenchent les ressources externes
-  CRITICAL_KEYWORDS: [
-    'suicide', 'suicider', 'mourir', 'me tuer', 'en finir',
-    'automutilation', 'me faire du mal', 'plus envie de vivre',
-    'overdose', 'médicaments', 'sauter', 'me jeter'
-  ],
-  
-  // Ressources d'urgence
-  EMERGENCY_RESOURCES: {
-    title: "Ressources d'aide",
-    message: "Si tu traverses un moment très difficile, des professionnels sont disponibles 24h/24 :",
-    links: [
-      { name: "SOS Amitié", phone: "09 72 39 40 50", description: "Écoute 24h/24" },
-      { name: "Fil Santé Jeunes", phone: "0 800 235 236", description: "Gratuit et anonyme" },
-      { name: "3114", phone: "3114", description: "Numéro national de prévention du suicide" },
-    ]
-  }
-} as const;
-
-// === Messages système ===
-
-export const SOS_MESSAGES = {
-  // Charte de bienveillance
-  charter: {
-    title: "Charte de bienveillance",
-    points: [
-      "🤝 Écoute bienveillante et non jugeante",
-      "🔒 Respect de la confidentialité",
-      "⚠️ Pas de conseils médicaux, juridiques ou thérapeutiques",
-      "💜 Respect mutuel et anonymat partiel (prénom/pseudo)",
-      "🚨 Possibilité de signaler tout comportement inapproprié"
-    ],
-    disclaimer: "Cet espace est un lieu d'écoute entre utilisateurs. Ce n'est pas un service médical ou d'urgence."
+/** Charte écoutant v2 (sos_room.dart). */
+export const SOS_LISTENER_CHARTER: { title: string; text: string; emoji: string }[] = [
+  {
+    emoji: "👂",
+    title: "Écouter sans juger",
+    text: "Accueillir ce que l'autre vit, sans conseil imposé ni jugement.",
   },
-  
-  // Messages système dans le chat
-  system: {
-    connectionEstablished: "Tu es maintenant connecté·e avec une oreille bienveillante. Prends ton temps.",
-    conversationEnded: "La conversation a été terminée.",
-    partnerLeft: "L'autre personne a quitté la conversation.",
-    resourcesSuggestion: "Des ressources professionnelles sont disponibles si tu en as besoin.",
+  {
+    emoji: "🔒",
+    title: "Respecter l'anonymat",
+    text: "Ne jamais demander ni donner de nom, de numéro, d'adresse ou de réseau.",
   },
-  
-  // Messages UI
-  ui: {
-    waitingTitle: "Recherche en cours...",
-    waitingMessage: "Nous recherchons une oreille bienveillante pour toi.",
-    noListenerTitle: "Personne n'est disponible",
-    noListenerMessage: "Nos écoutants sont tous occupés. Réessaie dans quelques minutes.",
-    listenerModeTitle: "Mode écoute activé",
-    listenerModeMessage: "Tu recevras une notification quand quelqu'un aura besoin de parler.",
+  {
+    emoji: "🩺",
+    title: "Ne pas se substituer à un professionnel",
+    text: "Vous êtes une présence bienveillante, pas un thérapeute ni un médecin.",
   },
-  
-  // Raisons de signalement
-  reportReasons: {
-    inappropriate: "Comportement inapproprié",
-    harassment: "Harcèlement",
-    dangerous: "Propos dangereux",
-    spam: "Spam / Publicité",
-    other: "Autre"
+  {
+    emoji: "🚨",
+    title: "Orienter en cas de danger",
+    text: "Si la personne est en danger : 3114 (prévention du suicide), 15 (SAMU), 112, 119 (enfance en danger).",
+  },
+  {
+    emoji: "🚩",
+    title: "Signaler ce qui ne va pas",
+    text: "Un comportement déplacé se signale ; l'équipe Kaika examine chaque signalement.",
+  },
+  {
+    emoji: "💜",
+    title: "Prendre soin de vous",
+    text: "Vous pouvez terminer un échange à tout moment, et faire une pause quand il le faut.",
+  },
+];
+
+/** Moment où l'échange se ferme (opened_at + 30 min). */
+export function roomExpiresAt(room: Pick<SOSRoom, "opened_at">): number | null {
+  if (!room.opened_at) return null;
+  return new Date(room.opened_at).getTime() + SOS_SESSION_MINUTES * 60_000;
+}
+
+/** Secondes restantes avant la fermeture (0 si expiré). */
+export function secondsLeft(room: Pick<SOSRoom, "opened_at">, now = Date.now()): number {
+  const end = roomExpiresAt(room);
+  if (end === null) return SOS_SESSION_MINUTES * 60;
+  return Math.max(0, Math.floor((end - now) / 1000));
+}
+
+export function formatCountdown(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** Erreurs des garde-fous SOS → messages (sos_repository.dart). */
+export function sosErrorMessage(error: unknown): string {
+  const e = (error ?? {}) as { code?: string; message?: string; details?: string };
+  const blob = `${e.code ?? ""} ${e.message ?? ""} ${e.details ?? ""}`;
+  if (blob.includes("not_a_listener")) return "Seuls les écoutants engagés peuvent répondre à une demande.";
+  if (blob.includes("room_taken")) return "Quelqu'un vient de prendre cette demande.";
+  if (blob.includes("room_not_found")) return "Cette demande n'existe plus.";
+  if (blob.includes("cannot_support_self")) return "Vous ne pouvez pas répondre à votre propre demande.";
+  if (blob.includes("not_a_participant")) return "Vous ne participez pas à cet échange.";
+  if (blob.includes("listener_suspended")) {
+    return "Votre écoute est suspendue après des signalements. L'équipe Kaika revient vers vous.";
   }
-} as const;
-
-// === Helpers ===
-
-export function formatDuration(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
-export function containsCriticalKeywords(text: string): boolean {
-  const lowerText = text.toLowerCase();
-  return SOS_CONFIG.CRITICAL_KEYWORDS.some(keyword => 
-    lowerText.includes(keyword.toLowerCase())
-  );
-}
-
-export function getAnonymousDisplayName(name?: string | null): string {
-  if (name && name.trim()) {
-    // Prendre juste le prénom ou les 2 premiers mots
-    return name.trim().split(' ').slice(0, 2).join(' ');
+  if (blob.includes("sos_room_already_open")) return "Vous avez déjà une demande en cours.";
+  if (blob.includes("sos_daily_limit")) {
+    return "Vous avez fait plusieurs demandes aujourd'hui. Si c'est urgent, le 3114 répond jour et nuit, ou appelez le 15.";
   }
-  // Générer un pseudo aléatoire doux
-  const adjectives = ['Doux', 'Gentil', 'Calme', 'Serein', 'Bienveillant'];
-  const nouns = ['Papillon', 'Nuage', 'Étoile', 'Fleur', 'Rayon'];
-  const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
-  const noun = nouns[Math.floor(Math.random() * nouns.length)];
-  return `${adj} ${noun}`;
+  if (blob.includes("sos_contact_details")) {
+    return "Pas de numéro ni d'e-mail dans un échange : l'anonymat protège tout le monde.";
+  }
+  if (e.code === "42501") return "Cet échange est terminé.";
+  if (blob.includes("cannot_block_self")) return "Vous ne pouvez pas vous bloquer vous-même.";
+  return "Une erreur est survenue. Réessayez.";
 }
-
-
-
-

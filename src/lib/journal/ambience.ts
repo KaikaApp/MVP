@@ -1,3 +1,9 @@
+/**
+ * Bruit doux synthétisé (WebAudio). Ce n'est plus l'ambiance principale :
+ * les pistes réelles (public/sounds/) passent par `lib/ambiance/player.ts`,
+ * qui se replie ici si un fichier ne se charge pas, ou pour l'ambiance
+ * ancienne d'une note quand la piste correspondante est réservée à Kaika+.
+ */
 export type AmbiencePreset = "pluie" | "ocean" | "vent";
 
 export type AmbienceSettings = {

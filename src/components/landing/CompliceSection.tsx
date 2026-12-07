@@ -1,149 +1,197 @@
 "use client";
 
-import { Eye, EyeOff, CalendarDays, AlertCircle, Heart } from "lucide-react";
-import { ComplicePair } from "./illustrations/ComplicePair";
+import { motion } from "framer-motion";
+import { Eye, EyeOff, CalendarDays, AlertCircle } from "lucide-react";
+import {
+  Card,
+  MorphShape,
+  SectionHeader,
+  ShapeIcon,
+  effectsSlow,
+  inViewOnce,
+  spatialDefault,
+  spatialSlow,
+  type ShapeName,
+} from "./m3";
+
+const features: {
+  icon: typeof Eye;
+  title: string;
+  description: string;
+  shape: ShapeName;
+}[] = [
+  {
+    icon: EyeOff,
+    title: "Intimité préservée",
+    description:
+      "Écrivez côte à côte sans jamais voir ce que l'autre écrit. Un lien de confiance unique.",
+    shape: "cookie4",
+  },
+  {
+    icon: Eye,
+    title: "Présence douce",
+    description: "Voyez quand votre complice écrit grâce à des indicateurs discrets et chaleureux.",
+    shape: "circle",
+  },
+  {
+    icon: CalendarDays,
+    title: "Récap hebdomadaire",
+    description: "Recevez un résumé de votre semaine d'écriture partagée, sans contenu révélé.",
+    shape: "square",
+  },
+  {
+    icon: AlertCircle,
+    title: "Bouton SOS",
+    description:
+      "En cas de moment difficile, alertez votre complice discrètement pour recevoir du soutien.",
+    shape: "softBurst",
+  },
+];
+
+function Notebook({
+  side,
+  label,
+  dot,
+  tone,
+}: {
+  side: "left" | "right";
+  label: string;
+  dot: string;
+  tone: string;
+}) {
+  const from = side === "left" ? -70 : 70;
+  return (
+    <motion.div
+      className={`relative h-44 w-32 rounded-m3-xl p-3 shadow-xl sm:h-48 sm:w-36 ${tone}`}
+      initial={{ x: from, rotate: side === "left" ? -14 : 14, opacity: 0 }}
+      whileInView={{ x: 0, rotate: side === "left" ? -4 : 4, opacity: 1 }}
+      whileHover={{ rotate: 0, y: -6 }}
+      viewport={inViewOnce}
+      transition={{ ...spatialSlow, opacity: effectsSlow }}
+    >
+      <span className="absolute right-3 top-3 flex h-3 w-3">
+        <motion.span
+          className={`absolute inset-0 rounded-full ${dot}`}
+          animate={{ scale: [1, 2.4], opacity: [0.7, 0] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
+        />
+        <span className={`relative h-3 w-3 rounded-full ${dot}`} />
+      </span>
+      <div className="mt-7 space-y-2">
+        {["w-full", "w-4/5", "w-full", "w-3/4"].map((w, i) => (
+          <motion.div
+            key={i}
+            className={`h-1.5 rounded-full bg-white/50 ${w}`}
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={inViewOnce}
+            style={{ originX: 0 }}
+            transition={{ ...spatialDefault, delay: 0.5 + i * 0.12 }}
+          />
+        ))}
+      </div>
+      <span className="type-label-m absolute bottom-3 left-3 text-white/90">{label}</span>
+    </motion.div>
+  );
+}
 
 export function CompliceSection() {
   return (
-    <section
-      id="complice"
-      className="py-24 md:py-32 relative overflow-hidden"
-    >
-      {/* Background - Warm gradient */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: "linear-gradient(135deg, #3d3028 0%, #4a3d35 50%, #3d3028 100%)",
-        }}
-      />
+    <section id="complice" className="scroll-mt-nav relative px-2 py-6 sm:px-4">
+      <div className="relative overflow-hidden rounded-m3-xxl bg-m3-night py-20 text-m3-on-night md:py-28">
+        <MorphShape
+          cycle={["flower", "clover8", "cookie12"]}
+          interval={5000}
+          spin={30}
+          className="pointer-events-none absolute -left-24 top-10 h-72 w-72 text-m3-primary/10"
+        />
+        <MorphShape
+          cycle={["puffy", "sunny", "cookie9"]}
+          interval={5600}
+          spin={-30}
+          className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 text-m3-secondary/10"
+        />
 
-      {/* Decorative elements */}
-      <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-rose-300/30 to-transparent" />
-      <div className="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-lilas-300/30 to-transparent" />
-      <div className="absolute top-1/4 -left-20 w-40 h-40 rounded-full bg-rose-500/10 blur-3xl" />
-      <div className="absolute bottom-1/4 -right-20 w-40 h-40 rounded-full bg-lilas-500/10 blur-3xl" />
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+          <SectionHeader
+            dark
+            eyebrow="Écrire à deux"
+            title="Votre Complice d'écriture"
+            description="Partagez un espace d'écriture avec quelqu'un de précieux, sans jamais lire ce que l'autre écrit"
+            className="mb-14 md:mb-16"
+          />
 
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-white/10 text-rose-200 text-xs uppercase tracking-[0.15em] font-medium mb-4">
-            Écrire à deux
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-white mb-5">
-            Votre Complice d'écriture
-          </h2>
-          <p className="text-lg text-white/70 max-w-xl mx-auto">
-            Partagez un espace d'écriture avec quelqu'un de précieux, 
-            sans jamais lire ce que l'autre écrit
-          </p>
-        </div>
-
-        {/* Main content */}
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-          {/* Illustration */}
-          <div className="order-2 lg:order-1">
-            <div className="relative">
-              {/* Silhouettes connectées */}
-              <ComplicePair className="w-full max-w-xs mx-auto mb-6" />
-
-              {/* Two notebooks side by side */}
-              <div className="flex justify-center items-end gap-4">
-                {/* Notebook 1 */}
-                <div className="w-32 h-44 rounded-xl bg-gradient-to-br from-rose-200 to-rose-300 shadow-xl p-3 relative">
-                  <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-green-400" />
-                  <div className="space-y-2 mt-6">
-                    <div className="h-1.5 w-full bg-white/40 rounded" />
-                    <div className="h-1.5 w-4/5 bg-white/30 rounded" />
-                    <div className="h-1.5 w-full bg-white/40 rounded" />
-                    <div className="h-1.5 w-3/4 bg-white/30 rounded" />
-                  </div>
-                  <div className="absolute bottom-3 left-3">
-                    <span className="text-xs text-white/70">Vous</span>
-                  </div>
-                </div>
-
-                {/* Heart connection */}
-                <div className="flex items-center justify-center">
-                  <Heart className="w-8 h-8 text-rose-400 fill-rose-400" />
-                </div>
-
-                {/* Notebook 2 */}
-                <div className="w-32 h-44 rounded-xl bg-gradient-to-br from-lilas-200 to-lilas-300 shadow-xl p-3 relative">
-                  <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-amber-400" />
-                  <div className="space-y-2 mt-6">
-                    <div className="h-1.5 w-4/5 bg-white/40 rounded" />
-                    <div className="h-1.5 w-full bg-white/30 rounded" />
-                    <div className="h-1.5 w-3/4 bg-white/40 rounded" />
-                    <div className="h-1.5 w-full bg-white/30 rounded" />
-                  </div>
-                  <div className="absolute bottom-3 left-3">
-                    <span className="text-xs text-white/70">Complice</span>
-                  </div>
-                </div>
+          <div className="grid items-center gap-12 lg:grid-cols-2">
+            {/* Illustration */}
+            <div className="order-2 lg:order-1">
+              <div className="flex items-center justify-center gap-3 sm:gap-5">
+                <Notebook
+                  side="left"
+                  label="Vous"
+                  dot="bg-green-400"
+                  tone="bg-gradient-to-br from-rose-300 to-rose-400"
+                />
+                <motion.div
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
+                  viewport={inViewOnce}
+                  transition={{ ...spatialDefault, delay: 0.45 }}
+                >
+                  <motion.div
+                    animate={{ scale: [1, 1.14, 1, 1.08, 1] }}
+                    transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.6 }}
+                  >
+                    <MorphShape shape="heart" className="h-12 w-12 text-rose-400" />
+                  </motion.div>
+                </motion.div>
+                <Notebook
+                  side="right"
+                  label="Complice"
+                  dot="bg-amber-400"
+                  tone="bg-gradient-to-br from-lilas-300 to-lilas-500"
+                />
               </div>
 
-              {/* Presence indicators legend */}
-              <div className="flex justify-center gap-6 mt-6">
+              <div className="mt-8 flex justify-center gap-6">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
-                  <span className="text-xs text-white/60">En train d'écrire</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
+                  <span className="type-body-s text-m3-night-variant">En train d&apos;écrire</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                  <span className="text-xs text-white/60">Actif récemment</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                  <span className="type-body-s text-m3-night-variant">Actif récemment</span>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Features */}
-          <div className="order-1 lg:order-2">
-            <div className="space-y-4">
-              {[
-                {
-                  icon: EyeOff,
-                  title: "Intimité préservée",
-                  description: "Écrivez côte à côte sans jamais voir ce que l'autre écrit. Un lien de confiance unique.",
-                },
-                {
-                  icon: Eye,
-                  title: "Présence douce",
-                  description: "Voyez quand votre complice écrit grâce à des indicateurs discrets et chaleureux.",
-                },
-                {
-                  icon: CalendarDays,
-                  title: "Récap hebdomadaire",
-                  description: "Recevez un résumé de votre semaine d'écriture partagée, sans contenu révélé.",
-                },
-                {
-                  icon: AlertCircle,
-                  title: "Bouton SOS",
-                  description: "En cas de moment difficile, alertez votre complice discrètement pour recevoir du soutien.",
-                },
-              ].map((feature) => {
-                const IconComponent = feature.icon;
-                return (
-                  <div
-                    key={feature.title}
-                    className="p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all duration-300"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                        <IconComponent className="w-5 h-5 text-rose-300" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-white mb-1">
-                          {feature.title}
-                        </h3>
-                        <p className="text-sm text-white/60 leading-relaxed">
-                          {feature.description}
-                        </p>
-                      </div>
+            {/* Fonctionnalités */}
+            <ul className="order-1 space-y-3 lg:order-2">
+              {features.map((feature, i) => (
+                <Card
+                  key={feature.title}
+                  as="li"
+                  index={i}
+                  hoverLift={false}
+                  className="rounded-m3-xl border border-m3-on-night/10 bg-m3-on-night/5 p-5 transition-colors duration-300 hover:bg-m3-on-night/10"
+                >
+                  <div className="flex items-start gap-4">
+                    <ShapeIcon
+                      icon={feature.icon}
+                      shape={feature.shape}
+                      hoverShape="cookie9"
+                      fillClassName="fill-m3-primary-container"
+                      iconClassName="text-m3-on-primary-container"
+                      className="h-11 w-11"
+                      iconSize="h-5 w-5"
+                    />
+                    <div>
+                      <h3 className="type-title-m mb-1 text-m3-on-night">{feature.title}</h3>
+                      <p className="type-body-m text-m3-night-variant">{feature.description}</p>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </Card>
+              ))}
+            </ul>
           </div>
         </div>
       </div>

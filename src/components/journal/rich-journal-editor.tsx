@@ -20,8 +20,11 @@ import {
   PenLine,
   Target,
   ChevronDown,
+  Crown,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/m3/ui/button";
 import { cn } from "@/lib/utils";
 import {
   extractHeadingsFromHtml,
@@ -31,7 +34,22 @@ import {
   type JournalHeading,
 } from "@/lib/journal/richText";
 import type { JournalEditorMeta, JournalEditorValue, JournalTemplate } from "@/lib/journal/types";
-import { createAmbienceEngine, stopAmbienceEngine, type AmbienceEngine } from "@/lib/journal/ambience";
+import {
+  FRAMES,
+  MOBILE_PAPERS,
+  VISUAL_AMBIANCES,
+  WEB_PAPERS,
+  atelierPaperId,
+  editorStickerGroups,
+  effectivePaper,
+  notePaperId,
+  paperById,
+} from "@/lib/atelier/catalog";
+import { AMBIANCES, ambianceIdFromPreset, findAmbiance } from "@/lib/ambiance/catalog";
+import { canPlayAmbiance, useAmbiancePlayer } from "@/lib/ambiance/player";
+import { useAmbiancePrefs } from "@/lib/ambiance/prefs";
+import { usePremium } from "@/lib/shared/use-premium";
+import { useUserSettings } from "@/lib/stores/user-settings";
 import {
   Dialog,
   DialogContent,
@@ -39,7 +57,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/components/m3/ui/dialog";
 
 const DEFAULT_META: JournalEditorMeta = {
   fontFamily: "sans",
@@ -48,11 +66,14 @@ const DEFAULT_META: JournalEditorMeta = {
   textAlign: "left",
   textColor: "#3d3028",
   highlightColor: "#ffe8db",
-  themeId: "papier-cream",
+  // Pas de papier propre : la note suit le papier de l'Atelier.
   frameId: "none",
   bookmarks: [],
-  ambience: { enabled: false, preset: "pluie", volume: 0.18 },
+  ambience: { enabled: false, preset: "rain", volume: 0.5 },
 };
+
+/** Groupes de stickers (catalogue mobile, packs, classiques du web). */
+const STICKER_GROUPS = editorStickerGroups();
 
 // Options de polices façon Gmail
 const FONT_OPTIONS = [
@@ -86,21 +107,17 @@ function mapFontSizeToExecCommand(px: number): string {
   return "7";
 }
 
-function themeClass(meta: JournalEditorMeta) {
-  const themeId = meta.themeId;
-  if (themeId === "minimal") return "journal-theme-minimal";
-  if (themeId === "papier-rose") return "journal-theme-paper-rose";
-  if (themeId === "papier-lilas") return "journal-theme-paper-lilas";
-  if (themeId === "papier-cream") return "journal-theme-paper-cream";
-  if (themeId === "parchemin-ancien") return "journal-paper-parchemin";
-  if (themeId === "kraft-naturel") return "journal-paper-kraft";
-  if (themeId === "floral-subtil") return "journal-paper-floral";
-  if (themeId === "nocturne-profond") return "journal-paper-nocturne";
-  if (themeId === "manuscrit-encre") return "journal-paper-manuscrit";
-  if (themeId === "neige-douce") return "journal-paper-snow";
-  if (themeId === "prairie-fleurie") return "journal-paper-meadow";
-  if (themeId === "ciel-etoile") return "journal-paper-starry";
-  return "journal-theme-paper-cream";
+/**
+ * Sur un papier sombre, la couleur de texte PAR DÉFAUT (brun foncé) serait
+ * illisible : on l'éclaircit à l'affichage, sans toucher à la méta.
+ */
+function readableTextColor(color: string, paperIsDark: boolean) {
+  return paperIsDark && color.toLowerCase() === DEFAULT_META.textColor ? "#efe7e2" : color;
+}
+
+/** Papier affiché : celui de la note, sinon celui de l'Atelier. */
+function themeClass(meta: JournalEditorMeta, atelierPaper: string | undefined) {
+  return effectivePaper(meta.themeId, atelierPaper).className;
 }
 
 function frameClass(meta: JournalEditorMeta) {
@@ -178,8 +195,17 @@ export function RichJournalEditor({
   const [isEmpty, setIsEmpty] = useState(true);
   const [meta, setMeta] = useState<JournalEditorMeta>({ ...DEFAULT_META, ...initialMeta });
   const [headings, setHeadings] = useState<JournalHeading[]>([]);
-  const ambienceEngineRef = useRef<AmbienceEngine | null>(null);
-  const [ambiencePlaying, setAmbiencePlaying] = useState(false);
+  const router = useRouter();
+  const { isPremium } = usePremium();
+  const { settings: syncedSettings, loaded: settingsLoaded } = useUserSettings();
+  const atelierPaper = syncedSettings.atelier_paper_theme;
+  const ambiancePrefs = useAmbiancePrefs();
+  const playerId = useAmbiancePlayer((s) => s.currentId);
+  const playerPlaying = useAmbiancePlayer((s) => s.playing);
+  const playerVolume = useAmbiancePlayer((s) => s.volume);
+  const playerOrigin = useAmbiancePlayer((s) => s.origin);
+  const noteTrackId = ambianceIdFromPreset(meta.ambience?.preset) ?? "rain";
+  const ambiencePlaying = playerPlaying && playerId === noteTrackId;
   const [currentText, setCurrentText] = useState("");
   
   // Floating toolbar
@@ -329,46 +355,49 @@ export function RichJournalEditor({
     });
   };
 
-  const startAmbience = () => {
-    const settings = meta.ambience || { enabled: false, preset: "pluie", volume: 0.18 };
-    if (!settings.enabled) return;
-    if (ambienceEngineRef.current) return;
-    ambienceEngineRef.current = createAmbienceEngine({
-      enabled: settings.enabled,
-      preset: settings.preset,
-      volume: settings.volume,
+  /** Signale qu'un élément est réservé à Kaika+ (même message que le mobile). */
+  const premiumToast = (label: string) =>
+    toast(`« ${label} » sera disponible avec Kaika+.`, {
+      action: { label: "Découvrir", onClick: () => router.push("/kaika-plus") },
     });
-    setAmbiencePlaying(true);
+
+  /**
+   * Lance l'ambiance de la note dans le lecteur global (piste réelle, ou
+   * bruit doux de repli si la piste est réservée à Kaika+ : une note
+   * ancienne garde son ambiance).
+   */
+  const startAmbience = async (trackId: string = noteTrackId) => {
+    const allowed = canPlayAmbiance(trackId, isPremium);
+    if (!allowed) toast("Piste Kaika+ : un son doux la remplace pour cette note.");
+    const result = await useAmbiancePlayer.getState().play(trackId, { origin: "editor", synthetic: !allowed });
+    if (result === "blocked") toast.error("Le navigateur a bloqué le son. Réessayez.");
   };
 
   const stopAmbience = async () => {
-    const engine = ambienceEngineRef.current;
-    ambienceEngineRef.current = null;
-    setAmbiencePlaying(false);
-    await stopAmbienceEngine(engine);
+    await useAmbiancePlayer.getState().stop();
   };
 
+  // Lecture automatique à l'ouverture (« Lancer dans l'éditeur », réglage
+  // partagé avec le mobile) : l'ambiance de la note, sinon celle choisie
+  // dans l'Atelier. L'ambiance continue ensuite d'une page à l'autre.
+  const autoplayDone = useRef(false);
   useEffect(() => {
-    return () => {
-      void stopAmbienceEngine(ambienceEngineRef.current);
-      ambienceEngineRef.current = null;
-    };
-  }, []);
+    if (autoplayDone.current || !settingsLoaded) return;
+    autoplayDone.current = true;
+    if (!ambiancePrefs.autoplay || useAmbiancePlayer.getState().playing) return;
+    const own = meta.ambience?.enabled ? noteTrackId : null;
+    const id = own ?? ambiancePrefs.selectedId;
+    if (!id) return;
+    const allowed = canPlayAmbiance(id, isPremium);
+    if (!allowed && !own) return;
+    void useAmbiancePlayer.getState().play(id, { origin: "editor", synthetic: !allowed });
+  }, [settingsLoaded, ambiancePrefs.autoplay, ambiancePrefs.selectedId, meta.ambience?.enabled, noteTrackId, isPremium]);
 
+  // Désactiver l'ambiance de la note arrête la lecture qu'elle avait lancée.
   useEffect(() => {
-    if (!meta.ambience?.enabled && ambiencePlaying) {
-      void stopAmbience();
-    }
+    if (!meta.ambience?.enabled && playerOrigin === "editor" && playerPlaying) void stopAmbience();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta.ambience?.enabled]);
-
-  useEffect(() => {
-    if (!meta.ambience?.enabled) return;
-    if (!ambiencePlaying) return;
-    void (async () => {
-      await stopAmbience();
-      startAmbience();
-    })();
-  }, [meta.ambience?.preset, meta.ambience?.volume]);
 
   const metaStyle = useMemo(() => {
     const fontOption = FONT_OPTIONS.find((f) => f.id === meta.fontFamily);
@@ -378,9 +407,9 @@ export function RichJournalEditor({
       fontSize: `${meta.fontSize}px`,
       lineHeight: String(meta.lineHeight),
       textAlign: meta.textAlign as any,
-      color: meta.textColor,
+      color: readableTextColor(meta.textColor, effectivePaper(meta.themeId, atelierPaper).isDark),
     };
-  }, [meta.fontFamily, meta.fontSize, meta.lineHeight, meta.textAlign, meta.textColor]);
+  }, [meta.fontFamily, meta.fontSize, meta.lineHeight, meta.textAlign, meta.textColor, meta.themeId, atelierPaper]);
 
   const emit = () => {
     const raw = editorRef.current?.innerHTML ?? "";
@@ -529,9 +558,8 @@ export function RichJournalEditor({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        "h-8 w-8 inline-flex items-center justify-center rounded-lg transition-all",
-        "hover:bg-white/30",
-        active ? "bg-white/40 text-kaika-lavender-700" : "text-white/90"
+        "state-layer h-9 w-9 inline-flex items-center justify-center transition-[border-radius,background-color] duration-300",
+        active ? "rounded-[12px] bg-m3-inverse-primary text-m3-inverse-surface" : "rounded-full text-m3-inverse-on-surface"
       )}
     >
       {icon}
@@ -548,13 +576,15 @@ export function RichJournalEditor({
     <button
       type="button"
       aria-label={label}
+      aria-pressed={active ?? undefined}
       title={label}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        "h-9 w-9 inline-flex items-center justify-center rounded-xl border text-kaika-slate-600 transition-all",
-        "bg-white/80 hover:bg-white hover:text-kaika-slate-800 hover:border-kaika-lavender-200",
-        active ? "border-kaika-lavender-300 text-kaika-lavender-700 shadow-soft" : "border-kaika-slate-200"
+        "state-layer h-10 w-10 shrink-0 inline-flex items-center justify-center transition-[border-radius,background-color,color] duration-300",
+        active
+          ? "rounded-[12px] bg-m3-secondary-container text-m3-on-secondary-container"
+          : "rounded-full text-m3-on-surface-variant hover:text-m3-on-surface"
       )}
     >
       {icon}
@@ -563,7 +593,7 @@ export function RichJournalEditor({
 
   const editorShellClasses = cn(
     "journal-shell",
-    themeClass(meta),
+    themeClass(meta, atelierPaper),
     frameClass(meta),
     ambianceClass(meta)
   );
@@ -572,9 +602,9 @@ export function RichJournalEditor({
     <div className="relative">
       <div className={editorShellClasses}>
         {/* Barre de formatage unifiée */}
-        <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2.5 border-b border-kaika-slate-100 bg-white/80">
+        <div className="relative z-20 flex items-center justify-between gap-2 px-2 py-2 border-b border-m3-outline-variant bg-m3-surface-container-high text-m3-on-surface">
           {/* Groupe gauche : formatage */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1">
             {/* Sélecteur de police */}
             <div className="relative" ref={fontMenuRef}>
               <button
@@ -584,18 +614,17 @@ export function RichJournalEditor({
                   setShowSizeMenu(false);
                 }}
                 className={cn(
-                  "h-8 px-2.5 flex items-center gap-1.5 rounded-lg text-sm transition-all",
-                  "border border-kaika-slate-200 bg-white hover:bg-kaika-slate-50 hover:border-kaika-slate-300",
-                  "text-kaika-slate-700"
+                  "state-layer h-9 pl-3 pr-2 flex items-center gap-1 rounded-full type-label-m",
+                  "bg-m3-surface-container-highest text-m3-on-surface"
                 )}
               >
-                <span className="truncate text-xs font-medium max-w-[80px]">
+                <span className="truncate max-w-[80px]">
                   {FONT_OPTIONS.find((f) => f.id === meta.fontFamily)?.label || "Sans Serif"}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-kaika-slate-400 shrink-0" />
+                <ChevronDown className="w-4 h-4 text-m3-on-surface-variant shrink-0" aria-hidden="true" />
               </button>
               {showFontMenu && (
-                <div className="absolute top-full left-0 mt-1 z-[100] bg-white rounded-xl shadow-lg border border-kaika-slate-200 py-1 min-w-[150px]">
+                <div className="m3-menu absolute top-full left-0 mt-2 z-[100] overflow-hidden rounded-[16px] bg-m3-surface-container py-2 min-w-[150px] text-m3-on-surface elev-2" role="menu">
                   {FONT_OPTIONS.map((font) => (
                     <button
                       key={font.id}
@@ -605,8 +634,8 @@ export function RichJournalEditor({
                         setShowFontMenu(false);
                       }}
                       className={cn(
-                        "w-full text-left px-3 py-2 text-sm hover:bg-kaika-lavender-50 transition-colors",
-                        meta.fontFamily === font.id && "bg-kaika-lavender-50 text-kaika-lavender-700"
+                        "state-layer flex h-10 w-full items-center px-4 text-left type-body-m",
+                        meta.fontFamily === font.id && "bg-m3-secondary-container text-m3-on-secondary-container"
                       )}
                       style={{ fontFamily: font.fontFamily }}
                     >
@@ -626,18 +655,17 @@ export function RichJournalEditor({
                   setShowFontMenu(false);
                 }}
                 className={cn(
-                  "h-8 px-2.5 flex items-center gap-1.5 rounded-lg text-sm transition-all",
-                  "border border-kaika-slate-200 bg-white hover:bg-kaika-slate-50 hover:border-kaika-slate-300",
-                  "text-kaika-slate-700"
+                  "state-layer h-9 pl-3 pr-2 flex items-center gap-1 rounded-full type-label-m",
+                  "bg-m3-surface-container-highest text-m3-on-surface"
                 )}
               >
-                <span className="truncate text-xs font-medium">
+                <span className="truncate">
                   {SIZE_OPTIONS.find((s) => s.size === meta.fontSize)?.label || "Normal"}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-kaika-slate-400 shrink-0" />
+                <ChevronDown className="w-4 h-4 text-m3-on-surface-variant shrink-0" aria-hidden="true" />
               </button>
               {showSizeMenu && (
-                <div className="absolute top-full left-0 mt-1 z-[100] bg-white rounded-xl shadow-lg border border-kaika-slate-200 py-1 min-w-[120px]">
+                <div className="m3-menu absolute top-full left-0 mt-2 z-[100] overflow-hidden rounded-[16px] bg-m3-surface-container py-2 min-w-[120px] text-m3-on-surface elev-2" role="menu">
                   {SIZE_OPTIONS.map((size) => (
                     <button
                       key={size.id}
@@ -648,8 +676,8 @@ export function RichJournalEditor({
                         setShowSizeMenu(false);
                       }}
                       className={cn(
-                        "w-full text-left px-3 py-2 text-sm hover:bg-kaika-lavender-50 transition-colors",
-                        meta.fontSize === size.size && "bg-kaika-lavender-50 text-kaika-lavender-700"
+                        "state-layer flex h-10 w-full items-center px-4 text-left type-body-m",
+                        meta.fontSize === size.size && "bg-m3-secondary-container text-m3-on-secondary-container"
                       )}
                     >
                       {size.label}
@@ -660,7 +688,7 @@ export function RichJournalEditor({
             </div>
 
             {/* Séparateur */}
-            <div className="w-px h-5 bg-kaika-slate-200 mx-0.5" />
+            <div className="w-px h-6 bg-m3-outline-variant mx-1" aria-hidden="true" />
 
             {/* Boutons de formatage inline */}
             {toolbarButton("Gras", <Bold className="w-4 h-4" />, () => exec("bold"), activeFormats.bold)}
@@ -668,7 +696,7 @@ export function RichJournalEditor({
             {toolbarButton("Souligné", <span className="text-sm font-semibold underline">U</span>, () => exec("underline"), activeFormats.underline)}
             
             {/* Séparateur - visible sur écrans moyens+ */}
-            <div className="w-px h-5 bg-kaika-slate-200 mx-0.5 hidden md:block" />
+            <div className="w-px h-6 bg-m3-outline-variant mx-1 hidden md:block" aria-hidden="true" />
             
             {/* Alignement - visible sur écrans moyens+ */}
             <div className="hidden md:flex items-center gap-0.5">
@@ -678,7 +706,7 @@ export function RichJournalEditor({
             </div>
             
             {/* Séparateur - visible sur grands écrans */}
-            <div className="w-px h-5 bg-kaika-slate-200 mx-0.5 hidden lg:block" />
+            <div className="w-px h-6 bg-m3-outline-variant mx-1 hidden lg:block" aria-hidden="true" />
             
             {/* Listes - visible sur grands écrans */}
             <div className="hidden lg:flex items-center gap-0.5">
@@ -692,17 +720,16 @@ export function RichJournalEditor({
             {/* Style settings */}
             <Dialog>
               <DialogTrigger asChild>
-                <Button type="button" variant="ghost" size="sm" className="h-8 px-2 gap-1.5">
+                <Button type="button" variant="secondary" size="sm" className="h-9 px-3 gap-1.5">
                   <Settings2 className="w-4 h-4" />
-                  <span className="hidden sm:inline text-xs">Style</span>
+                  <span className="hidden sm:inline">Style</span>
                 </Button>
               </DialogTrigger>
               <DialogContent
                 className={cn(
-                  "fixed right-0 top-0 left-auto bottom-0 translate-x-0 translate-y-0",
-                  "h-[100dvh] w-[92vw] max-w-sm rounded-none sm:rounded-l-2xl",
-                  "flex flex-col overflow-hidden",
-                  "data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right"
+                  "m3-sheet fixed right-0 top-0 left-auto bottom-0 translate-x-0 translate-y-0",
+                  "h-[100dvh] max-h-[100dvh] w-[92vw] max-w-sm rounded-none sm:rounded-l-[28px] bg-m3-surface-container-low",
+                  "flex flex-col overflow-hidden"
                 )}
               >
                 <DialogHeader>
@@ -715,7 +742,7 @@ export function RichJournalEditor({
                 <div className="journal-drawer-scroll flex-1 min-h-0 overflow-y-auto pr-1 space-y-5">
                   {/* Police */}
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Police</div>
+                    <div className="type-title-s text-m3-on-surface">Police</div>
                     <div className="grid grid-cols-2 gap-2">
                       {FONT_OPTIONS.map((font) => (
                         <button
@@ -723,10 +750,10 @@ export function RichJournalEditor({
                           type="button"
                           onClick={() => setMeta((p) => ({ ...p, fontFamily: font.id }))}
                           className={cn(
-                            "px-3 py-2.5 rounded-xl border text-sm transition-all truncate",
+                            "px-3 py-2.5 m3-chip-opt state-layer rounded-[12px] border type-label-l truncate",
                             meta.fontFamily === font.id
-                              ? "border-kaika-lavender-300 bg-kaika-lavender-50"
-                              : "border-kaika-slate-200 hover:border-kaika-lavender-200"
+                              ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container rounded-[20px]"
+                              : "border-m3-outline-variant text-m3-on-surface hover:border-m3-outline"
                           )}
                           style={{ fontFamily: font.fontFamily }}
                         >
@@ -738,7 +765,7 @@ export function RichJournalEditor({
 
                   {/* Taille */}
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Taille</div>
+                    <div className="type-title-s text-m3-on-surface">Taille</div>
                     <div className="grid grid-cols-3 gap-2">
                       {SIZE_OPTIONS.map((size) => (
                         <button
@@ -749,10 +776,10 @@ export function RichJournalEditor({
                             exec("fontSize", mapFontSizeToExecCommand(size.size));
                           }}
                           className={cn(
-                            "px-3 py-2.5 rounded-xl border text-sm transition-all",
+                            "px-3 py-2.5 m3-chip-opt state-layer rounded-[12px] border type-label-l",
                             meta.fontSize === size.size
-                              ? "border-kaika-lavender-300 bg-kaika-lavender-50"
-                              : "border-kaika-slate-200 hover:border-kaika-lavender-200"
+                              ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container rounded-[20px]"
+                              : "border-m3-outline-variant text-m3-on-surface hover:border-m3-outline"
                           )}
                         >
                           {size.label}
@@ -762,7 +789,7 @@ export function RichJournalEditor({
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Interligne</div>
+                    <div className="type-title-s text-m3-on-surface">Interligne</div>
                     <input
                       type="range"
                       min={1.3}
@@ -770,12 +797,14 @@ export function RichJournalEditor({
                       step={0.05}
                       value={meta.lineHeight}
                       onChange={(e) => setMeta((p) => ({ ...p, lineHeight: Number(e.target.value) }))}
+                      className="m3-slider w-full"
+                      aria-label="Interligne"
                     />
-                    <div className="text-xs text-kaika-slate-500">{meta.lineHeight.toFixed(2)}</div>
+                    <div className="type-body-s text-m3-on-surface-variant">{meta.lineHeight.toFixed(2)}</div>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Couleur du texte</div>
+                    <div className="type-title-s text-m3-on-surface">Couleur du texte</div>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -785,14 +814,14 @@ export function RichJournalEditor({
                           setMeta((p) => ({ ...p, textColor: c }));
                           exec("foreColor", c);
                         }}
-                        className="h-10 w-12 rounded-lg border border-kaika-slate-200 bg-white"
+                        className="h-10 w-12 cursor-pointer rounded-[12px] border border-m3-outline-variant bg-m3-surface-container-lowest p-1"
                       />
-                      <div className="text-xs text-kaika-slate-500">{meta.textColor}</div>
+                      <div className="type-body-s text-m3-on-surface-variant">{meta.textColor}</div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Surlignage</div>
+                    <div className="type-title-s text-m3-on-surface">Surlignage</div>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -802,85 +831,173 @@ export function RichJournalEditor({
                           setMeta((p) => ({ ...p, highlightColor: c }));
                           exec("hiliteColor", c);
                         }}
-                        className="h-10 w-12 rounded-lg border border-kaika-slate-200 bg-white"
+                        className="h-10 w-12 cursor-pointer rounded-[12px] border border-m3-outline-variant bg-m3-surface-container-lowest p-1"
                       />
-                      <div className="text-xs text-kaika-slate-500">{meta.highlightColor}</div>
+                      <div className="type-body-s text-m3-on-surface-variant">{meta.highlightColor}</div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Thème</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        { id: "papier-cream", label: "Crème" },
-                        { id: "papier-rose", label: "Rose" },
-                        { id: "papier-lilas", label: "Lilas" },
-                        { id: "minimal", label: "Minimal" },
-                      ].map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setMeta((p) => ({ ...p, themeId: t.id as any }))}
-                          className={cn(
-                            "px-4 py-3 rounded-xl border text-sm transition-all",
-                            meta.themeId === t.id
-                              ? "border-kaika-lavender-300 bg-kaika-lavender-50"
-                              : "border-kaika-slate-200 hover:border-kaika-lavender-200"
-                          )}
-                        >
-                          {t.label}
-                        </button>
-                      ))}
-                    </div>
+                    <div className="type-title-s text-m3-on-surface">Papier</div>
+                    <button
+                      type="button"
+                      onClick={() => setMeta((p) => ({ ...p, themeId: undefined }))}
+                      aria-pressed={!notePaperId(meta.themeId)}
+                      className={cn(
+                        "flex w-full items-center gap-3 px-4 py-3 m3-chip-opt state-layer rounded-[12px] border text-left type-label-l",
+                        !notePaperId(meta.themeId)
+                          ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container rounded-[20px]"
+                          : "border-m3-outline-variant text-m3-on-surface hover:border-m3-outline"
+                      )}
+                    >
+                      <span
+                        className="h-6 w-6 shrink-0 rounded-full border border-m3-outline-variant"
+                        style={{ background: paperById(atelierPaperId(atelierPaper)).swatch }}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1">
+                        Papier de l&apos;Atelier
+                        <span className="block type-body-s opacity-80">{paperById(atelierPaperId(atelierPaper)).label}</span>
+                      </span>
+                    </button>
+                    {[
+                      { title: "Papiers Kaika", list: MOBILE_PAPERS },
+                      { title: "Papiers du web", list: WEB_PAPERS },
+                    ].map((group) => (
+                      <div key={group.title} className="space-y-1.5 pt-1">
+                        <div className="type-label-m text-m3-on-surface-variant">{group.title}</div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {group.list.map((t) => {
+                            const locked = t.isPremium && !isPremium;
+                            const selected = notePaperId(meta.themeId) === t.id;
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => (locked ? premiumToast(t.label) : setMeta((p) => ({ ...p, themeId: t.id })))}
+                                className={cn(
+                                  "flex items-center gap-2 px-3 py-2.5 m3-chip-opt state-layer rounded-[12px] border text-left type-label-l",
+                                  selected
+                                    ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container rounded-[20px]"
+                                    : "border-m3-outline-variant text-m3-on-surface hover:border-m3-outline",
+                                  locked && "opacity-70"
+                                )}
+                              >
+                                <span
+                                  className="h-5 w-5 shrink-0 rounded-full border border-m3-outline-variant"
+                                  style={{ background: t.swatch }}
+                                  aria-hidden="true"
+                                />
+                                <span className="min-w-0 flex-1 truncate">{t.label}</span>
+                                {locked && <Crown className="h-3.5 w-3.5 shrink-0" aria-label="Kaika+" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Cadre</div>
+                    <div className="type-title-s text-m3-on-surface">Cadre</div>
                     <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { id: "none", label: "Aucun" },
-                        { id: "rose", label: "Rose" },
-                        { id: "gold", label: "Doré" },
-                      ].map((f) => (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => setMeta((p) => ({ ...p, frameId: f.id as any }))}
-                          className={cn(
-                            "px-3 py-3 rounded-xl border text-sm transition-all",
-                            meta.frameId === f.id
-                              ? "border-kaika-lavender-300 bg-kaika-lavender-50"
-                              : "border-kaika-slate-200 hover:border-kaika-lavender-200"
-                          )}
-                        >
-                          {f.label}
-                        </button>
-                      ))}
+                      {FRAMES.map((f) => {
+                        const locked = f.isPremium && !isPremium;
+                        const selected = (meta.frameId || "none") === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => (locked ? premiumToast(f.label) : setMeta((p) => ({ ...p, frameId: f.id })))}
+                            className={cn(
+                              "flex items-center justify-center gap-1 px-2 py-3 m3-chip-opt state-layer rounded-[12px] border type-label-l",
+                              selected
+                                ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container rounded-[20px]"
+                                : "border-m3-outline-variant text-m3-on-surface hover:border-m3-outline",
+                              locked && "opacity-70"
+                            )}
+                          >
+                            <span className="truncate">{f.label}</span>
+                            {locked && <Crown className="h-3.5 w-3.5 shrink-0" aria-label="Kaika+" />}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-kaika-slate-700">Stickers</div>
-                    <div className="grid grid-cols-6 gap-2">
-                      {["🌸", "✨", "🫶", "☕️", "🌙", "🌿", "📌", "💛", "🕯️", "🎀", "🧠", "📝"].map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => insertHtml(`<span class="journal-sticker">${s}</span>`)}
-                          className="h-10 w-10 rounded-xl border border-kaika-slate-200 hover:border-kaika-lavender-200 hover:bg-kaika-lavender-50 transition-all text-lg mood-emoji"
-                          title="Insérer un sticker"
-                        >
-                          {s}
-                        </button>
-                      ))}
+                    <div className="type-title-s text-m3-on-surface">Ambiance visuelle</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[{ id: "", label: "Aucune", isPremium: false }, ...VISUAL_AMBIANCES].map((a) => {
+                        const locked = a.isPremium && !isPremium;
+                        const selected = (meta.ambianceId ?? "") === a.id;
+                        return (
+                          <button
+                            key={a.id || "none"}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() =>
+                              locked ? premiumToast(a.label) : setMeta((p) => ({ ...p, ambianceId: a.id || undefined }))
+                            }
+                            className={cn(
+                              "flex items-center justify-center gap-1 px-2 py-2.5 m3-chip-opt state-layer rounded-[12px] border type-label-l",
+                              selected
+                                ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container rounded-[20px]"
+                                : "border-m3-outline-variant text-m3-on-surface hover:border-m3-outline",
+                              locked && "opacity-70"
+                            )}
+                          >
+                            <span className="truncate">{a.label}</span>
+                            {locked && <Crown className="h-3.5 w-3.5 shrink-0" aria-label="Kaika+" />}
+                          </button>
+                        );
+                      })}
                     </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="type-title-s text-m3-on-surface">Stickers</div>
+                    {STICKER_GROUPS.map((group) => (
+                      <div key={group.id} className="space-y-1.5">
+                        <div className="type-label-m text-m3-on-surface-variant">{group.label}</div>
+                        <div className="grid grid-cols-6 gap-2">
+                          {group.stickers.map((s) => {
+                            const locked = s.isPremium && !isPremium;
+                            return (
+                              <button
+                                key={s.emoji}
+                                type="button"
+                                onClick={() =>
+                                  locked ? premiumToast(s.label) : insertHtml(`<span class="journal-sticker">${s.emoji}</span>`)
+                                }
+                                className={cn(
+                                  "relative m3-chip-opt state-layer h-11 w-11 rounded-[14px] bg-m3-surface-container-high text-lg mood-emoji",
+                                  locked && "opacity-50"
+                                )}
+                                title={locked ? `${s.label} (Kaika+)` : `Insérer : ${s.label}`}
+                                aria-label={locked ? `${s.label}, réservé à Kaika+` : `Insérer le sticker ${s.label}`}
+                              >
+                                {s.emoji}
+                                {locked && (
+                                  <Crown className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 text-m3-tertiary" aria-hidden="true" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
 
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <div className="text-sm font-medium text-kaika-slate-700">Ambiance sonore douce</div>
-                        <div className="text-xs text-kaika-slate-500">Optionnelle, activable pour cette note</div>
+                        <div className="type-title-s text-m3-on-surface">Ambiance sonore</div>
+                        <div className="type-body-s text-m3-on-surface-variant">
+                          Celle de cette note ; elle continue quand vous changez de page.
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -889,16 +1006,16 @@ export function RichJournalEditor({
                             ...p,
                             ambience: {
                               enabled: !p.ambience?.enabled,
-                              preset: p.ambience?.preset || "pluie",
-                              volume: p.ambience?.volume ?? 0.18,
+                              preset: ambianceIdFromPreset(p.ambience?.preset) ?? ambiancePrefs.selectedId ?? "rain",
+                              volume: p.ambience?.volume ?? playerVolume,
                             },
                           }))
                         }
                         className={cn(
-                          "h-9 px-4 rounded-xl border text-sm transition-all",
+                          "m3-chip-opt state-layer h-9 shrink-0 px-4 rounded-full border type-label-l",
                           meta.ambience?.enabled
-                            ? "border-kaika-lavender-300 bg-kaika-lavender-50 text-kaika-lavender-700"
-                            : "border-kaika-slate-200 hover:border-kaika-lavender-200 text-kaika-slate-600"
+                            ? "border-transparent bg-m3-primary text-m3-on-primary"
+                            : "border-m3-outline-variant text-m3-on-surface-variant"
                         )}
                       >
                         {meta.ambience?.enabled ? "Activée" : "Désactivée"}
@@ -907,59 +1024,62 @@ export function RichJournalEditor({
 
                     {meta.ambience?.enabled && (
                       <div className="space-y-3">
-                        <div className="grid grid-cols-3 gap-2">
-                          {[
-                            { id: "pluie", label: "Pluie" },
-                            { id: "ocean", label: "Océan" },
-                            { id: "vent", label: "Vent" },
-                          ].map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onClick={() =>
-                                setMeta((prev) => ({
-                                  ...prev,
-                                  ambience: {
-                                    enabled: true,
-                                    preset: p.id as any,
-                                    volume: prev.ambience?.volume ?? 0.18,
-                                  },
-                                }))
-                              }
-                              className={cn(
-                                "px-3 py-3 rounded-xl border text-sm transition-all",
-                                meta.ambience?.preset === p.id
-                                  ? "border-kaika-lavender-300 bg-kaika-lavender-50"
-                                  : "border-kaika-slate-200 hover:border-kaika-lavender-200"
-                              )}
-                            >
-                              {p.label}
-                            </button>
-                          ))}
+                        <div className="grid grid-cols-2 gap-2">
+                          {AMBIANCES.map((a) => {
+                            const locked = a.isPremium && !isPremium;
+                            const selected = noteTrackId === a.id;
+                            return (
+                              <button
+                                key={a.id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => {
+                                  if (locked) {
+                                    premiumToast(a.name);
+                                    return;
+                                  }
+                                  setMeta((prev) => ({
+                                    ...prev,
+                                    ambience: { enabled: true, preset: a.id, volume: prev.ambience?.volume ?? playerVolume },
+                                  }));
+                                  if (playerPlaying) void startAmbience(a.id);
+                                }}
+                                className={cn(
+                                  "flex items-center gap-2 px-3 py-2.5 m3-chip-opt state-layer rounded-[12px] border text-left type-label-l",
+                                  selected
+                                    ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container rounded-[20px]"
+                                    : "border-m3-outline-variant text-m3-on-surface hover:border-m3-outline",
+                                  locked && "opacity-70"
+                                )}
+                              >
+                                <span aria-hidden="true">{a.emoji}</span>
+                                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                {locked && <Crown className="h-3.5 w-3.5 shrink-0" aria-label="Kaika+" />}
+                              </button>
+                            );
+                          })}
                         </div>
 
                         <div className="space-y-1">
-                          <div className="text-sm font-medium text-kaika-slate-700">Volume</div>
+                          <div className="type-title-s text-m3-on-surface">Volume</div>
                           <input
                             type="range"
                             min={0}
-                            max={0.5}
-                            step={0.02}
-                            value={meta.ambience?.volume ?? 0.18}
-                            onChange={(e) =>
+                            max={1}
+                            step={0.01}
+                            value={playerVolume}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              ambiancePrefs.setVolume(v);
                               setMeta((prev) => ({
                                 ...prev,
-                                ambience: {
-                                  enabled: true,
-                                  preset: prev.ambience?.preset || "pluie",
-                                  volume: Number(e.target.value),
-                                },
-                              }))
-                            }
+                                ambience: { enabled: true, preset: prev.ambience?.preset || "rain", volume: v },
+                              }));
+                            }}
+                            className="m3-slider w-full"
+                            aria-label="Volume"
                           />
-                          <div className="text-xs text-kaika-slate-500">
-                            {(meta.ambience?.volume ?? 0.18).toFixed(2)}
-                          </div>
+                          <div className="type-body-s text-m3-on-surface-variant">{Math.round(playerVolume * 100)} %</div>
                         </div>
 
                         <div className="flex items-center gap-2">
@@ -969,12 +1089,12 @@ export function RichJournalEditor({
                             size="sm"
                             onClick={() => {
                               if (ambiencePlaying) void stopAmbience();
-                              else startAmbience();
+                              else void startAmbience();
                             }}
                             className="gap-2"
                           >
                             <Music className="w-4 h-4" />
-                            {ambiencePlaying ? "Stop" : "Tester"}
+                            {ambiencePlaying ? "Arrêter" : `Écouter ${findAmbiance(noteTrackId)?.name ?? ""}`}
                           </Button>
                         </div>
                       </div>
@@ -993,10 +1113,10 @@ export function RichJournalEditor({
             {showFloatingToolbar && (
               <motion.div
                 ref={floatingToolbarRef}
-                initial={{ opacity: 0, scale: 0.9, y: 5 }}
+                initial={{ opacity: 0, scale: 0.85, y: 6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9, y: 5 }}
-                transition={{ duration: 0.15 }}
+                exit={{ opacity: 0, scale: 0.9, y: 4 }}
+                transition={{ type: "spring", stiffness: 800, damping: 0.6 * 2 * Math.sqrt(800), opacity: { duration: 0.12 } }}
                 className="absolute z-50 pointer-events-auto"
                 style={{
                   top: toolbarPosition.top,
@@ -1004,15 +1124,15 @@ export function RichJournalEditor({
                 }}
                 onMouseDown={(e) => e.preventDefault()}
               >
-                <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-gradient-to-r from-kaika-slate-800 to-kaika-slate-700 shadow-xl backdrop-blur-sm border border-white/10">
+                <div className="flex items-center gap-0.5 rounded-full bg-m3-inverse-surface px-1.5 py-1 elev-3">
                   {floatingButton("Gras", <Bold className="w-4 h-4" />, () => exec("bold"), activeFormats.bold)}
                   {floatingButton("Italique", <span className="font-semibold italic text-sm">I</span>, () => exec("italic"), activeFormats.italic)}
                   {floatingButton("Souligné", <span className="text-sm font-semibold underline">U</span>, () => exec("underline"), activeFormats.underline)}
-                  <div className="w-px h-5 bg-white/20 mx-1" />
+                  <div className="w-px h-5 bg-m3-inverse-on-surface/25 mx-1" aria-hidden="true" />
                   {floatingButton("H2", <Heading2 className="w-4 h-4" />, () => exec("formatBlock", "h2"), activeFormats.h2)}
                   {floatingButton("Citation", <Quote className="w-4 h-4" />, () => exec("formatBlock", "blockquote"), activeFormats.quote)}
                   {floatingButton("Liste", <List className="w-4 h-4" />, () => exec("insertUnorderedList"), activeFormats.ul)}
-                  <div className="w-px h-5 bg-white/20 mx-1" />
+                  <div className="w-px h-5 bg-m3-inverse-on-surface/25 mx-1" aria-hidden="true" />
                   {floatingButton("Lien", <LinkIcon className="w-4 h-4" />, handleInsertLink, activeFormats.link)}
                 </div>
               </motion.div>
@@ -1042,8 +1162,8 @@ export function RichJournalEditor({
         </div>
 
         {/* Stats Bar */}
-        <div className="flex items-center justify-between gap-4 px-4 py-3 border-t border-kaika-slate-100 bg-white/50">
-          <div className="flex items-center gap-4 text-sm text-kaika-slate-500">
+        <div className="flex items-center justify-between gap-4 px-4 py-2.5 border-t border-m3-outline-variant bg-m3-surface-container-high text-m3-on-surface-variant">
+          <div className="flex items-center gap-4 type-label-l">
             <div className="flex items-center gap-1.5">
               <PenLine className="w-4 h-4" />
               <span>{wordCount} mots</span>
@@ -1053,7 +1173,7 @@ export function RichJournalEditor({
               <span>{minutes} min</span>
             </div>
             {streak > 0 && (
-              <div className="flex items-center gap-1.5 text-amber-600">
+              <div className="flex items-center gap-1.5 text-m3-tertiary">
                 <Flame className="w-4 h-4" />
                 <span>{streak}j</span>
               </div>
@@ -1062,23 +1182,25 @@ export function RichJournalEditor({
           
           {/* Progress indicator */}
           <div className="flex items-center gap-2">
-            <div className="relative h-2 w-24 rounded-full bg-kaika-slate-100 overflow-hidden">
+            <div
+              className="relative h-1.5 w-24 rounded-full bg-m3-secondary-container overflow-hidden"
+              role="progressbar"
+              aria-label="Objectif d'écriture"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(100, progress))}
+            >
               <motion.div
-                className="absolute inset-y-0 left-0 rounded-full"
-                style={{
-                  background: progress >= 100 
-                    ? "linear-gradient(90deg, #34d399, #10b981)" 
-                    : "linear-gradient(90deg, hsl(var(--dusty-rose-light)), hsl(var(--lilas-400)))",
-                }}
-                initial={{ width: 0 }}
-                animate={{ width: `${progress}%` }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
+                className={cn("absolute inset-y-0 left-0 w-full origin-left rounded-full", progress >= 100 ? "bg-m3-success" : "bg-m3-primary")}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: Math.min(100, progress) / 100 }}
+                transition={{ type: "spring", stiffness: 200, damping: 0.8 * 2 * Math.sqrt(200) }}
               />
             </div>
             {progress >= 100 ? (
-              <Target className="w-4 h-4 text-emerald-500" />
+              <Target className="w-4 h-4 text-m3-success" aria-label="Objectif atteint" />
             ) : (
-              <span className="text-xs text-kaika-slate-400">{Math.round(progress)}%</span>
+              <span className="type-label-m tabular-nums">{Math.round(progress)}%</span>
             )}
           </div>
         </div>

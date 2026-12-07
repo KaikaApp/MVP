@@ -4,8 +4,10 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Binder } from "@/lib/types";
-import { BookOpen, X, ChevronDown, ArrowLeft } from "lucide-react";
+import { X, ChevronDown, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { spatialDefault, spatialFast, effectsDefault } from "@/components/m3";
+import { BinderCover, OpenHint } from "./binder-cover";
 
 interface BinderShellProps {
   children: React.ReactNode;
@@ -13,45 +15,26 @@ interface BinderShellProps {
   tabs: { id: string; label: string; color: string; onClick: () => void; isActive: boolean }[];
 }
 
-// Couleurs de couverture ultra-douces et élégantes
-const coverColors: Record<string, { bg: string; spine: string; bgHex: string; accent: string; textColor: string }> = {
-  lavender: {
-    bg: "from-[#EDE8F5] via-[#E5DFF0] to-[#DDD6EB]",
-    spine: "from-[#D5CCE6] to-[#C9BED9]",
-    bgHex: "#E5DFF0",
-    accent: "#A594C0",
-    textColor: "#6B5A8E",
-  },
-  peach: {
-    bg: "from-[#F9F3EE] via-[#F5EDE6] to-[#F0E6DC]",
-    spine: "from-[#EBDDD0] to-[#E0D0C0]",
-    bgHex: "#F5EDE6",
-    accent: "#C4A68A",
-    textColor: "#8B7355",
-  },
-  mint: {
-    bg: "from-[#EDF5F2] via-[#E5F0EC] to-[#DCEAE4]",
-    spine: "from-[#D0E4DB] to-[#C4D9CE]",
-    bgHex: "#E5F0EC",
-    accent: "#8BB5A0",
-    textColor: "#5A8570",
-  },
-  slate: {
-    bg: "from-[#F2F3F5] via-[#EBEDF0] to-[#E4E6EA]",
-    spine: "from-[#DCDEE2] to-[#D0D2D8]",
-    bgHex: "#EBEDF0",
-    accent: "#9499A3",
-    textColor: "#5A5F6A",
-  },
-};
+/**
+ * Tons M3 des intercalaires : « Tout » en neutre, puis rotation sur les
+ * conteneurs tonals (la couleur hex fournie reste ignorée à l'affichage
+ * pour suivre le thème clair / sombre).
+ */
+const TAB_TONES = [
+  { tab: "bg-m3-secondary-container text-m3-on-secondary-container", dot: "bg-m3-secondary" },
+  { tab: "bg-m3-tertiary-container text-m3-on-tertiary-container", dot: "bg-m3-tertiary" },
+  { tab: "bg-m3-success-container text-m3-on-success-container", dot: "bg-m3-success" },
+  { tab: "bg-m3-primary-container text-m3-on-primary-container", dot: "bg-m3-primary" },
+];
+const NEUTRAL_TONE = { tab: "bg-m3-surface-container-highest text-m3-on-surface-variant", dot: "bg-m3-outline" };
+const tabTone = (index: number) => (index === 0 ? NEUTRAL_TONE : TAB_TONES[(index - 1) % TAB_TONES.length]);
+
+const iconBtn =
+  "state-layer flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-m3-surface-container-high text-m3-on-surface-variant";
 
 export function BinderShell({ children, activeBinder, tabs }: BinderShellProps) {
   const [isOpen, setIsOpen] = useState(true);
   const [showMobileTabs, setShowMobileTabs] = useState(false);
-
-  // Récupérer les couleurs de couverture basées sur la couleur du binder
-  const binderColor = activeBinder?.color || "lavender";
-  const colors = coverColors[binderColor] || coverColors.lavender;
 
   // Calculer la hauteur du tab en fonction de la longueur du texte
   const getTabHeight = (label: string, isActive: boolean) => {
@@ -65,167 +48,42 @@ export function BinderShell({ children, activeBinder, tabs }: BinderShellProps) 
   // Tab actif pour mobile
   const activeTab = tabs.find(t => t.isActive);
 
+  const activeIndex = tabs.findIndex((t) => t.isActive);
+
   return (
-    <div 
-      className="flex flex-col lg:flex-row min-h-[calc(100vh-6rem)] sm:min-h-[calc(100vh-8rem)] w-full gap-2 sm:gap-4 p-2 sm:p-4" 
-      style={{ perspective: "2000px" }}
-    >
-      {/* Couverture fermée du classeur - Proportions de livre */}
+    <div className="flex min-h-[calc(100vh-6rem)] w-full flex-col gap-2 p-0 sm:min-h-[calc(100vh-8rem)] sm:gap-4 sm:p-2 lg:flex-row">
+      {/* Couverture fermée */}
       <AnimatePresence mode="wait">
         {!isOpen && (
           <motion.div
-            initial={{ rotateY: -90, opacity: 0 }}
+            key="cover"
+            initial={{ rotateY: -70, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
-            exit={{ rotateY: -90, opacity: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            style={{ transformOrigin: "right center" }}
-            className="flex-1 flex items-center justify-center"
+            exit={{ rotateY: -70, opacity: 0 }}
+            transition={{ rotateY: spatialDefault, opacity: effectsDefault }}
+            style={{ transformOrigin: "left center", transformPerspective: 2000 }}
+            className="flex flex-1 flex-col items-center justify-center"
           >
-            {/* Conteneur centré avec proportions de livre */}
-            <div className="relative w-full max-w-md lg:max-w-lg aspect-[3/4] cursor-pointer group" onClick={() => setIsOpen(true)}>
-              {/* Bouton retour */}
+            <div className="w-full max-w-md lg:max-w-lg">
               <Link
                 href="/binders"
-                onClick={(e) => e.stopPropagation()}
-                className="absolute -top-12 left-0 flex items-center gap-2 text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors z-10"
+                className="state-layer mb-4 inline-flex h-10 items-center gap-2 rounded-full px-4 type-label-l text-m3-on-surface-variant"
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span className="text-sm">Retour aux classeurs</span>
+                <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
+                Retour aux classeurs
               </Link>
-
-              {/* Couverture principale - Style carnet élégant */}
-              <div 
-                className={cn(
-                  "h-full w-full rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center",
-                  "shadow-[0_8px_40px_-8px_rgba(0,0,0,0.12)] relative overflow-hidden",
-                  !activeBinder?.cover_image && `bg-gradient-to-br ${colors.bg}`
-                )}
+              <motion.button
+                type="button"
+                onClick={() => setIsOpen(true)}
+                aria-label={`Ouvrir le classeur ${activeBinder?.name ?? ""}`}
+                className="block w-full rounded-[36px] text-left focus-visible:outline-offset-4"
+                initial="rest"
+                animate="rest"
+                whileHover="hover"
+                whileTap="press"
               >
-                {/* Image de couverture personnalisée */}
-                {activeBinder?.cover_image ? (
-                  <img
-                    src={activeBinder.cover_image}
-                    alt={activeBinder.name}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <>
-                    {/* Texture de lin subtile */}
-                    <div className="absolute inset-0 opacity-[0.02]" 
-                      style={{
-                        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
-                      }}
-                    />
-
-                    {/* Bordure décorative élégante */}
-                    <div 
-                      className="absolute inset-5 sm:inset-8 rounded-xl pointer-events-none"
-                      style={{ border: `1px solid ${colors.accent}20` }}
-                    />
-                    <div 
-                      className="absolute inset-7 sm:inset-10 rounded-lg pointer-events-none"
-                      style={{ border: `1px solid ${colors.accent}10` }}
-                    />
-                  </>
-                )}
-
-                {/* Contenu de la couverture */}
-                <div className={cn(
-                  "relative z-10 text-center px-8 sm:px-12",
-                  activeBinder?.cover_image && "bg-black/30 py-8 rounded-2xl backdrop-blur-sm"
-                )}>
-                  {/* Icône dans un cercle doux */}
-                  <div 
-                    className={cn(
-                      "w-20 h-20 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center mb-5 sm:mb-6 mx-auto shadow-sm overflow-hidden",
-                      activeBinder?.cover_image && "bg-white/90 backdrop-blur-sm"
-                    )}
-                    style={!activeBinder?.cover_image ? { 
-                      background: `linear-gradient(135deg, ${colors.bgHex}60, ${colors.bgHex}90)`,
-                      border: `1px solid ${colors.accent}15`,
-                    } : undefined}
-                  >
-                    {activeBinder?.icon_image ? (
-                      <img 
-                        src={activeBinder.icon_image} 
-                        alt="" 
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-4xl sm:text-5xl">{activeBinder?.icon || "📚"}</span>
-                    )}
-                  </div>
-                  
-                  {/* Titre élégant */}
-                  <h2 
-                    className={cn(
-                      "text-xl sm:text-2xl lg:text-3xl font-semibold mb-2 sm:mb-3 tracking-tight",
-                      activeBinder?.cover_image && "text-white drop-shadow-md"
-                    )}
-                    style={!activeBinder?.cover_image ? { color: colors.textColor } : undefined}
-                  >
-                    {activeBinder?.name || "Mon Classeur"}
-                  </h2>
-                  
-                  {/* Description */}
-                  {activeBinder?.description && (
-                    <p 
-                      className={cn(
-                        "text-sm max-w-xs font-light italic opacity-70",
-                        activeBinder?.cover_image && "text-white/90"
-                      )}
-                      style={!activeBinder?.cover_image ? { color: colors.textColor } : undefined}
-                    >
-                      {activeBinder.description}
-                    </p>
-                  )}
-
-                  {/* Ligne décorative */}
-                  <div 
-                    className={cn(
-                      "w-16 sm:w-20 h-px mx-auto mt-6 sm:mt-8 rounded-full",
-                      activeBinder?.cover_image && "bg-white/40"
-                    )}
-                    style={!activeBinder?.cover_image ? { background: `${colors.accent}30` } : undefined}
-                  />
-                </div>
-                
-                {/* Indicateur d'ouverture */}
-                <motion.div 
-                  className={cn(
-                    "absolute bottom-8 sm:bottom-10 flex items-center gap-2",
-                    activeBinder?.cover_image && "text-white/80"
-                  )}
-                  style={!activeBinder?.cover_image ? { color: `${colors.textColor}80` } : undefined}
-                  animate={{ y: [0, -4, 0] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  <BookOpen className="w-5 h-5" />
-                  <span className="text-sm font-medium tracking-wider uppercase">Ouvrir</span>
-                </motion.div>
-
-                {/* Effet de brillance au survol */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              </div>
-
-              {/* Reliure latérale subtile */}
-              <div className={cn(
-                "absolute right-0 top-2 bottom-2 w-4 sm:w-5 rounded-r-2xl sm:rounded-r-3xl",
-                "bg-gradient-to-l",
-                colors.spine
-              )}>
-                {/* Ligne de reliure subtile */}
-                <div 
-                  className="absolute left-1 top-6 bottom-6 w-px rounded-full"
-                  style={{ background: `${colors.accent}20` }}
-                />
-              </div>
-
-              {/* Ombre de profondeur douce */}
-              <div className="absolute -right-1 sm:-right-2 top-6 bottom-6 w-2 sm:w-3 bg-gradient-to-r from-black/8 to-transparent rounded-r-full blur-sm" />
-              
-              {/* Effet de pages subtil */}
-              <div className="absolute right-4 sm:right-5 top-3 bottom-3 w-px bg-white/70 rounded-sm" />
+                <BinderCover binder={activeBinder} size="hero" footer={<OpenHint />} />
+              </motion.button>
             </div>
           </motion.div>
         )}
@@ -235,86 +93,79 @@ export function BinderShell({ children, activeBinder, tabs }: BinderShellProps) 
       <AnimatePresence mode="wait">
         {isOpen && (
           <>
-            {/* Page principale (contenu) */}
+            {/* Page principale */}
             <motion.div
-              initial={{ rotateY: 90, opacity: 0 }}
+              key="page"
+              initial={{ rotateY: 60, opacity: 0 }}
               animate={{ rotateY: 0, opacity: 1 }}
-              exit={{ rotateY: 90, opacity: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              style={{ transformOrigin: "right center" }}
-              className={cn(
-                "relative flex-1 flex flex-col bg-white dark:bg-zinc-900 rounded-xl sm:rounded-l-3xl shadow-2xl overflow-hidden",
-                "border border-zinc-200 dark:border-zinc-800 sm:border-y sm:border-l sm:border-r-0"
-              )}
+              exit={{ rotateY: 60, opacity: 0 }}
+              transition={{ rotateY: spatialDefault, opacity: effectsDefault }}
+              style={{ transformOrigin: "left center", transformPerspective: 2000 }}
+              className="relative flex flex-1 flex-col overflow-hidden rounded-[28px] bg-m3-surface-container-low text-m3-on-surface lg:rounded-r-[12px]"
             >
-              {/* Header mobile avec sélecteur de chapitres */}
-              <div className="lg:hidden sticky top-0 z-20 bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800">
-                <div className="flex items-center justify-between p-3">
-                  {/* Boutons gauche */}
-                  <div className="flex items-center gap-2">
-                    {/* Bouton retour */}
-                    <Link
-                      href="/binders"
-                      className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                    >
-                      <ArrowLeft className="w-4 h-4 text-zinc-500" />
-                    </Link>
-                    {/* Bouton fermer */}
-                    <motion.button
-                      onClick={() => setIsOpen(false)}
-                      className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-kaika-lavender-100 dark:hover:bg-zinc-700 transition-colors"
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      <X className="w-4 h-4 text-zinc-500" />
-                    </motion.button>
-                  </div>
+              {/* Reliure (ombre douce côté gauche) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-4 bg-gradient-to-r from-m3-on-surface/[0.07] to-transparent sm:block"
+              />
 
-                  {/* Sélecteur de chapitre mobile */}
+              {/* En-tête mobile : retour, fermer, sélecteur de chapitre */}
+              <div className="sticky top-0 z-20 bg-m3-surface-container-low lg:hidden">
+                <div className="flex items-center gap-2 p-3">
+                  <Link href="/binders" className={iconBtn} aria-label="Retour aux classeurs" title="Retour aux classeurs">
+                    <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                  </Link>
                   <button
-                    onClick={() => setShowMobileTabs(!showMobileTabs)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800"
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className={iconBtn}
+                    aria-label="Fermer le classeur"
+                    title="Fermer le classeur"
                   >
-                    <div 
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: activeTab?.color || "#CBD5E1" }}
-                    />
-                    <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300 max-w-[120px] truncate">
-                      {activeTab?.label || "Tout"}
-                    </span>
-                    <ChevronDown className={cn(
-                      "w-4 h-4 text-zinc-400 transition-transform",
-                      showMobileTabs && "rotate-180"
-                    )} />
+                    <X className="h-5 w-5" aria-hidden="true" />
                   </button>
 
-                  {/* Espace pour équilibrer */}
-                  <div className="w-20" />
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileTabs(!showMobileTabs)}
+                    aria-expanded={showMobileTabs}
+                    aria-controls="binder-mobile-tabs"
+                    className="state-layer ml-auto flex h-10 min-w-0 items-center gap-2 rounded-full bg-m3-secondary-container pl-3 pr-2 text-m3-on-secondary-container"
+                  >
+                    <span className={cn("h-3 w-3 shrink-0 rounded-full", tabTone(Math.max(activeIndex, 0)).dot)} aria-hidden="true" />
+                    <span className="max-w-[140px] truncate type-label-l">{activeTab?.label || "Tout"}</span>
+                    <motion.span className="flex" animate={{ rotate: showMobileTabs ? 180 : 0 }} transition={spatialFast}>
+                      <ChevronDown className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </motion.span>
+                  </button>
                 </div>
 
-                {/* Liste des chapitres mobile */}
                 <AnimatePresence>
                   {showMobileTabs && (
                     <motion.div
+                      id="binder-mobile-tabs"
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden border-t border-zinc-100 dark:border-zinc-800"
+                      transition={{ height: spatialFast, opacity: effectsDefault }}
+                      className="overflow-hidden"
                     >
-                      <div className="p-2 flex flex-wrap gap-2">
-                        {tabs.map(tab => (
+                      <div className="flex flex-wrap gap-2 px-3 pb-3" role="group" aria-label="Chapitres">
+                        {tabs.map((tab, index) => (
                           <button
                             key={tab.id}
+                            type="button"
                             onClick={() => {
                               tab.onClick();
                               setShowMobileTabs(false);
                             }}
+                            aria-pressed={tab.isActive}
                             className={cn(
-                              "px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                              tab.isActive 
-                                ? "text-white shadow-md" 
-                                : "text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800"
+                              "state-layer flex h-9 items-center gap-2 border px-4 type-label-l transition-[border-radius] duration-300",
+                              tab.isActive
+                                ? cn("rounded-[12px] border-transparent", tabTone(index).tab)
+                                : "rounded-full border-m3-outline-variant text-m3-on-surface-variant"
                             )}
-                            style={tab.isActive ? { backgroundColor: tab.color } : undefined}
                           >
                             {tab.label}
                           </button>
@@ -325,112 +176,79 @@ export function BinderShell({ children, activeBinder, tabs }: BinderShellProps) 
                 </AnimatePresence>
               </div>
 
-              {/* Effet de reliure (spine) - Desktop uniquement */}
-              <div className="hidden sm:block absolute left-0 top-0 bottom-0 w-3 bg-gradient-to-r from-black/10 via-black/5 to-transparent dark:from-white/10 dark:via-white/5 z-10" />
-              <div className="hidden sm:block absolute left-1 top-2 bottom-2 w-0.5 bg-black/10 dark:bg-white/10 rounded-full z-10" />
-              
-              {/* Header desktop avec boutons - dans le flux */}
-              <div className="hidden lg:flex items-center gap-2 p-4 pl-10 pb-0">
-                {/* Bouton retour */}
-                <Link
-                  href="/binders"
-                  className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors group"
-                  title="Retour aux classeurs"
-                >
-                  <ArrowLeft className="w-4 h-4 text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition-colors" />
+              {/* En-tête bureau */}
+              <div className="hidden items-center gap-2 p-4 pb-0 pl-8 lg:flex">
+                <Link href="/binders" className={iconBtn} aria-label="Retour aux classeurs" title="Retour aux classeurs">
+                  <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 </Link>
-                {/* Bouton fermer */}
-                <motion.button
+                <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
-                  className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-kaika-lavender-100 dark:hover:bg-zinc-700 transition-colors group"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                  className={iconBtn}
+                  aria-label="Fermer le classeur"
                   title="Fermer le classeur"
                 >
-                  <X className="w-4 h-4 text-zinc-500 group-hover:text-kaika-lavender-600 transition-colors" />
-                </motion.button>
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
               </div>
-              
-              {/* Contenu scrollable */}
-              <div className="flex-1 w-full overflow-y-auto p-4 sm:p-6 lg:p-8 lg:pl-10 lg:pt-4 custom-scrollbar">
+
+              {/* Contenu défilant */}
+              <div className="custom-scrollbar w-full flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 lg:pl-8 lg:pt-4">
                 {children}
               </div>
-
-              {/* Effet de page (coin) - Desktop */}
-              <div className="hidden sm:block absolute bottom-0 right-0 w-16 h-16 bg-gradient-to-tl from-zinc-100 to-transparent dark:from-zinc-800 opacity-50 pointer-events-none" />
             </motion.div>
 
-            {/* Intercalaires (Tabs) - Desktop uniquement */}
-            <motion.div 
-              className="hidden lg:flex flex-col gap-1.5 pt-6"
-              initial={{ x: 50, opacity: 0 }}
+            {/* Intercalaires (bureau) */}
+            <motion.div
+              key="tabs"
+              className="hidden flex-col gap-1.5 pt-6 lg:flex"
+              role="tablist"
+              aria-orientation="vertical"
+              aria-label="Chapitres"
+              initial={{ x: 40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 50, opacity: 0 }}
-              transition={{ duration: 0.3, delay: 0.2 }}
+              exit={{ x: 40, opacity: 0 }}
+              transition={{ x: { ...spatialDefault, delay: 0.15 }, opacity: { ...effectsDefault, delay: 0.15 } }}
             >
               {tabs.map((tab, index) => {
                 const tabHeight = getTabHeight(tab.label, tab.isActive);
-                
+                const tone = tabTone(index);
+
                 return (
                   <motion.button
                     key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab.isActive}
                     onClick={tab.onClick}
                     title={tab.label}
-                    initial={{ x: 20, opacity: 0 }}
-                    animate={{ 
-                      x: 0, 
+                    initial={{ x: 16, opacity: 0 }}
+                    animate={{
+                      x: 0,
                       opacity: 1,
                       height: tabHeight,
-                      width: tab.isActive ? 64 : 48,
-                      marginLeft: tab.isActive ? -6 : 0,
+                      width: tab.isActive ? 60 : 44,
+                      marginLeft: tab.isActive ? -8 : 0,
+                      borderTopRightRadius: tab.isActive ? 20 : 12,
+                      borderBottomRightRadius: tab.isActive ? 20 : 12,
                     }}
-                    transition={{ 
-                      duration: 0.3, 
-                      delay: index * 0.05,
-                      height: { duration: 0.2 },
-                      width: { duration: 0.2 },
-                    }}
-                    className={cn(
-                      "rounded-r-lg flex items-center justify-center shadow-md relative group overflow-hidden",
-                      tab.isActive ? "z-20" : "hover:w-14 z-10"
-                    )}
-                    style={{ 
-                      backgroundColor: tab.color,
-                      opacity: tab.isActive ? 1 : 0.85,
-                    }}
-                    whileHover={{ x: tab.isActive ? 0 : 4, scale: tab.isActive ? 1 : 1.02 }}
+                    whileHover={tab.isActive ? undefined : { x: 4 }}
                     whileTap={{ scale: 0.95 }}
-                  >
-                    {/* Conteneur du texte avec rotation */}
-                    <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                      <motion.span 
-                        className="rotate-90 text-[8px] font-bold tracking-wider text-white uppercase text-center leading-tight whitespace-nowrap"
-                        animate={{
-                          fontSize: tab.isActive ? "9px" : "8px",
-                        }}
-                        style={{ 
-                          width: tab.isActive ? `${tabHeight - 12}px` : "68px",
-                          textShadow: "0 1px 2px rgba(0,0,0,0.2)",
-                        }}
-                      >
-                        {tab.isActive ? tab.label : (
-                          tab.label.length > 10 ? tab.label.slice(0, 9) + "…" : tab.label
-                        )}
-                      </motion.span>
-                    </div>
-                    
-                    {/* Indicateur actif */}
-                    {tab.isActive && (
-                      <motion.div
-                        layoutId="activeTabIndicator"
-                        className="absolute -left-1 top-0 bottom-0 w-1.5 rounded-l-full"
-                        style={{ backgroundColor: tab.color }}
-                        transition={{ duration: 0.2 }}
-                      />
+                    transition={{ ...spatialFast, opacity: { ...effectsDefault, delay: index * 0.04 } }}
+                    className={cn(
+                      "state-layer relative flex items-center justify-center overflow-hidden",
+                      tone.tab,
+                      tab.isActive ? "z-20 elev-2" : "z-10 elev-1"
                     )}
-
-                    {/* Effet de brillance */}
-                    <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  >
+                    <span
+                      className="whitespace-nowrap text-center type-label-s uppercase tracking-[0.1em] [writing-mode:vertical-rl]"
+                      style={{ maxHeight: tab.isActive ? tabHeight - 16 : 68 }}
+                    >
+                      <span className="block overflow-hidden text-ellipsis">
+                        {tab.isActive ? tab.label : tab.label.length > 10 ? tab.label.slice(0, 9) + "…" : tab.label}
+                      </span>
+                    </span>
                   </motion.button>
                 );
               })}

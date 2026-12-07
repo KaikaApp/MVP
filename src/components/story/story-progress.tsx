@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { spatialSlow } from "@/components/m3";
 
 export function StoryProgressBar({
   percent,
@@ -15,28 +15,27 @@ export function StoryProgressBar({
   return (
     <div className="flex items-center gap-3">
       <div className="flex-1">
-        <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+        <div
+          className="h-2 overflow-hidden rounded-full bg-m3-on-night/10"
+          role="progressbar"
+          aria-label="Progression du récit"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={clamped}
+          aria-valuetext={label ? `${clamped} % (${label})` : `${clamped} %`}
+        >
           <motion.div
-            className={cn(
-              "h-full rounded-full",
-              "bg-gradient-to-r from-lilas-400 via-peach-300 to-gold-300"
-            )}
+            className="h-full rounded-full bg-m3-on-night"
             initial={false}
             animate={{ width: `${clamped}%` }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            transition={spatialSlow}
           />
         </div>
       </div>
-      <div className="shrink-0 text-xs text-white/70 tabular-nums">
+      <div className="shrink-0 type-label-m tabular-nums text-m3-night-variant" aria-hidden="true">
         {label ? <span className="mr-2 hidden sm:inline">{label}</span> : null}
-        <span className="font-medium text-white/90">{clamped}%</span>
+        <span className="type-label-l text-m3-on-night">{clamped}%</span>
       </div>
     </div>
   );
 }
-
-
-
-
-
-

@@ -3,19 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  ArrowLeft, 
-  Bell, 
-  Mail, 
-  Calendar, 
-  Clock, 
-  Shield, 
-  LogOut,
-  Loader2,
-  Check,
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Bell, Mail, Calendar, Clock, Shield, LogOut, Loader2, Check, Settings } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
+import { Button } from "@/components/m3/ui/button";
+import { PageHeader, ShapeBadge, enterUp, spatialFast, effectsDefault, type ShapeTone, type ShapeName } from "@/components/m3";
+import { M3Switch, SectionTitle, ConfirmDialog } from "@/components/complice/complice-ui";
 import { useCompliceStore } from "@/lib/stores/complice";
 
 export default function CompliceSettingsPage() {
@@ -65,261 +57,215 @@ export default function CompliceSettingsPage() {
   };
 
   return (
-    <AnimatedPage className="px-4 py-8 sm:px-6 lg:px-8 max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-4 mb-8">
-        <motion.button
-          onClick={() => router.push("/complice")}
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="w-10 h-10 rounded-full bg-white/60 border border-cream-200/50 flex items-center justify-center text-text-muted hover:text-text-secondary transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </motion.button>
-        <div className="flex-1">
-          <h1 className="page-title">
-            Paramètres
-          </h1>
-          <p className="text-sm text-text-muted">
-            Espace Complice
-          </p>
-        </div>
-        
-        {/* Indicateur de sauvegarde */}
-        <AnimatePresence>
-          {isSaving && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <Loader2 className="w-5 h-5 text-dusty animate-spin" />
-            </motion.div>
-          )}
-          {saved && !isSaving && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex items-center gap-1.5 text-emerald-500 text-sm"
-            >
-              <Check className="w-4 h-4" />
-              <span>Enregistré</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+    <AnimatedPage className="mx-auto max-w-2xl">
+      <PageHeader
+        onBack={() => router.push("/complice")}
+        backLabel="Retour à Complice"
+        icon={<Settings className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie6"
+        tone="secondary"
+        title="Paramètres"
+        subtitle="Espace Complice"
+        actions={
+          <div className="flex h-10 min-w-[7rem] items-center justify-end" aria-live="polite">
+            {/* Indicateur de sauvegarde */}
+            <AnimatePresence mode="wait">
+              {isSaving && (
+                <motion.div
+                  key="saving"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={effectsDefault}
+                  className="flex items-center gap-1.5 type-label-l text-m3-on-surface-variant"
+                >
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  <span className="sr-only">Enregistrement…</span>
+                </motion.div>
+              )}
+              {saved && !isSaving && (
+                <motion.div
+                  key="saved"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ scale: spatialFast, opacity: effectsDefault }}
+                  className="flex h-8 items-center gap-1.5 rounded-full bg-m3-success-container px-3 type-label-l text-m3-on-success-container"
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <span>Enregistré</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        }
+      />
 
       {/* Section Notifications */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <Bell className="w-5 h-5 text-dusty" />
-          <h2 className="text-lg font-medium text-text-primary">Notifications</h2>
+      <motion.section {...enterUp(0.08)} className="mb-8" aria-labelledby="complice-notif-title">
+        <SectionTitle id="complice-notif-title" icon={<Bell className="h-5 w-5" aria-hidden="true" />}>
+          Notifications
+        </SectionTitle>
+
+        <div className="flex flex-col gap-0.5">
+          <PrefRow
+            id="pref-weekly"
+            icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
+            tone="tertiary"
+            shape="cookie6"
+            title="Récap hebdomadaire"
+            description="Reçois un email chaque dimanche"
+            checked={prefs.email_weekly_recap}
+            onChange={(e) => handleToggle("email_weekly_recap", e.target.checked)}
+          />
+          <PrefRow
+            id="pref-sos"
+            icon={<Mail className="h-5 w-5" aria-hidden="true" />}
+            tone="secondary"
+            shape="clover4"
+            title="Notifications SOS"
+            description="Être notifié·e si ton complice envoie un signal"
+            checked={prefs.email_sos}
+            onChange={(e) => handleToggle("email_sos", e.target.checked)}
+          />
+          <PrefRow
+            id="pref-reminder"
+            icon={<Clock className="h-5 w-5" aria-hidden="true" />}
+            tone="primary"
+            shape="cookie9"
+            title="Rappel doux"
+            description="Un petit mot si tu n'as pas écrit depuis 3 jours"
+            checked={prefs.email_inactivity_reminder}
+            onChange={(e) => handleToggle("email_inactivity_reminder", e.target.checked)}
+          />
         </div>
-
-        <Card className="border-0 shadow-soft bg-white/80">
-          <CardContent className="p-0 divide-y divide-cream-100">
-            {/* Récap hebdo */}
-            <label className="flex items-center justify-between p-4 cursor-pointer hover:bg-cream-50/50 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-100 to-gold-200 flex items-center justify-center">
-                  <Calendar className="w-5 h-5 text-gold-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-text-primary">
-                    Récap hebdomadaire
-                  </p>
-                  <p className="text-xs text-text-muted">
-                    Reçois un email chaque dimanche
-                  </p>
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={prefs.email_weekly_recap}
-                onChange={(e) => handleToggle("email_weekly_recap", e.target.checked)}
-                className="w-5 h-5 rounded-md border-cream-300 text-dusty focus:ring-dusty/30"
-              />
-            </label>
-
-            {/* SOS */}
-            <label className="flex items-center justify-between p-4 cursor-pointer hover:bg-cream-50/50 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-lilas-100 to-lilas-200 flex items-center justify-center">
-                  <Mail className="w-5 h-5 text-lilas-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-text-primary">
-                    Notifications SOS
-                  </p>
-                  <p className="text-xs text-text-muted">
-                    Être notifié·e si ton complice envoie un signal
-                  </p>
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={prefs.email_sos}
-                onChange={(e) => handleToggle("email_sos", e.target.checked)}
-                className="w-5 h-5 rounded-md border-cream-300 text-dusty focus:ring-dusty/30"
-              />
-            </label>
-
-            {/* Rappel inactivité */}
-            <label className="flex items-center justify-between p-4 cursor-pointer hover:bg-cream-50/50 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-peach-100 to-peach-200 flex items-center justify-center">
-                  <Clock className="w-5 h-5 text-peach-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-text-primary">
-                    Rappel doux
-                  </p>
-                  <p className="text-xs text-text-muted">
-                    Un petit mot si tu n&apos;as pas écrit depuis 3 jours
-                  </p>
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={prefs.email_inactivity_reminder}
-                onChange={(e) => handleToggle("email_inactivity_reminder", e.target.checked)}
-                className="w-5 h-5 rounded-md border-cream-300 text-dusty focus:ring-dusty/30"
-              />
-            </label>
-          </CardContent>
-        </Card>
-      </motion.div>
+      </motion.section>
 
       {/* Section Confidentialité */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="mb-8"
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <Shield className="w-5 h-5 text-dusty" />
-          <h2 className="text-lg font-medium text-text-primary">Confidentialité</h2>
-        </div>
+      <motion.section {...enterUp(0.14)} className="mb-8" aria-labelledby="complice-privacy-title">
+        <SectionTitle id="complice-privacy-title" icon={<Shield className="h-5 w-5" aria-hidden="true" />}>
+          Confidentialité
+        </SectionTitle>
 
-        <Card className="border-0 shadow-soft bg-white/80">
-          <CardContent className="p-5">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-100 to-emerald-200 flex items-center justify-center flex-shrink-0">
-                <Shield className="w-5 h-5 text-emerald-500" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-text-primary mb-2">
-                  Tes écrits sont protégés
-                </p>
-                <ul className="text-xs text-text-muted space-y-1.5">
-                  <li className="flex items-center gap-2">
-                    <span className="w-1 h-1 rounded-full bg-emerald-400" />
-                    Chiffrement de bout en bout
+        <div className="rounded-[28px] bg-m3-success-container/50 p-5 text-m3-on-surface sm:p-6">
+          <div className="flex items-start gap-4">
+            <ShapeBadge shape="cookie9" tone="success" className="h-12 w-12">
+              <Shield className="h-5 w-5" aria-hidden="true" />
+            </ShapeBadge>
+            <div>
+              <p className="mb-3 type-title-m text-m3-on-surface">
+                Tes écrits sont protégés
+              </p>
+              <ul className="space-y-2 type-body-m text-m3-on-surface-variant">
+                {[
+                  "Chiffrement de bout en bout",
+                  "Aucun accès possible par ton complice",
+                  "Seules les statistiques sont partagées",
+                  "Tu peux exporter ou supprimer tes données",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-m3-success" aria-hidden="true" />
+                    {item}
                   </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1 h-1 rounded-full bg-emerald-400" />
-                    Aucun accès possible par ton complice
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1 h-1 rounded-full bg-emerald-400" />
-                    Seules les statistiques sont partagées
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1 h-1 rounded-full bg-emerald-400" />
-                    Tu peux exporter ou supprimer tes données
-                  </li>
-                </ul>
-              </div>
+                ))}
+              </ul>
             </div>
-          </CardContent>
-        </Card>
-      </motion.div>
+          </div>
+        </div>
+      </motion.section>
 
       {/* Section Duo */}
       {duo && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <LogOut className="w-5 h-5 text-red-400" />
-            <h2 className="text-lg font-medium text-text-primary">Duo</h2>
-          </div>
+        <motion.section {...enterUp(0.2)} aria-labelledby="complice-duo-title">
+          <SectionTitle id="complice-duo-title" icon={<LogOut className="h-5 w-5 text-m3-error" aria-hidden="true" />}>
+            Duo
+          </SectionTitle>
 
-          <Card className="border-0 shadow-soft bg-white/80">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-text-primary">
-                    Quitter le duo
-                  </p>
-                  <p className="text-xs text-text-muted">
-                    Tes écrits seront conservés mais l&apos;espace partagé sera dissous
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowLeaveConfirm(true)}
-                  className="px-4 py-2 rounded-full border border-red-200 text-red-500 text-sm font-medium hover:bg-red-50 transition-colors"
-                >
-                  Quitter
-                </button>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+          <div className="flex flex-col gap-4 rounded-[28px] bg-m3-surface-container-low p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <p className="type-title-m text-m3-on-surface">
+                Quitter le duo
+              </p>
+              <p className="mt-0.5 type-body-m text-m3-on-surface-variant">
+                Tes écrits seront conservés mais l&apos;espace partagé sera dissous
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              className="h-12 shrink-0 border-m3-error text-m3-error"
+              onClick={() => setShowLeaveConfirm(true)}
+            >
+              <LogOut aria-hidden="true" />
+              Quitter
+            </Button>
+          </div>
+        </motion.section>
       )}
 
       {/* Modal de confirmation */}
-      <AnimatePresence>
-        {showLeaveConfirm && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowLeaveConfirm(false)}
-              className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="fixed inset-x-4 top-1/2 -translate-y-1/2 mx-auto max-w-sm bg-white rounded-2xl shadow-premium p-6 z-50"
-            >
-              <h3 className="text-lg font-display text-text-primary mb-2">
-                Quitter le duo ?
-              </h3>
-              <p className="text-sm text-text-muted mb-6">
-                Cette action est irréversible. Ton complice sera notifié·e et
-                l&apos;espace partagé sera dissous. Tes écrits personnels resteront
-                accessibles.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowLeaveConfirm(false)}
-                  className="flex-1 px-4 py-2.5 rounded-full border border-cream-300 text-text-secondary"
-                >
-                  Annuler
-                </button>
-                <button
-                  onClick={handleLeave}
-                  className="flex-1 px-4 py-2.5 rounded-full bg-red-500 text-white"
-                >
-                  Quitter
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <ConfirmDialog
+        open={showLeaveConfirm}
+        onDismiss={() => setShowLeaveConfirm(false)}
+        title="Quitter le duo ?"
+        description="Cette action est irréversible. Ton complice sera notifié·e et l'espace partagé sera dissous. Tes écrits personnels resteront accessibles."
+      >
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="ghost" onClick={() => setShowLeaveConfirm(false)}>
+            Annuler
+          </Button>
+          <Button variant="destructive" onClick={handleLeave}>
+            Quitter
+          </Button>
+        </div>
+      </ConfirmDialog>
     </AnimatedPage>
   );
 }
 
+/* Ligne de préférence : liste segmentée M3 + interrupteur */
+function PrefRow({
+  id,
+  icon,
+  tone,
+  shape,
+  title,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string;
+  icon: React.ReactNode;
+  tone: ShapeTone;
+  shape: ShapeName;
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <motion.label
+      className="m3-segment state-layer flex min-h-[72px] cursor-pointer items-center gap-4 bg-m3-surface-container-low px-4 py-3 sm:px-5"
+      initial="rest"
+      animate="rest"
+      whileHover="hover"
+    >
+      <ShapeBadge shape={shape} tone={tone} className="h-10 w-10">
+        {icon}
+      </ShapeBadge>
+      <span className="min-w-0 flex-1">
+        <span id={`${id}-title`} className="block type-title-s text-m3-on-surface">
+          {title}
+        </span>
+        <span id={`${id}-desc`} className="block type-body-s text-m3-on-surface-variant">
+          {description}
+        </span>
+      </span>
+      <M3Switch
+        checked={checked}
+        onChange={onChange}
+        labelledBy={`${id}-title`}
+        describedBy={`${id}-desc`}
+      />
+    </motion.label>
+  );
+}

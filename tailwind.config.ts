@@ -138,6 +138,24 @@ const config: Config = {
           700: "#148050",
         },
         
+        // === MATERIAL 3 EXPRESSIVE (landing) ===
+        // Rôles définis dans src/components/landing/m3/tokens.css, scopés sous `.m3`.
+        m3: Object.fromEntries(
+          [
+            "primary", "on-primary", "primary-container", "on-primary-container",
+            "secondary", "on-secondary", "secondary-container", "on-secondary-container",
+            "tertiary", "on-tertiary", "tertiary-container", "on-tertiary-container",
+            "success", "on-success", "success-container", "on-success-container",
+            "error", "on-error", "error-container", "on-error-container",
+            "surface", "surface-dim", "surface-bright",
+            "surface-container-lowest", "surface-container-low", "surface-container",
+            "surface-container-high", "surface-container-highest",
+            "on-surface", "on-surface-variant", "outline", "outline-variant",
+            "inverse-surface", "inverse-on-surface", "inverse-primary",
+            "night", "on-night", "night-variant",
+          ].map((role) => [role, `rgb(var(--m3-${role}) / <alpha-value>)`])
+        ),
+
         // Tokens Design System
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
@@ -197,6 +215,15 @@ const config: Config = {
         "2xl": "1.75rem",
         "3xl": "2.5rem",
         "4xl": "3rem",
+        // Échelle de coins M3 Expressive (landing)
+        "m3-xs": "4px",
+        "m3-s": "8px",
+        "m3-m": "12px",
+        "m3-l": "16px",
+        "m3-li": "20px",
+        "m3-xl": "28px",
+        "m3-xli": "32px",
+        "m3-xxl": "48px",
       },
       boxShadow: {
         soft: "0 2px 20px -4px rgba(180, 140, 150, 0.12), 0 4px 12px -4px rgba(180, 140, 150, 0.08)",

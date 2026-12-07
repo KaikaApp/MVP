@@ -2,9 +2,15 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Cloud, Loader2, Smile } from "lucide-react";
-import { useCompliceEditor } from "@/lib/stores/complice";
-import { MOODS } from "@/lib/types";
+import { Check, Cloud, Loader2, Lock, Smile } from "lucide-react";
+import { spatialFast, effectsDefault } from "@/components/m3";
+import { cn } from "@/lib/utils";
+import { useCompliceEditor, useCompliceStore } from "@/lib/stores/complice";
+import { EMOTIONS } from "@/lib/shared/emotions";
+import { localDay } from "@/lib/shared/local-day";
+
+// Humeurs communes avec le mobile (duo_entries.mood).
+const MOODS = EMOTIONS.map((e) => ({ value: e.key, label: e.label, emoji: e.emoji }));
 import { COMPLICE_MESSAGES, formatDateDisplay } from "@/lib/complice/utils";
 
 interface CompliceEditorProps {
@@ -29,7 +35,7 @@ export function CompliceEditor({ date, className = "" }: CompliceEditorProps) {
     fetchEntryByDate,
   } = useCompliceEditor();
 
-  const today = date || new Date().toISOString().split("T")[0];
+  const today = date || localDay();
 
   // Charger l'entrée existante
   useEffect(() => {
@@ -48,14 +54,17 @@ export function CompliceEditor({ date, className = "" }: CompliceEditorProps) {
     }
 
     autoSaveTimeoutRef.current = setTimeout(async () => {
-      if (draftContent.trim()) {
+      // Lecture au moment de la sauvegarde : la closure du minuteur date de
+      // la frappe précédente et perdrait le dernier caractère.
+      const { draftContent: content, draftMood: mood } = useCompliceStore.getState();
+      if (content.trim()) {
         await saveEntry({
-          content: draftContent,
-          mood: draftMood || undefined,
+          content,
+          mood: mood || undefined,
         });
       }
     }, 2000); // Sauvegarde après 2s d'inactivité
-  }, [draftContent, draftMood, saveEntry]);
+  }, [saveEntry]);
 
   // Gérer le changement de texte
   const handleChange = useCallback(
@@ -123,62 +132,64 @@ export function CompliceEditor({ date, className = "" }: CompliceEditorProps) {
   const selectedMood = MOODS.find((m) => m.value === draftMood);
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={cn("relative", className)}>
       {/* Header avec date et indicateurs */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex items-center justify-between gap-3 px-1">
         <div>
-          <h2 className="text-lg font-display text-text-primary">
+          <h1 className="type-headline-s text-m3-on-surface">
             {formatDateDisplay(today)}
-          </h2>
-          <p className="text-xs text-text-muted mt-0.5">
+          </h1>
+          <p className="mt-0.5 type-body-m text-m3-on-surface-variant">
             {currentEntry ? "Continuer ton écriture" : "Nouvel écrit"}
           </p>
         </div>
 
         {/* Indicateur de sauvegarde */}
-        <AnimatePresence mode="wait">
-          {isSaving ? (
-            <motion.div
-              key="saving"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex items-center gap-1.5 text-xs text-text-muted"
-            >
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Sauvegarde...</span>
-            </motion.div>
-          ) : lastSavedAt ? (
-            <motion.div
-              key="saved"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex items-center gap-1.5 text-xs text-emerald-500"
-            >
-              <Check className="w-3.5 h-3.5" />
-              <span>Sauvegardé</span>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="cloud"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex items-center gap-1.5 text-xs text-text-light"
-            >
-              <Cloud className="w-3.5 h-3.5" />
-              <span>Brouillon</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <div aria-live="polite">
+          <AnimatePresence mode="wait">
+            {isSaving ? (
+              <motion.div
+                key="saving"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={effectsDefault}
+                className="flex h-8 items-center gap-1.5 rounded-full bg-m3-surface-container-high px-3 type-label-m text-m3-on-surface-variant"
+              >
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Sauvegarde...</span>
+              </motion.div>
+            ) : lastSavedAt ? (
+              <motion.div
+                key="saved"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={effectsDefault}
+                className="flex h-8 items-center gap-1.5 rounded-full bg-m3-success-container px-3 type-label-m text-m3-on-success-container"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sauvegardé</span>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="cloud"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={effectsDefault}
+                className="flex h-8 items-center gap-1.5 rounded-full bg-m3-surface-container-high px-3 type-label-m text-m3-on-surface-variant"
+              >
+                <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Brouillon</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Zone d'écriture */}
-      <div className="relative rounded-2xl bg-white/80 backdrop-blur-sm border border-cream-200/50 shadow-soft overflow-hidden">
-        {/* Gradient subtil en haut */}
-        <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-rose-50/30 to-transparent pointer-events-none" />
-
+      <div className="relative rounded-[28px] bg-m3-surface-container-lowest text-m3-on-surface elev-1 transition-shadow duration-300 focus-within:ring-2 focus-within:ring-m3-primary/40">
         <textarea
           ref={textareaRef}
           value={draftContent}
@@ -186,28 +197,37 @@ export function CompliceEditor({ date, className = "" }: CompliceEditorProps) {
           onFocus={handleFocus}
           onBlur={handleManualSave}
           placeholder={COMPLICE_MESSAGES.writingPrompt}
-          className="w-full min-h-[300px] p-6 pt-8 bg-transparent resize-none outline-none text-text-primary placeholder:text-text-light/60 leading-relaxed"
+          aria-label="Ton écrit du jour"
+          className="min-h-[300px] w-full resize-none rounded-t-[28px] bg-transparent p-6 pt-8 type-body-l text-m3-on-surface outline-none placeholder:text-m3-on-surface-variant/70 sm:px-8"
           style={{ fontFamily: "var(--font-outfit)" }}
         />
 
         {/* Barre d'outils en bas */}
-        <div className="sticky bottom-0 px-4 py-3 bg-white/90 backdrop-blur-sm border-t border-cream-100">
-          <div className="flex items-center justify-between">
+        <div className="sticky bottom-0 rounded-b-[28px] border-t border-m3-outline-variant/60 bg-m3-surface-container-low/95 px-3 py-2 backdrop-blur-sm sm:px-4">
+          <div className="flex items-center justify-between gap-3">
             {/* Sélecteur de mood */}
             <div className="relative">
               <button
+                type="button"
                 onClick={() => setShowMoodPicker(!showMoodPicker)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-cream-100 hover:bg-cream-200 transition-colors text-sm"
+                aria-haspopup="true"
+                aria-expanded={showMoodPicker}
+                className={cn(
+                  "state-layer flex h-10 items-center gap-2 border px-4 type-label-l transition-[border-radius,background-color] duration-300",
+                  selectedMood
+                    ? "rounded-[10px] border-transparent bg-m3-secondary-container text-m3-on-secondary-container"
+                    : "rounded-[16px] border-m3-outline-variant text-m3-on-surface-variant"
+                )}
               >
                 {selectedMood ? (
                   <>
-                    <span className="mood-emoji">{selectedMood.emoji}</span>
-                    <span className="text-text-secondary">{selectedMood.label}</span>
+                    <span className="mood-emoji" aria-hidden="true">{selectedMood.emoji}</span>
+                    <span>{selectedMood.label}</span>
                   </>
                 ) : (
                   <>
-                    <Smile className="w-4 h-4 text-text-muted" />
-                    <span className="text-text-muted">Humeur</span>
+                    <Smile className="h-[18px] w-[18px]" aria-hidden="true" />
+                    <span>Humeur</span>
                   </>
                 )}
               </button>
@@ -215,30 +235,44 @@ export function CompliceEditor({ date, className = "" }: CompliceEditorProps) {
               <AnimatePresence>
                 {showMoodPicker && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    className="absolute bottom-full left-0 mb-2 p-2 rounded-xl bg-white shadow-premium border border-cream-200 grid grid-cols-5 gap-1 min-w-[220px]"
+                    initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                    transition={{ y: spatialFast, scale: spatialFast, opacity: effectsDefault }}
+                    style={{ transformOrigin: "bottom left" }}
+                    role="group"
+                    aria-label="Choisir une humeur"
+                    className="absolute bottom-full left-0 z-20 mb-2 grid min-w-[240px] grid-cols-5 gap-1 rounded-[20px] bg-m3-surface-container p-2 elev-2"
                   >
-                    {MOODS.map((mood) => (
-                      <button
-                        key={mood.value}
-                        onClick={() => handleMoodSelect(mood.value)}
-                        className={`p-2 rounded-lg hover:bg-cream-100 transition-colors ${
-                          draftMood === mood.value ? "bg-cream-200" : ""
-                        }`}
-                        title={mood.label}
-                      >
-                        <span className="mood-emoji text-xl">{mood.emoji}</span>
-                      </button>
-                    ))}
+                    {MOODS.map((mood) => {
+                      const selected = draftMood === mood.value;
+                      return (
+                        <motion.button
+                          type="button"
+                          key={mood.value}
+                          onClick={() => handleMoodSelect(mood.value)}
+                          aria-pressed={selected}
+                          aria-label={mood.label}
+                          className={cn(
+                            "state-layer flex h-11 w-11 items-center justify-center",
+                            selected && "bg-m3-secondary-container"
+                          )}
+                          animate={{ borderRadius: selected ? 14 : 22 }}
+                          whileTap={{ scale: 0.9 }}
+                          transition={spatialFast}
+                          title={mood.label}
+                        >
+                          <span className="mood-emoji text-xl" aria-hidden="true">{mood.emoji}</span>
+                        </motion.button>
+                      );
+                    })}
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
 
             {/* Compteur de mots */}
-            <div className="text-xs text-text-light">
+            <div className="type-label-m tabular-nums text-m3-on-surface-variant">
               {draftContent.trim().split(/\s+/).filter(Boolean).length} mots
             </div>
           </div>
@@ -249,15 +283,12 @@ export function CompliceEditor({ date, className = "" }: CompliceEditorProps) {
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
-        className="mt-4 text-center text-xs text-text-light"
+        transition={{ ...effectsDefault, delay: 1 }}
+        className="mt-4 flex items-center justify-center gap-1.5 text-center type-body-s text-m3-on-surface-variant"
       >
-        Ton contenu est chiffré et reste strictement privé 🔒
+        <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+        Ton complice ne lira ton texte qu&apos;après avoir écrit le sien aujourd&apos;hui
       </motion.p>
     </div>
   );
 }
-
-
-
-

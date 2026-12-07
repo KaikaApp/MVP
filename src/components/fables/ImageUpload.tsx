@@ -2,9 +2,10 @@
 
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Image as ImageIcon, Upload, X, Loader2 } from "lucide-react";
+import { Image as ImageIcon, Upload, X, Loader2, AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { spatialDefault, spatialFast, effectsDefault } from "@/components/m3";
 
 interface ImageUploadProps {
   value?: string;
@@ -132,6 +133,8 @@ export function ImageUpload({ value, onChange, className }: ImageUploadProps) {
         accept="image/jpeg,image/png,image/webp,image/gif"
         onChange={handleFileSelect}
         className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
       />
 
       <AnimatePresence mode="wait">
@@ -139,85 +142,95 @@ export function ImageUpload({ value, onChange, className }: ImageUploadProps) {
           // Prévisualisation de l'image
           <motion.div
             key="preview"
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="relative rounded-xl overflow-hidden group"
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ scale: spatialFast, opacity: effectsDefault }}
+            className="group relative overflow-hidden rounded-[20px]"
           >
             <img
               src={value}
               alt="Couverture"
-              className="w-full h-48 object-cover"
+              className="h-48 w-full object-cover"
             />
-            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+            <div className="absolute inset-0 flex items-center justify-center gap-3 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
               <motion.button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="px-4 py-2 rounded-full bg-white/90 text-text-primary text-sm font-medium shadow-lg"
+                transition={spatialFast}
+                className="m3-btn state-layer inline-flex h-10 items-center gap-2 rounded-full bg-m3-surface-container-highest px-5 type-label-l text-m3-on-surface elev-2"
               >
+                <Upload className="h-[18px] w-[18px]" aria-hidden="true" />
                 Changer
               </motion.button>
               <motion.button
                 type="button"
                 onClick={handleRemove}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="p-2 rounded-full bg-rose-500 text-white shadow-lg"
+                aria-label="Retirer l'image de couverture"
+                title="Retirer l'image"
+                whileTap={{ scale: 0.9 }}
+                transition={spatialFast}
+                className="state-layer flex h-10 w-10 items-center justify-center rounded-full bg-m3-error text-m3-on-error elev-2"
               >
-                <X className="w-4 h-4" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </motion.button>
             </div>
           </motion.div>
         ) : (
-          // Zone de drop
-          <motion.div
+          // Zone de dépôt
+          <motion.button
+            type="button"
             key="dropzone"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: 1, borderRadius: isDragging ? 32 : 20 }}
             exit={{ opacity: 0 }}
+            transition={{ opacity: effectsDefault, borderRadius: spatialDefault }}
             onClick={() => fileInputRef.current?.click()}
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
+            disabled={isUploading}
+            aria-busy={isUploading || undefined}
             className={cn(
-              "relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all",
+              "state-layer block w-full cursor-pointer border-2 border-dashed p-8 text-center transition-colors",
               isDragging
-                ? "border-dusty bg-dusty/5"
-                : "border-cream-200 hover:border-dusty hover:bg-cream-50",
+                ? "border-m3-primary bg-m3-primary-container/40"
+                : "border-m3-outline-variant hover:border-m3-outline",
               isUploading && "pointer-events-none opacity-60"
             )}
           >
             {isUploading ? (
-              <div className="flex flex-col items-center gap-3">
-                <Loader2 className="w-10 h-10 text-dusty animate-spin" />
-                <p className="text-sm text-text-muted">Upload en cours...</p>
-              </div>
+              <span className="flex flex-col items-center gap-3" role="status">
+                <Loader2 className="h-10 w-10 animate-spin text-m3-primary" aria-hidden="true" />
+                <span className="type-body-m text-m3-on-surface-variant">Upload en cours...</span>
+              </span>
             ) : (
               <>
-                <div className={cn(
-                  "w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center transition-colors",
-                  isDragging ? "bg-dusty/10" : "bg-cream-100"
+                <span className={cn(
+                  "mx-auto mb-4 flex h-16 w-16 items-center justify-center transition-[border-radius,background-color] duration-300",
+                  isDragging
+                    ? "rounded-[20px] bg-m3-primary-container text-m3-on-primary-container"
+                    : "rounded-full bg-m3-surface-container-highest text-m3-on-surface-variant"
                 )}>
                   {isDragging ? (
-                    <Upload className="w-8 h-8 text-dusty" />
+                    <Upload className="h-8 w-8" aria-hidden="true" />
                   ) : (
-                    <ImageIcon className="w-8 h-8 text-text-muted" />
+                    <ImageIcon className="h-8 w-8" aria-hidden="true" />
                   )}
-                </div>
-                <p className="text-sm text-text-secondary mb-1">
+                </span>
+                <span className="mb-1 block type-body-m text-m3-on-surface">
                   {isDragging 
                     ? "Déposez l'image ici" 
                     : "Glissez une image ou cliquez pour sélectionner"
                   }
-                </p>
-                <p className="text-xs text-text-muted">
+                </span>
+                <span className="block type-body-s text-m3-on-surface-variant">
                   PNG, JPG, WebP jusqu&apos;à 5 MB
-                </p>
+                </span>
               </>
             )}
-          </motion.div>
+          </motion.button>
         )}
       </AnimatePresence>
 
@@ -225,12 +238,14 @@ export function ImageUpload({ value, onChange, className }: ImageUploadProps) {
       <AnimatePresence>
         {error && (
           <motion.p
-            initial={{ opacity: 0, y: -10 }}
+            role="alert"
+            initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="mt-2 text-sm text-rose-500 flex items-center gap-1"
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ y: spatialFast, opacity: effectsDefault }}
+            className="mt-2 flex items-center gap-1.5 type-body-s text-m3-error"
           >
-            <X className="w-4 h-4" />
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
             {error}
           </motion.p>
         )}
@@ -238,7 +253,3 @@ export function ImageUpload({ value, onChange, className }: ImageUploadProps) {
     </div>
   );
 }
-
-
-
-

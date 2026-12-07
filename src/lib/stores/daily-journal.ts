@@ -1,28 +1,37 @@
+"use client";
+
+/**
+ * Journal quotidien : une note par jour (`notes.journal_date`, `yyyy-MM-dd`),
+ * comme sur le mobile. Remplace l'ancienne table `daily_entries`.
+ *
+ * Le calendrier travaille sur une vue légère (`DailyEntry`) ; la page d'un
+ * jour lit et écrit directement la note complète (voir `daily/[date]`).
+ */
 import { create } from "zustand";
-import { createClient } from "@/lib/supabase/client";
-import type { DailyEntry } from "@/lib/types";
 import { useShallow } from "zustand/react/shallow";
+import type { DailyEntry } from "@/lib/types";
+import { createClient } from "@/lib/supabase/client";
+import { useNotesStore } from "@/lib/stores/notes";
+import type { Note } from "@/lib/notes/model";
+import { fetchJournalNote, fetchNote, trashJournalNote } from "@/lib/notes/repository";
 
-function mapDailyError(error: { code?: string | null; message?: string | null } | null | undefined): string {
-  const code = error?.code || "";
-  const message = error?.message || "Une erreur est survenue.";
+function toEntry(note: Note): DailyEntry {
+  return {
+    id: note.id,
+    user_id: note.ownerId,
+    date: note.journalDate ?? "",
+    content: note.content,
+    mood: note.emotion ?? undefined,
+    created_at: note.createdAt,
+    updated_at: note.updatedAt,
+  };
+}
 
-  // Table manquante (Postgres) ou cache PostgREST
-  if (code === "42P01" || code === "PGRST205" || message.includes("schema cache")) {
-    return "La table daily_entries n'existe pas. Veuillez exécuter la migration SQL create_daily_entries_table.sql dans Supabase (puis rafraîchir le cache PostgREST si besoin).";
-  }
-
-  // RLS / permissions
-  if (code === "42501") {
-    return "Permission refusée. Vérifiez les politiques RLS (Row Level Security) pour daily_entries dans Supabase.";
-  }
-
-  // Conflit d'upsert : contrainte unique manquante sur (user_id, date)
-  if (code === "42P10" || message.toLowerCase().includes("onconflict")) {
-    return "Configuration Supabase incomplète : il faut une contrainte unique sur (user_id, date). Exécutez create_daily_entries_table.sql.";
-  }
-
-  return message;
+function journalEntries(notes: Note[]): DailyEntry[] {
+  return notes
+    .filter((n) => !!n.journalDate && !n.deletedAt)
+    .map(toEntry)
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 interface DailyJournalState {
@@ -32,21 +41,18 @@ interface DailyJournalState {
   saving: boolean;
   error: string | null;
 
-  // Actions
   setEntries: (entries: DailyEntry[]) => void;
   setCurrentEntry: (entry: DailyEntry | null) => void;
   setLoading: (loading: boolean) => void;
   setSaving: (saving: boolean) => void;
   setError: (error: string | null) => void;
 
-  // CRUD Operations
   fetchEntries: () => Promise<void>;
   fetchEntriesByMonth: (year: number, month: number) => Promise<DailyEntry[]>;
   fetchEntryByDate: (date: string) => Promise<DailyEntry | null>;
-  saveEntry: (date: string, content: string, mood?: string) => Promise<DailyEntry | null>;
+  /** Met la note du jour à la corbeille en libérant le jour. */
   deleteEntry: (id: string) => Promise<boolean>;
 
-  // Helpers
   getEntryForDate: (date: string) => DailyEntry | undefined;
   getDaysWithEntries: (year: number, month: number) => string[];
 }
@@ -66,144 +72,74 @@ export const useDailyJournalStore = create<DailyJournalState>((set, get) => ({
 
   fetchEntries: async () => {
     set({ loading: true, error: null });
-
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("daily_entries")
-      .select("*")
-      .order("date", { ascending: false });
-
-    if (error) {
-      set({ loading: false, error: mapDailyError(error) });
-      return;
-    }
-
-    set({ entries: data || [], loading: false });
+    const notes = await useNotesStore.getState().fetchAll(true);
+    set({ entries: journalEntries(notes), loading: false, error: useNotesStore.getState().error });
   },
 
-  fetchEntriesByMonth: async (year: number, month: number) => {
-    set({ loading: true, error: null });
-
-    const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
-    const endDate = `${year}-${String(month).padStart(2, "0")}-31`;
-
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("daily_entries")
-      .select("*")
-      .gte("date", startDate)
-      .lte("date", endDate)
-      .order("date", { ascending: false });
-
-    if (error) {
-      set({ loading: false, error: mapDailyError(error) });
-      return [];
-    }
-
-    // Merge avec les entrées existantes
-    const existingEntries = get().entries;
-    const newEntries = data || [];
-    const mergedEntries = [
-      ...existingEntries.filter((e) => e.date < startDate || e.date > endDate),
-      ...newEntries,
-    ];
-    set({ entries: mergedEntries, loading: false });
-    return newEntries;
+  fetchEntriesByMonth: async (year, month) => {
+    // Toutes les notes sont déjà en mémoire : le mois se filtre localement.
+    if (!useNotesStore.getState().loaded) await get().fetchEntries();
+    else set({ entries: journalEntries(useNotesStore.getState().notes) });
+    const prefix = `${year}-${String(month).padStart(2, "0")}-`;
+    return get().entries.filter((e) => e.date.startsWith(prefix));
   },
 
-  fetchEntryByDate: async (date: string) => {
+  fetchEntryByDate: async (date) => {
     set({ loading: true, error: null });
-
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("daily_entries")
-      .select("*")
-      .eq("date", date)
-      .maybeSingle();
-
-    if (error) {
-      set({ loading: false, error: mapDailyError(error) });
+    try {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) {
+        set({ loading: false, error: "Non authentifié" });
+        return null;
+      }
+      const note = await fetchJournalNote(supabase, data.user.id, date);
+      const entry = note ? toEntry(note) : null;
+      set({ currentEntry: entry, loading: false });
+      return entry;
+    } catch (e) {
+      set({ loading: false, error: e instanceof Error ? e.message : "Chargement impossible" });
       return null;
     }
-
-    set({ currentEntry: data, loading: false });
-    return data;
   },
 
-  saveEntry: async (date: string, content: string, mood?: string) => {
-    set({ saving: true, error: null });
-
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      set({ saving: false, error: "Non authentifié" });
-      return null;
-    }
-
-    // Upsert: insert ou update selon si l'entrée existe
-    const { data, error } = await supabase
-      .from("daily_entries")
-      .upsert(
-        {
-          user_id: user.id,
-          date,
-          content,
-          mood,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,date" }
-      )
-      .select()
-      .single();
-
-    if (error) {
-      set({ saving: false, error: mapDailyError(error) });
-      return null;
-    }
-
-    const entries = get().entries;
-    const existingIndex = entries.findIndex((e) => e.date === date);
-    if (existingIndex >= 0) {
-      const newEntries = [...entries];
-      newEntries[existingIndex] = data;
-      set({ entries: newEntries, currentEntry: data, saving: false });
-    } else {
-      set({ entries: [data, ...entries], currentEntry: data, saving: false });
-    }
-    return data;
-  },
-
-  deleteEntry: async (id: string) => {
+  deleteEntry: async (id) => {
     set({ loading: true, error: null });
-
-    const supabase = createClient();
-    const { error } = await supabase.from("daily_entries").delete().eq("id", id);
-
-    if (error) {
-      set({ loading: false, error: mapDailyError(error) });
+    try {
+      const supabase = createClient();
+      const note = useNotesStore.getState().notes.find((n) => n.id === id);
+      const current = note ?? (await fetchNote(supabase, id));
+      if (!current) throw new Error("Entrée introuvable");
+      await trashJournalNote(supabase, current);
+      await useNotesStore.getState().fetchAll(true);
+      set({
+        entries: journalEntries(useNotesStore.getState().notes),
+        currentEntry: get().currentEntry?.id === id ? null : get().currentEntry,
+        loading: false,
+      });
+      return true;
+    } catch (e) {
+      set({ loading: false, error: e instanceof Error ? e.message : "Suppression impossible" });
       return false;
     }
-
-    const entries = get().entries.filter((e) => e.id !== id);
-    set({ entries, loading: false });
-    return true;
   },
 
-  getEntryForDate: (date: string) => {
-    return get().entries.find((e) => e.date === date);
-  },
+  getEntryForDate: (date) => get().entries.find((e) => e.date === date),
 
-  getDaysWithEntries: (year: number, month: number) => {
-    const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
-    const endDate = `${year}-${String(month).padStart(2, "0")}-31`;
+  getDaysWithEntries: (year, month) => {
+    const prefix = `${year}-${String(month).padStart(2, "0")}-`;
     return get()
-      .entries.filter((e) => e.date >= startDate && e.date <= endDate)
+      .entries.filter((e) => e.date.startsWith(prefix))
       .map((e) => e.date);
   },
 }));
 
-// Selectors optimisés
+/** Les notes du jour suivent le store des notes (écritures depuis n'importe quel écran). */
+useNotesStore.subscribe((state, previous) => {
+  if (state.notes === previous.notes) return;
+  useDailyJournalStore.setState({ entries: journalEntries(state.notes) });
+});
+
 export const useDailyEntries = () => useDailyJournalStore((state) => state.entries);
 export const useDailyLoading = () => useDailyJournalStore((state) => state.loading);
 export const useDailySaving = () => useDailyJournalStore((state) => state.saving);
@@ -225,12 +161,8 @@ export const useDailyJournalActions = () =>
       fetchEntries: state.fetchEntries,
       fetchEntriesByMonth: state.fetchEntriesByMonth,
       fetchEntryByDate: state.fetchEntryByDate,
-      saveEntry: state.saveEntry,
       deleteEntry: state.deleteEntry,
       getEntryForDate: state.getEntryForDate,
       getDaysWithEntries: state.getDaysWithEntries,
     }))
   );
-
-
-

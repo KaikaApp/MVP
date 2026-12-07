@@ -65,12 +65,21 @@ export type JournalEditorMeta = {
   textAlign: "left" | "center" | "right";
   textColor: string; // css color
   highlightColor: string; // css color
-  themeId: JournalThemeId;
+  /**
+   * Papier PROPRE à la note (`meta.paperThemeId`). Absent : la note suit le
+   * papier choisi dans l'Atelier (`user_settings.atelier_paper_theme`).
+   */
+  themeId?: JournalThemeId;
   frameId: JournalFrameId;
   bookmarks: string[]; // heading ids
   ambience?: {
     enabled: boolean;
-    preset: "pluie" | "ocean" | "vent";
+    /**
+     * Piste d'ambiance : id du catalogue (`rain`, `ocean`…), ou ancien
+     * préréglage synthétique du web (`pluie`, `ocean`, `vent`), relu via
+     * `ambianceIdFromPreset`.
+     */
+    preset: string;
     volume: number; // 0..1
   };
   templateId?: string;

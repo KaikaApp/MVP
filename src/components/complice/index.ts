@@ -11,3 +11,4 @@ export { WeeklyRecapList, ExportButton } from "./WeeklyRecap";
 
 
 
+export { CompliceHistory } from "./CompliceHistory";

@@ -243,6 +243,18 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
+-- Fonction pour vérifier si l'utilisateur connecté est propriétaire (bypass RLS)
+-- Utilisée dans les policies pour éviter la récursion projects <-> members
+CREATE OR REPLACE FUNCTION coedition_is_owner(p_project_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM coedition_projects
+    WHERE id = p_project_id AND owner_id = auth.uid()
+  );
+$$;
+
 -- ============================================================================
 -- ÉTAPE 3: ACTIVER RLS SUR TOUTES LES TABLES
 -- ============================================================================
@@ -272,14 +284,12 @@ DROP POLICY IF EXISTS "Members can view projects" ON coedition_projects;
 CREATE POLICY "Members can view projects"
   ON coedition_projects FOR SELECT
   USING (
-    id IN (
-      SELECT project_id FROM coedition_members 
-      WHERE user_id = auth.uid()
-    )
+    coedition_is_member(id)
   );
 
 -- === coedition_members ===
--- IMPORTANT: Pas de sous-requêtes sur coedition_members pour éviter la récursion
+-- IMPORTANT: les vérifications croisées projects <-> members passent par
+-- coedition_is_owner / coedition_is_member (SECURITY DEFINER) pour éviter la récursion
 
 -- Les utilisateurs peuvent voir leur propre enregistrement de membre
 DROP POLICY IF EXISTS "Users can view own membership" ON coedition_members;
@@ -292,42 +302,38 @@ DROP POLICY IF EXISTS "Owners can view all members" ON coedition_members;
 CREATE POLICY "Owners can view all members"
   ON coedition_members FOR SELECT
   USING (
-    project_id IN (
-      SELECT id FROM coedition_projects WHERE owner_id = auth.uid()
-    )
+    coedition_is_owner(project_id)
   );
+
+-- Les membres voient les autres membres de leurs projets
+DROP POLICY IF EXISTS "Members can view co-members" ON coedition_members;
+CREATE POLICY "Members can view co-members"
+  ON coedition_members FOR SELECT
+  USING (coedition_is_member(project_id));
 
 -- Les propriétaires peuvent gérer les membres (INSERT, UPDATE, DELETE)
 DROP POLICY IF EXISTS "Owners can insert members" ON coedition_members;
 CREATE POLICY "Owners can insert members"
   ON coedition_members FOR INSERT
   WITH CHECK (
-    project_id IN (
-      SELECT id FROM coedition_projects WHERE owner_id = auth.uid()
-    )
+    coedition_is_owner(project_id)
   );
 
 DROP POLICY IF EXISTS "Owners can update members" ON coedition_members;
 CREATE POLICY "Owners can update members"
   ON coedition_members FOR UPDATE
   USING (
-    project_id IN (
-      SELECT id FROM coedition_projects WHERE owner_id = auth.uid()
-    )
+    coedition_is_owner(project_id)
   )
   WITH CHECK (
-    project_id IN (
-      SELECT id FROM coedition_projects WHERE owner_id = auth.uid()
-    )
+    coedition_is_owner(project_id)
   );
 
 DROP POLICY IF EXISTS "Owners can delete members" ON coedition_members;
 CREATE POLICY "Owners can delete members"
   ON coedition_members FOR DELETE
   USING (
-    project_id IN (
-      SELECT id FROM coedition_projects WHERE owner_id = auth.uid()
-    )
+    coedition_is_owner(project_id)
   );
 
 -- Les utilisateurs peuvent se retirer eux-mêmes (sauf le propriétaire)
@@ -368,14 +374,10 @@ DROP POLICY IF EXISTS "Owners can manage invites" ON coedition_invites;
 CREATE POLICY "Owners can manage invites"
   ON coedition_invites FOR ALL
   USING (
-    project_id IN (
-      SELECT id FROM coedition_projects WHERE owner_id = auth.uid()
-    )
+    coedition_is_owner(project_id)
   )
   WITH CHECK (
-    project_id IN (
-      SELECT id FROM coedition_projects WHERE owner_id = auth.uid()
-    )
+    coedition_is_owner(project_id)
   );
 
 DROP POLICY IF EXISTS "Anyone can view valid invites by token" ON coedition_invites;
@@ -583,7 +585,7 @@ BEGIN
   
   RETURN COALESCE(NEW, OLD);
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 DROP TRIGGER IF EXISTS log_document_activity ON coedition_documents;
 CREATE TRIGGER log_document_activity
@@ -674,7 +676,7 @@ BEGIN
     'member_id', v_member_id
   );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- Fonction pour obtenir le prochain numéro de version
 CREATE OR REPLACE FUNCTION get_next_version_number(p_document_id UUID)
@@ -701,14 +703,15 @@ BEGIN
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- ============================================================================
 -- ÉTAPE 7: VUES
 -- ============================================================================
 
 DROP VIEW IF EXISTS coedition_projects_with_stats;
-CREATE VIEW coedition_projects_with_stats AS
+CREATE VIEW coedition_projects_with_stats
+WITH (security_invoker = true) AS
 SELECT 
   p.*,
   (SELECT COUNT(*) FROM coedition_documents WHERE project_id = p.id) as document_count,
@@ -717,7 +720,8 @@ SELECT
 FROM coedition_projects p;
 
 DROP VIEW IF EXISTS coedition_documents_with_author;
-CREATE VIEW coedition_documents_with_author AS
+CREATE VIEW coedition_documents_with_author
+WITH (security_invoker = true) AS
 SELECT 
   d.*,
   (SELECT COUNT(*) FROM coedition_comments WHERE document_id = d.id AND NOT is_resolved) as pending_comments,

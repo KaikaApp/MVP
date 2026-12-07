@@ -9,6 +9,8 @@ import Highlight from "@tiptap/extension-highlight";
 import { useCoeditionStore, useCoeditionEditor } from "@/lib/stores/coedition";
 import { debounce, countWords } from "@/lib/coedition/utils";
 import { Toolbar } from "./Toolbar";
+import { effectsDefault, spatialDefault } from "@/components/m3";
+import { cn } from "@/lib/utils";
 import type { CoeditionDocument, TiptapContent, EditorMode } from "@/lib/coedition/types";
 
 interface CollaborativeEditorProps {
@@ -130,14 +132,14 @@ export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeE
 
   if (!editor) {
     return (
-      <div className="h-full flex items-center justify-center">
-        <div className="animate-pulse text-text-muted">Chargement de l'éditeur...</div>
+      <div className="flex h-full items-center justify-center" role="status">
+        <div className="type-body-l text-m3-on-surface-variant motion-safe:animate-pulse">Chargement de l&apos;éditeur...</div>
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full flex-col">
       {/* Toolbar */}
       {!readOnly && (
         <Toolbar
@@ -172,30 +174,33 @@ export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeE
 
       {/* Indicateur de mode suggestion */}
       {mode === "suggest" && !readOnly && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-700 text-sm">
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+        <div
+          className="flex items-center gap-2 border-b border-m3-outline-variant/60 bg-m3-tertiary-container px-4 py-2 type-body-s text-m3-on-tertiary-container"
+          role="status"
+        >
+          <span className="h-2 w-2 shrink-0 rounded-full bg-m3-tertiary motion-safe:animate-pulse" aria-hidden="true" />
           Mode suggestion actif - Vos modifications seront proposées pour validation
         </div>
       )}
 
-      {/* Zone d'écriture */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-8 py-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <EditorContent 
-              editor={editor} 
-              className={mode === "suggest" ? "border-l-4 border-amber-300 pl-4" : ""}
-            />
-          </motion.div>
-        </div>
+      {/* Zone d'écriture : papier clair, lisible quel que soit le thème */}
+      <div className="flex-1 overflow-y-auto bg-m3-surface-container-low px-3 py-4 sm:px-6 sm:py-8">
+        <motion.div
+          className="m3-paper mx-auto max-w-3xl rounded-[24px] px-5 py-6 sm:px-10 sm:py-10"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ y: spatialDefault, opacity: effectsDefault }}
+        >
+          <EditorContent 
+            editor={editor} 
+            className={cn(mode === "suggest" && "border-l-4 border-m3-tertiary pl-4")}
+          />
+        </motion.div>
       </div>
 
       {/* Barre de statut */}
-      <div className="flex items-center justify-between px-4 py-2 border-t border-cream-200 bg-cream-50 text-xs text-text-muted">
-        <span>{wordCount} mots</span>
+      <div className="flex items-center justify-between gap-3 border-t border-m3-outline-variant/60 bg-m3-surface-container px-4 py-2 type-label-m text-m3-on-surface-variant">
+        <span className="tabular-nums">{wordCount} mots</span>
         <span>
           {isSaving
             ? "Sauvegarde en cours..."

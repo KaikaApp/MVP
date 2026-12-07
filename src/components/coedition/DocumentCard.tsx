@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatRelativeTime } from "@/lib/coedition/utils";
+import { ShapeBadge, effectsDefault, spatialDefault, spatialFast } from "@/components/m3";
+import { cn } from "@/lib/utils";
+import { menuItemClass, menuSurfaceClass } from "./m3-ui";
 import { useCoeditionStore } from "@/lib/stores/coedition";
 import type { CoeditionDocumentWithStats } from "@/lib/coedition/types";
 
@@ -43,63 +46,71 @@ export function DocumentCard({ document, projectId, canEdit }: DocumentCardProps
   return (
     <Link
       href={`/coedition/${projectId}/${document.id}`}
-      className="block group"
+      className={cn("group block rounded-[28px] focus-visible:outline-offset-4", showMenu && "relative z-30")}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <motion.div 
-        className="relative bg-white/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 p-5 transition-all duration-300 shadow-lg shadow-slate-200/30"
-        whileHover={{ 
-          y: -4,
-          boxShadow: "0 20px 40px -15px rgba(0, 0, 0, 0.1)"
+      <motion.article 
+        className="relative bg-m3-surface-container-low p-5 text-m3-on-surface"
+        initial="rest"
+        animate={isHovered ? "hover" : "rest"}
+        whileTap="press"
+        variants={{
+          rest: { borderRadius: 28, transition: spatialDefault },
+          hover: { borderRadius: 36, transition: spatialFast },
+          press: { borderRadius: 22, transition: spatialFast },
         }}
       >
         <div className="flex items-start gap-4">
           {/* Icône document */}
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center flex-shrink-0 shadow-lg shadow-violet-500/20 group-hover:scale-105 transition-transform">
-            <FileText className="w-6 h-6 text-white" />
-          </div>
+          <ShapeBadge shape="cookie6" hoverShape="clover4" tone="primary" className="h-12 w-12">
+            <FileText className="h-5 w-5" aria-hidden="true" />
+          </ShapeBadge>
           
           {/* Contenu principal */}
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <h3 className="font-semibold text-slate-800 group-hover:text-violet-600 transition-colors truncate text-lg">
+                <h3 className="truncate type-title-l text-m3-on-surface transition-colors group-hover:text-m3-primary">
                   {document.title}
                 </h3>
                 
                 {/* Métadonnées */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-                  <span className="flex items-center gap-1.5 text-sm text-slate-500">
-                    <Clock className="w-3.5 h-3.5" />
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="flex items-center gap-1.5 type-body-s text-m3-on-surface-variant">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {formatRelativeTime(document.updated_at)}
                   </span>
-                  <span className="flex items-center gap-1.5 text-sm text-slate-500">
-                    <Hash className="w-3.5 h-3.5" />
+                  <span className="flex items-center gap-1.5 type-body-s text-m3-on-surface-variant">
+                    <Hash className="h-3.5 w-3.5" aria-hidden="true" />
                     {document.word_count.toLocaleString()} mots
                   </span>
                 </div>
               </div>
 
               {/* Badges notifications */}
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex flex-shrink-0 items-center gap-2">
                 {document.pending_comments > 0 && (
                   <motion.span 
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-100 text-amber-700 text-xs font-semibold rounded-lg"
+                    className="flex h-7 items-center gap-1.5 rounded-full bg-m3-tertiary-container px-2.5 type-label-m text-m3-on-tertiary-container"
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
+                    transition={spatialFast}
+                    aria-label={`${document.pending_comments} commentaires en attente`}
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
+                    <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                     {document.pending_comments}
                   </motion.span>
                 )}
                 {document.pending_suggestions > 0 && (
                   <motion.span 
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-violet-100 text-violet-700 text-xs font-semibold rounded-lg"
+                    className="flex h-7 items-center gap-1.5 rounded-full bg-m3-secondary-container px-2.5 type-label-m text-m3-on-secondary-container"
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
+                    transition={spatialFast}
+                    aria-label={`${document.pending_suggestions} suggestions en attente`}
                   >
-                    <PenTool className="w-3.5 h-3.5" />
+                    <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
                     {document.pending_suggestions}
                   </motion.span>
                 )}
@@ -111,32 +122,46 @@ export function DocumentCard({ document, projectId, canEdit }: DocumentCardProps
           {canEdit && (
             <div className="relative flex-shrink-0">
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   setShowMenu(!showMenu);
                 }}
-                className={`p-2 hover:bg-slate-100 rounded-lg transition-all ${
-                  isHovered ? 'opacity-100' : 'opacity-0'
-                }`}
+                aria-label={`Options du document ${document.title}`}
+                aria-haspopup="menu"
+                aria-expanded={showMenu}
+                className={cn(
+                  "state-layer -mr-2 -mt-2 flex h-10 w-10 items-center justify-center rounded-full transition-[opacity,background-color] lg:focus-visible:opacity-100",
+                  showMenu
+                    ? "bg-m3-secondary-container text-m3-on-secondary-container"
+                    : "text-m3-on-surface-variant",
+                  !showMenu && !isHovered && "lg:opacity-0"
+                )}
               >
-                <MoreVertical className="w-4 h-4 text-slate-400" />
+                <MoreVertical className="h-5 w-5" aria-hidden="true" />
               </button>
 
               <AnimatePresence>
                 {showMenu && (
                   <motion.div
-                    initial={{ opacity: 0, y: 5, scale: 0.95 }}
+                    role="menu"
+                    aria-label={`Actions pour ${document.title}`}
+                    initial={{ opacity: 0, y: -8, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                    className="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-2xl border border-slate-200 py-2 z-20"
+                    exit={{ opacity: 0, y: -4, scale: 0.95 }}
+                    transition={spatialFast}
+                    style={{ transformOrigin: "top right" }}
+                    className={cn(menuSurfaceClass, "w-44")}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
+                      type="button"
+                      role="menuitem"
                       onClick={handleDelete}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors w-full"
+                      className={cn(menuItemClass, "text-m3-error")}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="h-5 w-5" aria-hidden="true" />
                       <span>Supprimer</span>
                     </button>
                   </motion.div>
@@ -146,18 +171,26 @@ export function DocumentCard({ document, projectId, canEdit }: DocumentCardProps
           )}
         </div>
 
-        {/* Footer avec flèche au hover */}
+        {/* Pied : invitation à ouvrir */}
         <motion.div 
-          className="flex items-center justify-end mt-4 pt-3 border-t border-slate-100"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: isHovered ? 1 : 0 }}
+          className="mt-4 flex items-center justify-end border-t border-m3-outline-variant/60 pt-3"
+          initial={false}
+          animate={{ opacity: isHovered ? 1 : 0.6 }}
+          transition={effectsDefault}
         >
-          <span className="flex items-center gap-1 text-sm font-medium text-violet-600">
+          <span className="flex items-center gap-1 type-label-l text-m3-primary">
             <span>Ouvrir</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <motion.span
+              className="flex"
+              initial={false}
+              animate={{ x: isHovered ? 4 : 0 }}
+              transition={spatialFast}
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </motion.span>
           </span>
         </motion.div>
-      </motion.div>
+      </motion.article>
     </Link>
   );
 }

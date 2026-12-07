@@ -4,377 +4,219 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { DiscoveryResult } from "@/lib/kaidex/types";
-import { RARITY_COLORS } from "@/lib/kaidex/types";
-import { RarityBadge } from "./RarityBadge";
-import { KaidexCreatureIllustration } from "./KaidexCreatureIllustration";
-import { kaidexSlugFromAnimalName } from "@/lib/kaidex/kaidex-slug-from-name";
+import { Button } from "@/components/m3/ui/button";
+import { effectsDefault, spatialDefault, spatialFast } from "@/components/m3";
+import type { KaidexAnimalDef, KaidexRarity } from "@/lib/kaidex/unlock";
+import { KaidexPortrait } from "./KaidexPortrait";
+import { RarityPill } from "./RarityPill";
+import { RARITY_TONES } from "./rarity-tones";
 
 interface DiscoveryAnimationProps {
-  discoveries: DiscoveryResult[];
+  /** Créatures découvertes à célébrer, une carte après l'autre. */
+  creatures: KaidexAnimalDef[];
   onComplete: () => void;
-  onViewAnimal?: (animalId: string) => void;
+  onView?: (slug: string) => void;
 }
 
-export function DiscoveryAnimation({
-  discoveries,
-  onComplete,
-  onViewAnimal,
-}: DiscoveryAnimationProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(true);
-
-  const currentDiscovery = discoveries[currentIndex];
-  const isLast = currentIndex === discoveries.length - 1;
+/**
+ * Célébration d'une découverte (particules, reflet, anneaux), conservée du
+ * web et alimentée par le catalogue mobile.
+ */
+export function DiscoveryAnimation({ creatures, onComplete, onView }: DiscoveryAnimationProps) {
+  const [index, setIndex] = useState(0);
+  const [visible, setVisible] = useState(true);
+  const current = creatures[index];
+  const isLast = index >= creatures.length - 1;
 
   useEffect(() => {
-    if (!isVisible && currentIndex < discoveries.length - 1) {
-      const timer = setTimeout(() => {
-        setCurrentIndex(currentIndex + 1);
-        setIsVisible(true);
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-  }, [isVisible, currentIndex, discoveries.length]);
+    if (visible || isLast) return;
+    const t = setTimeout(() => {
+      setIndex((i) => i + 1);
+      setVisible(true);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [visible, isLast]);
 
-  const handleNext = () => {
-    if (isLast) {
-      onComplete();
-    } else {
-      setIsVisible(false);
-    }
-  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onComplete();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onComplete]);
 
-  const handleView = () => {
-    onViewAnimal?.(currentDiscovery.animal_id);
-    handleNext();
-  };
-
-  if (!currentDiscovery) return null;
-
-  const colors = RARITY_COLORS[currentDiscovery.animal_rarity];
-  const creatureSlug =
-    kaidexSlugFromAnimalName(currentDiscovery.animal_name) ?? "lapin";
+  if (!current) return null;
+  const next = () => (isLast ? onComplete() : setVisible(false));
+  const tone = RARITY_TONES[current.rarity];
 
   return (
     <AnimatePresence>
-      {isVisible && (
-        <>
-          {/* Backdrop avec effet étoilé */}
+      {visible && (
+        <motion.div
+          key={current.slug}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={effectsDefault}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
+        >
+          <ParticleField rarity={current.rarity} seed={index} />
+
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kaidex-discovery-title"
+            initial={{ scale: 0.6, rotate: -8, opacity: 0 }}
+            animate={{ scale: 1, rotate: 0, opacity: 1 }}
+            exit={{ scale: 0.8, rotate: 6, opacity: 0 }}
+            transition={{ scale: spatialDefault, rotate: spatialDefault, opacity: effectsDefault }}
+            className={cn("relative w-full max-w-xs overflow-hidden rounded-[32px] elev-3", tone.container, tone.on)}
           >
-            {/* Particules de fond */}
-            <ParticleField rarity={currentDiscovery.animal_rarity} />
-
-            {/* Carte de découverte */}
+            {/* Reflet qui balaie la carte */}
             <motion.div
-              initial={{ scale: 0, rotate: -10 }}
-              animate={{ scale: 1, rotate: 0 }}
-              exit={{ scale: 0, rotate: 10 }}
-              transition={{
-                type: "spring",
-                damping: 20,
-                stiffness: 300,
-              }}
-              className={cn(
-                "relative w-80 rounded-3xl overflow-hidden",
-                "bg-gradient-to-br",
-                colors.gradient,
-                "shadow-2xl"
-              )}
-            >
-              {/* Effet de brillance */}
-              <motion.div
-                initial={{ x: "-100%" }}
-                animate={{ x: "200%" }}
-                transition={{
-                  duration: 1.5,
-                  delay: 0.5,
-                  ease: "easeInOut",
-                }}
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-12"
-              />
+              initial={{ x: "-100%" }}
+              animate={{ x: "200%" }}
+              transition={{ duration: 1.5, delay: 0.5, ease: "easeInOut" }}
+              className="pointer-events-none absolute inset-0 skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+            />
 
-              {/* Badge "Nouveau" */}
+            <span className="absolute right-4 top-4 rounded-full bg-m3-surface px-3 py-1 type-label-m text-m3-on-surface elev-1">
+              Nouveau !
+            </span>
+            <button
+              type="button"
+              onClick={next}
+              aria-label={isLast ? "Fermer" : "Suivant"}
+              className="state-layer absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-m3-surface/60"
+            >
+              <X className="h-[18px] w-[18px]" aria-hidden="true" />
+            </button>
+
+            <div className="px-7 pb-8 pt-14 text-center">
               <motion.div
-                initial={{ scale: 0, y: -20 }}
-                animate={{ scale: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="absolute top-4 right-4"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ ...spatialDefault, delay: 0.2 }}
+                className="relative mx-auto mb-6 h-32 w-32"
               >
-                <span className="px-3 py-1 rounded-full bg-white/90 text-dusty text-sm font-medium shadow-lg">
-                  Nouveau !
-                </span>
+                {[0, 1, 2].map((i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: [0.8, 1.2 + i * 0.2, 0.8], opacity: [0, 0.5, 0] }}
+                    transition={{ duration: 2, delay: i * 0.3, repeat: Infinity }}
+                    className={cn("absolute inset-0 rounded-full ring-2", tone.ring)}
+                  />
+                ))}
+                <div className="relative h-full w-full overflow-hidden rounded-full bg-m3-surface/80">
+                  <KaidexPortrait animal={current} className="h-full w-full" emojiClassName="text-6xl h-full w-full" />
+                </div>
               </motion.div>
 
-              {/* Bouton fermer */}
-              <button
-                onClick={handleNext}
-                className="absolute top-4 left-4 p-2 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
-              >
-                <X className="w-4 h-4 text-text-secondary" />
-              </button>
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spatialFast, delay: 0.4 }}>
+                <p className="mb-1 type-label-l opacity-80">Vous avez découvert</p>
+                <h2 id="kaidex-discovery-title" className="mb-3 type-headline-m">
+                  {current.name}
+                </h2>
+                <RarityPill rarity={current.rarity} className="bg-m3-surface/60 text-inherit" />
+              </motion.div>
 
-              {/* Contenu */}
-              <div className="px-8 py-12 text-center">
-                {/* Icône animée */}
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{
-                    type: "spring",
-                    delay: 0.2,
-                    damping: 15,
-                  }}
-                  className="relative mx-auto w-32 h-32 mb-6"
-                >
-                  {/* Cercles animés */}
-                  {[...Array(3)].map((_, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ scale: 0.8, opacity: 0 }}
-                      animate={{
-                        scale: [0.8, 1.2 + i * 0.2, 0.8],
-                        opacity: [0, 0.5, 0],
-                      }}
-                      transition={{
-                        duration: 2,
-                        delay: i * 0.3,
-                        repeat: Infinity,
-                      }}
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ ...effectsDefault, delay: 0.6 }}
+                className="mt-5 type-body-m opacity-90"
+              >
+                {rarityMessage(current.rarity)}
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...spatialFast, delay: 0.8 }}
+                className="mt-6 flex flex-col gap-2"
+              >
+                {onView && (
+                  <Button
+                    size="lg"
+                    onClick={() => {
+                      onView(current.slug);
+                      next();
+                    }}
+                  >
+                    <Star aria-hidden="true" />
+                    Découvrir sa symbolique
+                  </Button>
+                )}
+                <Button variant="ghost" onClick={next} className="text-inherit">
+                  {isLast ? "Fermer" : "Suivant"}
+                </Button>
+              </motion.div>
+
+              {creatures.length > 1 && (
+                <div className="mt-5 flex justify-center gap-1.5" aria-hidden="true">
+                  {creatures.map((c, i) => (
+                    <span
+                      key={c.slug}
                       className={cn(
-                        "absolute inset-0 rounded-full border-2",
-                        colors.border
+                        "h-2 rounded-full bg-current transition-all",
+                        i === index ? "w-4" : "w-2",
+                        i < index ? "opacity-50" : i > index ? "opacity-20" : ""
                       )}
                     />
                   ))}
-
-                  <div
-                    className={cn(
-                      "relative w-full h-full rounded-full",
-                      "bg-white/80 backdrop-blur-sm",
-                      "flex items-center justify-center",
-                      "border-2",
-                      colors.border
-                    )}
-                  >
-                    <KaidexCreatureIllustration
-                      slug={creatureSlug}
-                      className="w-[5.5rem] h-[5.5rem]"
-                      showStars={currentDiscovery.animal_rarity !== "common"}
-                    />
-                  </div>
-                </motion.div>
-
-                {/* Texte */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                >
-                  <p className="text-text-muted text-sm mb-2">
-                    Vous avez découvert
-                  </p>
-                  <h2 className="font-serif text-3xl text-text-primary mb-4">
-                    {currentDiscovery.animal_name}
-                  </h2>
-                  <RarityBadge
-                    rarity={currentDiscovery.animal_rarity}
-                    size="lg"
-                  />
-                </motion.div>
-
-                {/* Message selon rareté */}
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.6 }}
-                  className="mt-6 text-sm text-text-secondary"
-                >
-                  {getRarityMessage(currentDiscovery.animal_rarity)}
-                </motion.p>
-
-                {/* Actions */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.8 }}
-                  className="mt-8 flex flex-col gap-3"
-                >
-                  <button
-                    onClick={handleView}
-                    className="btn-primary w-full flex items-center justify-center gap-2"
-                  >
-                    <Star className="w-4 h-4" />
-                    Découvrir sa symbolique
-                  </button>
-                  <button
-                    onClick={handleNext}
-                    className="btn-ghost text-text-muted"
-                  >
-                    {isLast ? "Fermer" : "Suivant"}
-                  </button>
-                </motion.div>
-
-                {/* Indicateur de progression */}
-                {discoveries.length > 1 && (
-                  <div className="mt-6 flex justify-center gap-1.5">
-                    {discoveries.map((_, i) => (
-                      <div
-                        key={i}
-                        className={cn(
-                          "w-2 h-2 rounded-full transition-all",
-                          i === currentIndex
-                            ? "bg-dusty w-4"
-                            : i < currentIndex
-                            ? "bg-dusty/50"
-                            : "bg-dusty/20"
-                        )}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </motion.div>
+                </div>
+              )}
+            </div>
           </motion.div>
-        </>
+        </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
-// Messages selon la rareté
-function getRarityMessage(rarity: string): string {
+function rarityMessage(rarity: KaidexRarity): string {
   switch (rarity) {
     case "legendary":
-      return "Une créature légendaire ! Vous êtes exceptionnelle.";
+      return "Une créature légendaire vous rejoint. Prenez le temps de la saluer.";
     case "epic":
-      return "Un animal épique rejoint votre collection !";
+      return "Une créature épique rejoint votre animalerie !";
     case "rare":
-      return "Une belle découverte, cet animal est rare !";
+      return "Une belle découverte : cette créature est rare.";
     default:
-      return "Chaque animal a une histoire à raconter...";
+      return "Chaque créature a une histoire à raconter…";
   }
 }
 
-// Effet de particules
-function ParticleField({ rarity }: { rarity: string }) {
-  const particleCount = rarity === "legendary" ? 30 : rarity === "epic" ? 20 : 10;
-  const colors = RARITY_COLORS[rarity as keyof typeof RARITY_COLORS];
+/** Pseudo-aléatoire déterministe (rendu pur, mêmes positions à chaque rendu). */
+function rand(n: number): number {
+  const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
 
+const PARTICLE_COLORS: Record<KaidexRarity, string> = {
+  common: "bg-m3-success",
+  rare: "bg-m3-primary",
+  epic: "bg-m3-secondary",
+  legendary: "bg-m3-tertiary",
+};
+
+function ParticleField({ rarity, seed }: { rarity: KaidexRarity; seed: number }) {
+  const count = rarity === "legendary" ? 30 : rarity === "epic" ? 20 : 10;
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {[...Array(particleCount)].map((_, i) => (
-        <motion.div
-          key={i}
-          initial={{
-            x: "50vw",
-            y: "50vh",
-            opacity: 0,
-            scale: 0,
-          }}
-          animate={{
-            x: `${Math.random() * 100}vw`,
-            y: `${Math.random() * 100}vh`,
-            opacity: [0, 1, 0],
-            scale: [0, 1, 0],
-          }}
-          transition={{
-            duration: 2 + Math.random() * 2,
-            delay: Math.random() * 0.5,
-            repeat: Infinity,
-            repeatDelay: Math.random() * 2,
-          }}
-          className={cn(
-            "absolute w-2 h-2 rounded-full",
-            rarity === "legendary"
-              ? "bg-amber-400"
-              : rarity === "epic"
-              ? "bg-purple-400"
-              : rarity === "rare"
-              ? "bg-blue-400"
-              : "bg-gray-400"
-          )}
-        />
-      ))}
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => {
+        const r = (k: number) => rand(seed * 101 + i * 7 + k);
+        return (
+          <motion.div
+            key={i}
+            initial={{ x: "50vw", y: "50vh", opacity: 0, scale: 0 }}
+            animate={{ x: `${r(1) * 100}vw`, y: `${r(2) * 100}vh`, opacity: [0, 1, 0], scale: [0, 1, 0] }}
+            transition={{ duration: 2 + r(3) * 2, delay: r(4) * 0.5, repeat: Infinity, repeatDelay: r(5) * 2 }}
+            className={cn("absolute h-2 w-2 rounded-full", PARTICLE_COLORS[rarity])}
+          />
+        );
+      })}
     </div>
   );
 }
-
-// Toast de découverte (version compacte)
-export function DiscoveryToast({
-  discovery,
-  onClose,
-  onView,
-}: {
-  discovery: DiscoveryResult;
-  onClose: () => void;
-  onView?: () => void;
-}) {
-  const colors = RARITY_COLORS[discovery.animal_rarity];
-  const toastSlug = kaidexSlugFromAnimalName(discovery.animal_name) ?? "lapin";
-
-  useEffect(() => {
-    const timer = setTimeout(onClose, 5000);
-    return () => clearTimeout(timer);
-  }, [onClose]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 50, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 50, scale: 0.9 }}
-      className={cn(
-        "fixed bottom-4 right-4 z-50",
-        "flex items-center gap-4 p-4 pr-6 rounded-2xl",
-        "bg-white shadow-premium border",
-        colors.border
-      )}
-    >
-      <div
-        className={cn(
-          "w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden",
-          "bg-gradient-to-br",
-          colors.gradient
-        )}
-      >
-        <KaidexCreatureIllustration
-          slug={toastSlug}
-          className="w-11 h-11"
-          showStars={discovery.animal_rarity !== "common"}
-        />
-      </div>
-
-      <div className="flex-1">
-        <p className="text-sm text-text-muted">Nouvel animal découvert !</p>
-        <p className="font-serif text-lg text-text-primary">
-          {discovery.animal_name}
-        </p>
-      </div>
-
-      {onView && (
-        <button
-          onClick={onView}
-          className="text-sm text-dusty hover:text-dusty-dark font-medium transition-colors"
-        >
-          Voir
-        </button>
-      )}
-
-      <button
-        onClick={onClose}
-        className="p-1 rounded-full hover:bg-cream-100 transition-colors"
-      >
-        <X className="w-4 h-4 text-text-muted" />
-      </button>
-    </motion.div>
-  );
-}
-
-
-
-

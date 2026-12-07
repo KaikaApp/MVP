@@ -73,10 +73,10 @@ export default function BinderDetailPage() {
   if (loading) {
     return (
       <AnimatedPage>
-        <div className="flex items-center justify-center h-[calc(100vh-12rem)]">
+        <div className="flex h-[calc(100vh-12rem)] items-center justify-center" role="status">
           <div className="flex flex-col items-center gap-4">
-            <Loader2 className="w-8 h-8 animate-spin text-kaika-lavender-500" />
-            <p className="text-zinc-500">Chargement du classeur...</p>
+            <Loader2 className="h-10 w-10 animate-spin text-m3-primary" aria-hidden="true" />
+            <p className="type-body-l text-m3-on-surface-variant">Chargement du classeur...</p>
           </div>
         </div>
       </AnimatedPage>
@@ -86,12 +86,12 @@ export default function BinderDetailPage() {
   if (error || !binderId) {
     return (
       <AnimatedPage>
-        <div className="flex items-center justify-center h-[calc(100vh-12rem)]">
-          <div className="text-center">
-            <p className="text-xl font-semibold text-zinc-800 mb-2">
+        <div className="flex h-[calc(100vh-12rem)] items-center justify-center">
+          <div className="max-w-md text-center">
+            <p className="mb-2 type-headline-s text-m3-on-surface">
               {error || "Classeur introuvable"}
             </p>
-            <p className="text-zinc-500">
+            <p className="type-body-l text-m3-on-surface-variant">
               Ce classeur n'existe pas ou vous n'avez pas les droits pour y accéder.
             </p>
           </div>

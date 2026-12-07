@@ -1,99 +1,84 @@
 "use client";
 
+/**
+ * Widget flottant Emma : bouton discret en bas à droite qui ouvre le chat,
+ * les exercices et les idées d'écriture. Masqué sur /emma, qui affiche déjà
+ * la conversation en plein écran.
+ */
 import { memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEmmaStore, useEmmaUIState } from "@/lib/stores/emma";
+import { useEscapeKey } from "@/lib/hooks/use-escape-key";
+import { useReducedMotion } from "@/lib/hooks/use-reduced-motion";
+import { spatialFast } from "@/components/landing/m3/motion";
 import { EmmaChat } from "./EmmaChat";
 import { EmmaExercise } from "./EmmaExercise";
 import { EmmaWritingPrompts } from "./EmmaWritingPrompts";
 
-/**
- * Widget flottant Emma
- * Bouton discret en bas à droite qui ouvre le chat Emma
- */
 export const EmmaWidget = memo(function EmmaWidget() {
+  const pathname = usePathname();
   const uiState = useEmmaUIState();
-  const { open, close, minimize, currentExercise, currentWritingPrompts } = useEmmaStore();
+  const open = useEmmaStore((s) => s.open);
+  const close = useEmmaStore((s) => s.close);
+  const minimize = useEmmaStore((s) => s.minimize);
+  const exercise = useEmmaStore((s) => s.exercise);
+  const writingPrompts = useEmmaStore((s) => s.writingPrompts);
+  const reduced = useReducedMotion();
 
-  const isOpen = uiState === "open" || uiState === "exercise" || uiState === "writing_prompts";
-  const isClosed = uiState === "closed";
+  const onEmmaPage = pathname === "/emma" || pathname?.startsWith("/emma/");
+  const isOpen = !onEmmaPage && (uiState === "open" || uiState === "exercise" || uiState === "writing_prompts");
 
-  // Ne rien afficher si fermé complètement
-  if (isClosed) return null;
+  // Échap réduit le panneau, comme un clic sur le voile
+  useEscapeKey(isOpen, minimize);
+
+  if (uiState === "closed" || onEmmaPage) return null;
 
   return (
     <>
-      {/* Bouton flottant (visible quand minimisé) */}
       <AnimatePresence>
         {uiState === "minimized" && (
           <motion.button
+            type="button"
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={reduced ? undefined : { scale: 1.05 }}
+            whileTap={reduced ? undefined : { scale: 0.95 }}
+            transition={spatialFast}
             onClick={open}
-            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-lilas-300 to-dusty shadow-lg flex items-center justify-center group transition-shadow hover:shadow-xl"
+            className="group fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-[18px] bg-m3-tertiary-container text-m3-on-tertiary-container elev-3"
             aria-label="Ouvrir Emma"
           >
-            {/* Cercle de pulsation subtile */}
-            <motion.div
-              className="absolute inset-0 rounded-full bg-lilas-200"
-              animate={{
-                scale: [1, 1.2, 1],
-                opacity: [0.5, 0, 0.5],
-              }}
-              transition={{
-                duration: 3,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-            
-            {/* Icône papillon stylisée */}
-            <span className="text-2xl relative z-10" role="img" aria-hidden="true">
+            <span className="text-2xl" aria-hidden="true">
               🦋
             </span>
-            
-            {/* Indicateur discret "Emma est là" */}
-            <motion.div
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="absolute right-full mr-3 px-3 py-1.5 bg-white rounded-full shadow-soft whitespace-nowrap text-sm text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
-            >
+            <span className="pointer-events-none absolute right-full mr-3 whitespace-nowrap rounded-full bg-m3-inverse-surface px-3 py-1.5 type-label-m text-m3-inverse-on-surface opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               Emma est là
-            </motion.div>
+            </span>
           </motion.button>
         )}
       </AnimatePresence>
 
-      {/* Panel de chat/exercice/prompts */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            role="dialog"
+            aria-label="Emma"
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="fixed bottom-6 right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-6rem)] bg-white rounded-2xl shadow-premium overflow-hidden flex flex-col"
+            transition={reduced ? { duration: 0 } : spatialFast}
+            className="fixed bottom-6 right-6 z-50 flex h-[560px] max-h-[calc(100dvh-6rem)] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[28px] bg-m3-surface-container-low elev-3"
           >
-            {/* Contenu selon l'état */}
-            {uiState === "open" && (
-              <EmmaChat onClose={close} onMinimize={minimize} />
-            )}
-            
-            {uiState === "exercise" && currentExercise && (
-              <EmmaExercise />
-            )}
-            
-            {uiState === "writing_prompts" && currentWritingPrompts.length > 0 && (
-              <EmmaWritingPrompts />
-            )}
+            {uiState === "open" && <EmmaChat variant="widget" onClose={close} onMinimize={minimize} />}
+            {uiState === "exercise" && exercise && <EmmaExercise />}
+            {uiState === "writing_prompts" && writingPrompts.length > 0 && <EmmaWritingPrompts />}
           </motion.div>
         )}
       </AnimatePresence>
-      
-      {/* Overlay discret pour mobile */}
+
+      {/* Voile discret sur mobile */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -101,7 +86,8 @@ export const EmmaWidget = memo(function EmmaWidget() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={minimize}
-            className="fixed inset-0 bg-black/10 backdrop-blur-[2px] z-40 sm:hidden"
+            className="fixed inset-0 z-40 bg-black/20 sm:hidden"
+            aria-hidden="true"
           />
         )}
       </AnimatePresence>
@@ -110,5 +96,3 @@ export const EmmaWidget = memo(function EmmaWidget() {
 });
 
 export default EmmaWidget;
-
-

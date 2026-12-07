@@ -5,6 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Send, Check, MessageSquare, Reply, MoreVertical, Trash2 } from "lucide-react";
 import { useCoeditionStore, useCoeditionPermissions } from "@/lib/stores/coedition";
 import { getDisplayName, getInitials, getUserColor, formatRelativeTime } from "@/lib/coedition/utils";
+import { IconButton, spatialFast } from "@/components/m3";
+import { Button } from "@/components/m3/ui/button";
+import { m3FieldClasses } from "@/components/m3/ui/input";
+import { cn } from "@/lib/utils";
+import { menuItemClass, menuSurfaceClass } from "./m3-ui";
 import type { CoeditionCommentWithUser } from "@/lib/coedition/types";
 
 interface CommentPanelProps {
@@ -52,33 +57,35 @@ export function CommentPanel({ documentId, onClose }: CommentPanelProps) {
   };
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-cream-200">
-        <h3 className="font-display font-semibold text-text-primary flex items-center gap-2">
-          <MessageSquare className="w-5 h-5 text-indigo-500" />
+    <div className="flex h-full flex-col text-m3-on-surface">
+      {/* En-tête */}
+      <div className="flex items-center justify-between gap-2 py-3 pl-5 pr-3">
+        <h3 className="flex items-center gap-2 type-title-l text-m3-on-surface">
+          <MessageSquare className="h-5 w-5 text-m3-primary" aria-hidden="true" />
           Commentaires
           {unresolvedComments.length > 0 && (
-            <span className="ml-1 px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs rounded-full">
+            <span
+              className="ml-1 rounded-full bg-m3-primary px-2 py-0.5 type-label-m text-m3-on-primary"
+              aria-label={`${unresolvedComments.length} non résolus`}
+            >
               {unresolvedComments.length}
             </span>
           )}
         </h3>
-        <button
-          onClick={onClose}
-          className="p-1.5 hover:bg-cream-100 rounded-lg transition-colors"
-        >
-          <X className="w-4 h-4 text-text-muted" />
-        </button>
+        <IconButton label="Fermer les commentaires" onClick={onClose}>
+          <X className="h-5 w-5" aria-hidden="true" />
+        </IconButton>
       </div>
 
       {/* Contenu */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
         {unresolvedComments.length === 0 && resolvedComments.length === 0 ? (
-          <div className="text-center py-8 text-text-muted">
-            <MessageSquare className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p>Aucun commentaire</p>
-            <p className="text-xs mt-1">Sélectionnez du texte pour commenter</p>
+          <div className="py-10 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-m3-surface-container-highest">
+              <MessageSquare className="h-6 w-6 text-m3-on-surface-variant" aria-hidden="true" />
+            </div>
+            <p className="type-title-s text-m3-on-surface">Aucun commentaire</p>
+            <p className="mt-1 type-body-s text-m3-on-surface-variant">Sélectionnez du texte pour commenter</p>
           </div>
         ) : (
           <>
@@ -107,8 +114,8 @@ export function CommentPanel({ documentId, onClose }: CommentPanelProps) {
 
             {/* Commentaires résolus */}
             {resolvedComments.length > 0 && (
-              <div className="pt-4 border-t border-cream-200">
-                <p className="text-xs text-text-muted mb-3 uppercase tracking-wide">
+              <div className="space-y-3 border-t border-m3-outline-variant/60 pt-4">
+                <p className="type-label-m uppercase tracking-wide text-m3-on-surface-variant">
                   Résolus ({resolvedComments.length})
                 </p>
                 {resolvedComments.map((comment) => (
@@ -138,22 +145,27 @@ export function CommentPanel({ documentId, onClose }: CommentPanelProps) {
 
       {/* Formulaire nouveau commentaire */}
       {canComment && (
-        <form onSubmit={handleSubmit} className="p-4 border-t border-cream-200">
-          <div className="flex gap-2">
+        <form onSubmit={handleSubmit} className="border-t border-m3-outline-variant/60 p-4">
+          <div className="flex items-center gap-2">
             <input
               type="text"
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
               placeholder="Ajouter un commentaire..."
-              className="flex-1 px-3 py-2 bg-cream-50 border border-cream-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+              aria-label="Nouveau commentaire"
+              className={cn(m3FieldClasses(), "h-12 min-w-0 flex-1 rounded-full type-body-m")}
             />
-            <button
+            <motion.button
               type="submit"
               disabled={!newComment.trim() || isSubmitting}
-              className="p-2 bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 text-white rounded-xl transition-colors"
+              aria-label="Publier le commentaire"
+              className="state-layer flex h-12 w-12 shrink-0 items-center justify-center bg-m3-primary text-m3-on-primary disabled:opacity-40"
+              whileTap={{ borderRadius: 14, scale: 0.94 }}
+              style={{ borderRadius: 24 }}
+              transition={spatialFast}
             >
-              <Send className="w-4 h-4" />
-            </button>
+              <Send className="h-5 w-5" aria-hidden="true" />
+            </motion.button>
           </div>
         </form>
       )}
@@ -201,67 +213,84 @@ function CommentThread({
   const isAuthor = comment.user_id === currentUserId;
 
   return (
-    <div className={`p-3 rounded-xl ${isResolved ? "bg-cream-50 opacity-60" : "bg-white border border-cream-200"}`}>
+    <div
+      className={cn(
+        "rounded-[20px] p-4",
+        isResolved ? "bg-m3-surface-container opacity-70" : "bg-m3-surface-container-high"
+      )}
+    >
       {/* Auteur */}
-      <div className="flex items-start gap-2 mb-2">
+      <div className="flex items-start gap-3">
         <div
-          className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0"
+          className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full type-label-m text-white"
           style={{ backgroundColor: color }}
+          aria-hidden="true"
         >
           {initials}
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-sm text-text-primary">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="type-title-s text-m3-on-surface">
               {displayName}
             </span>
-            <span className="text-xs text-text-muted">
+            <span className="type-body-s text-m3-on-surface-variant">
               {formatRelativeTime(comment.created_at)}
             </span>
           </div>
-          <p className="text-sm text-text-secondary mt-1">
+          <p className="mt-1 break-words type-body-m text-m3-on-surface">
             {comment.content}
           </p>
         </div>
 
         {/* Actions */}
         {(isAuthor || canEdit) && (
-          <div className="relative">
-            <button
+          <div className="relative -mr-2 -mt-2">
+            <IconButton
+              label="Options du commentaire"
+              aria-haspopup="menu"
+              aria-expanded={showMenu}
               onClick={() => setShowMenu(!showMenu)}
-              className="p-1 hover:bg-cream-100 rounded-lg transition-colors"
+              className={cn(showMenu && "bg-m3-secondary-container text-m3-on-secondary-container")}
             >
-              <MoreVertical className="w-4 h-4 text-text-muted" />
-            </button>
+              <MoreVertical className="h-5 w-5" aria-hidden="true" />
+            </IconButton>
 
             <AnimatePresence>
               {showMenu && (
                 <motion.div
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 5 }}
-                  className="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-cream-200 py-1 z-10"
+                  role="menu"
+                  aria-label="Actions du commentaire"
+                  initial={{ opacity: 0, y: -8, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.95 }}
+                  transition={spatialFast}
+                  style={{ transformOrigin: "top right" }}
+                  className={cn(menuSurfaceClass, "mt-1 w-40")}
                 >
                   {canEdit && !isResolved && (
                     <button
+                      type="button"
+                      role="menuitem"
                       onClick={() => {
                         onResolve();
                         setShowMenu(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm text-text-primary hover:bg-cream-50 flex items-center gap-2"
+                      className={menuItemClass}
                     >
-                      <Check className="w-4 h-4" />
+                      <Check className="h-5 w-5 text-m3-on-surface-variant" aria-hidden="true" />
                       Résoudre
                     </button>
                   )}
                   <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       onDelete();
                       setShowMenu(false);
                     }}
-                    className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                    className={cn(menuItemClass, "text-m3-error")}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
                     Supprimer
                   </button>
                 </motion.div>
@@ -273,7 +302,7 @@ function CommentThread({
 
       {/* Réponses */}
       {comment.replies && comment.replies.length > 0 && (
-        <div className="ml-9 mt-3 space-y-2 border-l-2 border-cream-200 pl-3">
+        <div className="ml-11 mt-3 space-y-3 border-l-2 border-m3-outline-variant pl-3">
           {comment.replies.map((reply) => {
             const replyName = getDisplayName(reply.user);
             const replyInitials = getInitials(replyName);
@@ -282,21 +311,22 @@ function CommentThread({
             return (
               <div key={reply.id} className="flex items-start gap-2">
                 <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0"
+                  className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full type-label-s text-white"
                   style={{ backgroundColor: replyColor }}
+                  aria-hidden="true"
                 >
                   {replyInitials}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-xs text-text-primary">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="type-label-m text-m3-on-surface">
                       {replyName}
                     </span>
-                    <span className="text-xs text-text-muted">
+                    <span className="type-body-s text-m3-on-surface-variant">
                       {formatRelativeTime(reply.created_at)}
                     </span>
                   </div>
-                  <p className="text-sm text-text-secondary">
+                  <p className="break-words type-body-m text-m3-on-surface">
                     {reply.content}
                   </p>
                 </div>
@@ -309,42 +339,47 @@ function CommentThread({
       {/* Bouton répondre */}
       {canComment && !isResolved && !isReplyingTo && (
         <button
+          type="button"
           onClick={onReplyClick}
-          className="ml-9 mt-2 text-xs text-indigo-500 hover:text-indigo-600 flex items-center gap-1"
+          className="state-layer ml-9 mt-2 flex h-8 items-center gap-1.5 rounded-full px-3 type-label-m text-m3-primary"
         >
-          <Reply className="w-3 h-3" />
+          <Reply className="h-3.5 w-3.5" aria-hidden="true" />
           Répondre
         </button>
       )}
 
       {/* Formulaire de réponse */}
       {isReplyingTo && (
-        <div className="ml-9 mt-2 flex gap-2">
+        <div className="ml-11 mt-3 space-y-2">
           <input
             type="text"
             value={replyContent}
             onChange={(e) => onReplyChange(e.target.value)}
             placeholder="Votre réponse..."
-            className="flex-1 px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+            aria-label={`Répondre à ${displayName}`}
+            className={cn(m3FieldClasses(), "h-10 rounded-full type-body-m")}
             autoFocus
           />
-          <button
-            onClick={onReplySubmit}
-            disabled={!replyContent.trim() || isSubmitting}
-            className="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 text-white rounded-lg text-sm transition-colors"
-          >
-            Envoyer
-          </button>
-          <button
-            onClick={onReplyCancel}
-            className="px-3 py-1.5 text-text-muted hover:text-text-primary transition-colors text-sm"
-          >
-            Annuler
-          </button>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onReplyCancel}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={onReplySubmit}
+              disabled={!replyContent.trim() || isSubmitting}
+            >
+              Envoyer
+            </Button>
+          </div>
         </div>
       )}
     </div>
   );
 }
-
-

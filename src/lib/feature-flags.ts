@@ -5,7 +5,9 @@
  * selon le mode de l'application (MVP ou Full).
  * 
  * En mode MVP, seules les fonctionnalités essentielles sont accessibles :
- * - Notes libres (journal/new, journal/[id])
+ * - Notes (notes, notes/new, notes/[id] ; /journal redirige vers /notes)
+ * - Idées d'écriture (ideas)
+ * - Profil public (u/[id])
  * - Journal quotidien (daily)
  * - Classeurs (binders)
  * - Kaidex v1 (animal totem)
@@ -18,12 +20,15 @@
 export type AppMode = "mvp" | "full";
 
 // Configuration actuelle - changer ici pour basculer entre MVP et Full
-export const APP_MODE: AppMode = "mvp";
+export const APP_MODE: AppMode = "full";
 
 // Liste des fonctionnalités
 export type Feature =
   // MVP Features
   | "dashboard"
+  | "notes"
+  | "ideas"
+  | "public_profile"
   | "daily"
   | "journal"
   | "binders"
@@ -38,6 +43,7 @@ export type Feature =
   | "coedition"
   | "sos"
   | "emma"
+  | "admin"
   | "atelier_stickers"
   | "atelier_totems"
   | "atelier_packs"
@@ -49,6 +55,9 @@ export type Feature =
 const FEATURE_CONFIG: Record<AppMode, Set<Feature>> = {
   mvp: new Set([
     "dashboard",
+    "notes",
+    "ideas",
+    "public_profile",
     "daily",
     "journal",
     "binders",
@@ -60,6 +69,9 @@ const FEATURE_CONFIG: Record<AppMode, Set<Feature>> = {
   full: new Set([
     // Toutes les features
     "dashboard",
+    "notes",
+    "ideas",
+    "public_profile",
     "daily",
     "journal",
     "binders",
@@ -73,6 +85,7 @@ const FEATURE_CONFIG: Record<AppMode, Set<Feature>> = {
     "coedition",
     "sos",
     "emma",
+    "admin",
     "atelier_stickers",
     "atelier_totems",
     "atelier_packs",
@@ -118,6 +131,9 @@ export const MVP_ROUTES: string[] = [
   "/auth/callback",
   // MVP Protected
   "/dashboard",
+  "/notes",
+  "/ideas",
+  "/u",
   "/daily",
   "/journal",
   "/binders",
@@ -134,6 +150,7 @@ export const NON_MVP_ROUTES: string[] = [
   "/complice",
   "/coedition",
   "/sos",
+  "/emma",
   "/atelier/stickers",
   "/atelier/totems",
   "/atelier/packs",
@@ -158,7 +175,6 @@ export function isRouteAllowed(pathname: string): boolean {
   if (pathname.startsWith("/api/")) {
     const mvpApiRoutes = [
       "/api/auth/",
-      "/api/kaidex/",
     ];
     return mvpApiRoutes.some(r => pathname.startsWith(r));
   }
@@ -190,6 +206,11 @@ export function getFeatureFromRoute(pathname: string): Feature | null {
   if (pathname.startsWith("/complice")) return "complice";
   if (pathname.startsWith("/coedition")) return "coedition";
   if (pathname.startsWith("/sos")) return "sos";
+  if (pathname.startsWith("/emma")) return "emma";
+  if (pathname.startsWith("/admin")) return "admin";
+  if (pathname.startsWith("/notes")) return "notes";
+  if (pathname.startsWith("/ideas")) return "ideas";
+  if (pathname === "/u" || pathname.startsWith("/u/")) return "public_profile";
   if (pathname.startsWith("/atelier/stickers")) return "atelier_stickers";
   if (pathname.startsWith("/atelier/totems")) return "atelier_totems";
   if (pathname.startsWith("/atelier/packs")) return "atelier_packs";

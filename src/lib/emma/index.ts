@@ -1,6 +1,4 @@
-// Barrel export pour le module Emma
+// Point d'entrée du module Emma
 
 export * from "./types";
-export * from "./prompts";
-
-
+export * from "./local-responder";

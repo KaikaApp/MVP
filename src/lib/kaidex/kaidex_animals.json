@@ -1,0 +1,375 @@
+[
+  {
+    "name": "Abeille",
+    "slug": "abeille",
+    "rarity": "common",
+    "symbolism": "L'abeille transforme le nectar des jours en douceur : un compagnon du travail joyeux et des petites victoires.",
+    "story": "Elle butine les souvenirs tendres et rapporte une goutte de miel pour chaque effort honnête.",
+    "emotion_affinity": "creativity",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 1
+      }
+    ],
+    "emoji": "🐝",
+    "portrait": "assets/kaidex/creatures/abeille.png"
+  },
+  {
+    "name": "Tortue",
+    "slug": "tortue",
+    "rarity": "common",
+    "symbolism": "La tortue avance avec calme : sa carapace est un refuge, son pas une méditation.",
+    "story": "Elle porte le monde sur son dos sans se presser, et rappelle que la lenteur peut être une force.",
+    "emotion_affinity": "wisdom",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 2
+      }
+    ],
+    "emoji": "🐢",
+    "portrait": "assets/kaidex/creatures/tortue.png"
+  },
+  {
+    "name": "Chats complices",
+    "slug": "chats-complices",
+    "rarity": "common",
+    "symbolism": "Deux âmes qui se tiennent quand le cœur tremble : la présence vaut mieux que les mots parfaits.",
+    "story": "Un spectre doux et un squelette tendre s'étreignent sous un cœur lavande — la tristesse partagée devient plus légère.",
+    "emotion_affinity": "love",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 3
+      }
+    ],
+    "emoji": "🐱",
+    "portrait": "assets/kaidex/creatures/chats-complices.png"
+  },
+  {
+    "name": "Poussin",
+    "slug": "poussin",
+    "rarity": "common",
+    "symbolism": "Le poussin incarne les débuts fragiles et pleins d'espoir, le courage d'être tout neuf.",
+    "story": "Il piaille doucement sur un nuage de coton, prêt à découvrir le monde avec un nœud papillon orange.",
+    "emotion_affinity": "hope",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 4
+      }
+    ],
+    "emoji": "🐤",
+    "portrait": "assets/kaidex/creatures/poussin.png"
+  },
+  {
+    "name": "Mouton",
+    "slug": "mouton",
+    "rarity": "common",
+    "symbolism": "Le mouton rassemble la douceur et la patience : sa laine est un nuage qu'on peut caresser.",
+    "story": "Il repose sur des nuages blancs et offre un moment de calme absolu, loin du bruit.",
+    "emotion_affinity": "peace",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 5
+      }
+    ],
+    "emoji": "🐑",
+    "portrait": "assets/kaidex/creatures/mouton.png"
+  },
+  {
+    "name": "Dragon lilas",
+    "slug": "dragon-lilas",
+    "rarity": "common",
+    "symbolism": "Un petit dragon des rêves : ailes de chauve-souris, cœur en pastel.",
+    "story": "Il veille sur les nuits où l'imagination déborde, posé sur un nuage avec une plume pour guide.",
+    "emotion_affinity": "mystery",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 6
+      }
+    ],
+    "emoji": "🐉",
+    "portrait": "assets/kaidex/creatures/dragon-lilas.png"
+  },
+  {
+    "name": "Lapin",
+    "slug": "lapin",
+    "rarity": "common",
+    "symbolism": "Le lapin bleu bondit entre les idées : curiosité, douceur et un grelot pour se retrouver.",
+    "story": "Son collier tinte quand tu passes une page importante de ton histoire.",
+    "emotion_affinity": "playfulness",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 7
+      }
+    ],
+    "emoji": "🐰",
+    "portrait": "assets/kaidex/creatures/lapin.png"
+  },
+  {
+    "name": "Pingouin",
+    "slug": "pingouin",
+    "rarity": "common",
+    "symbolism": "Moitié glisse, moitié câlin : le pingouin rappelle qu'on peut être à la fois solide et tout rond.",
+    "story": "Il trône sur la neige en peluche, pattes en avant, prêt à glisser vers demain.",
+    "emotion_affinity": "resilience",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 8
+      }
+    ],
+    "emoji": "🐧",
+    "portrait": "assets/kaidex/creatures/pingouin.png"
+  },
+  {
+    "name": "Hérisson",
+    "slug": "herisson",
+    "rarity": "common",
+    "symbolism": "Le hérisson sait se protéger sans durcir son cœur : des pics doux et un sourire discret.",
+    "story": "Il roule les pensées difficiles en boule de tendresse, une quille à la fois.",
+    "emotion_affinity": "resilience",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 9
+      }
+    ],
+    "emoji": "🦔",
+    "portrait": "assets/kaidex/creatures/herisson.png"
+  },
+  {
+    "name": "Dragon solaire",
+    "slug": "dragon-solaire",
+    "rarity": "common",
+    "symbolism": "Chaleur du jour et ailes violettes : un dragon qui réchauffe sans brûler.",
+    "story": "Il garde la flamme intérieure quand tout semble gris, assis sur un nuage de lumière.",
+    "emotion_affinity": "courage",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 10
+      }
+    ],
+    "emoji": "🐲",
+    "portrait": "assets/kaidex/creatures/dragon-solaire.png"
+  },
+  {
+    "name": "Lapin blanc",
+    "slug": "lapin-blanc",
+    "rarity": "rare",
+    "symbolism": "Pureté et délicatesse : le lapin blanc porte un nœud rose comme une promesse envers soi-même.",
+    "story": "Il écoute les pages blanches sans les juger, et y dépose une étincelle de douceur.",
+    "emotion_affinity": "peace",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 11
+      }
+    ],
+    "emoji": "🐇",
+    "portrait": "assets/kaidex/creatures/lapin-blanc.png"
+  },
+  {
+    "name": "Chiot",
+    "slug": "chiot",
+    "rarity": "rare",
+    "symbolism": "Fidélité en miniature : le chiot célèbre chaque retour et chaque effort.",
+    "story": "Son grelot résonne quand tu as besoin d'un oui enthousiaste à la vie.",
+    "emotion_affinity": "joy",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 12
+      }
+    ],
+    "emoji": "🐶",
+    "portrait": "assets/kaidex/creatures/chiot.png"
+  },
+  {
+    "name": "Girafe",
+    "slug": "girafe",
+    "rarity": "rare",
+    "symbolism": "Voir plus loin sans perdre la douceur : la girafe élève le regard.",
+    "story": "Assise sur des nuages, elle t'invite à respirer et à dépasser les obstacles d'un pas lent.",
+    "emotion_affinity": "hope",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 13
+      }
+    ],
+    "emoji": "🦒",
+    "portrait": "assets/kaidex/creatures/girafe.png"
+  },
+  {
+    "name": "Renard",
+    "slug": "renard",
+    "rarity": "rare",
+    "symbolism": "Astuce bienveillante et feu d'automne : le renard trouve des chemins où il n'y en avait pas.",
+    "story": "Sa queue en panache efface un peu de solitude sur la neige tendre.",
+    "emotion_affinity": "curiosity",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 14
+      }
+    ],
+    "emoji": "🦊",
+    "portrait": "assets/kaidex/creatures/renard.png"
+  },
+  {
+    "name": "Panda",
+    "slug": "panda",
+    "rarity": "rare",
+    "symbolism": "Équilibre du noir et du blanc : le panda incarne la paix entre contraires.",
+    "story": "Ses rayures douces rappellent qu'on peut être à la fois fort et tout rond sur un nuage.",
+    "emotion_affinity": "peace",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 15
+      }
+    ],
+    "emoji": "🐼",
+    "portrait": "assets/kaidex/creatures/panda.png"
+  },
+  {
+    "name": "Raton laveur",
+    "slug": "raton-laveur",
+    "rarity": "rare",
+    "symbolism": "Curiosité masquée : le raton laveur trie ce qui compte vraiment, avec des mains occupées.",
+    "story": "Il fouille les nuages à la recherche de petits trésors cachés dans les journées.",
+    "emotion_affinity": "curiosity",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 16
+      }
+    ],
+    "emoji": "🦝",
+    "portrait": "assets/kaidex/creatures/raton-laveur.png"
+  },
+  {
+    "name": "Chaton",
+    "slug": "chaton",
+    "rarity": "epic",
+    "symbolism": "Boule de soleil et de douceur : le chaton orange réchauffe les moments fragiles.",
+    "story": "Il ronronne sur la neige imaginaire et t'invite à rester un peu avec toi-même.",
+    "emotion_affinity": "joy",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 17
+      }
+    ],
+    "emoji": "🐱",
+    "portrait": "assets/kaidex/creatures/chaton.png"
+  },
+  {
+    "name": "Papillon nuage",
+    "slug": "papillon-nuage",
+    "rarity": "epic",
+    "symbolism": "Métamorphose légère : des ailes de papillon sur un corps de rêve.",
+    "story": "Il danse sur les brumes et cueille les idées qui passent sans les attraper trop fort.",
+    "emotion_affinity": "transformation",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 18
+      }
+    ],
+    "emoji": "🦋",
+    "portrait": "assets/kaidex/creatures/papillon-nuage.png"
+  },
+  {
+    "name": "Narval",
+    "slug": "narval",
+    "rarity": "legendary",
+    "symbolism": "Licorne des mers : corne arc-en-ciel et calme des profondeurs.",
+    "story": "Il perce les nuages comme une promesse — rare, doux, et un peu magique.",
+    "emotion_affinity": "hope",
+    "discovery_rules": [
+      {
+        "type": "notes_count",
+        "threshold": 19
+      }
+    ],
+    "emoji": "🦄",
+    "portrait": "assets/kaidex/creatures/narval.png"
+  },
+  {
+    "name": "Hibou lunaire",
+    "slug": "hibou-lunaire",
+    "rarity": "rare",
+    "symbolism": "Le hibou veille quand le monde dort : il sait que certaines pensées n'attendent pas le matin.",
+    "story": "Il se pose sur l'épaule de ceux qui reviennent chaque jour, et hulule doucement pour dire que la constance suffit.",
+    "emotion_affinity": "wisdom",
+    "discovery_rules": [
+      {
+        "type": "daily_streak",
+        "threshold": 7
+      }
+    ],
+    "emoji": "🦉",
+    "portrait": "assets/kaidex/creatures/hibou-lunaire.png",
+    "premium": true
+  },
+  {
+    "name": "Cerf de brume",
+    "slug": "cerf-de-brume",
+    "rarity": "epic",
+    "symbolism": "Ses bois portent la rosée d'un mois entier : il ne se montre qu'à ceux qui ont traversé une saison.",
+    "story": "Il marche sans bruit à la lisière des jours ordinaires, et sa présence dit qu'un mois d'écriture est déjà un chemin.",
+    "emotion_affinity": "peace",
+    "discovery_rules": [
+      {
+        "type": "milestone",
+        "milestone": "first_month"
+      }
+    ],
+    "emoji": "🦌",
+    "portrait": "assets/kaidex/creatures/cerf-de-brume.png",
+    "premium": true
+  },
+  {
+    "name": "Cygne d'encre",
+    "slug": "cygne-d-encre",
+    "rarity": "epic",
+    "symbolism": "Sous sa grâce, deux pattes rament sans relâche : il connaît le prix du calme apparent.",
+    "story": "Il accompagne ceux qui ont beaucoup traversé et continuent d'écrire — non pour oublier, mais pour tenir.",
+    "emotion_affinity": "resilience",
+    "discovery_rules": [
+      {
+        "type": "specific_emotion",
+        "emotion": "resilience",
+        "threshold": 12
+      }
+    ],
+    "emoji": "🦢",
+    "portrait": "assets/kaidex/creatures/cygne-d-encre.png",
+    "premium": true
+  },
+  {
+    "name": "Baleine des songes",
+    "slug": "baleine-des-songes",
+    "rarity": "legendary",
+    "symbolism": "Elle garde en elle tout ce qui a été confié : cent pages sont un océan.",
+    "story": "Elle remonte une fois par an respirer à la surface, et ceux qui la croisent savent qu'ils ont écrit une histoire entière.",
+    "emotion_affinity": "transformation",
+    "discovery_rules": [
+      {
+        "type": "milestone",
+        "milestone": "hundred_notes"
+      }
+    ],
+    "emoji": "🐋",
+    "portrait": "assets/kaidex/creatures/baleine-des-songes.png",
+    "premium": true
+  }
+]

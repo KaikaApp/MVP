@@ -1,0 +1,377 @@
+/*
+ * Kaika · Material 3 Expressive — tokens de la landing
+ * ----------------------------------------------------
+ * Schéma tonal M3 dérivé de l'identité Kaika :
+ *   primary   = vieux rose   (seed #b38b94)
+ *   secondary = lilas        (seed #bfa3e6)
+ *   tertiary  = pêche dorée  (seed #ffba9e / #d4b06c)
+ * Valeurs stockées en triplets RGB pour Tailwind (`rgb(var(--m3-x) / <alpha-value>)`).
+ * Tout est scopé sous `.m3` : rien ne fuit vers le reste de l'app.
+ */
+
+/* `.m3-legacy` : pages de l'app pas encore migrées, toujours en clair (voir components/m3/app.css). */
+.m3,
+.m3 .m3-legacy {
+  color-scheme: light;
+
+  --m3-primary: 142 74 96;
+  --m3-on-primary: 255 255 255;
+  --m3-primary-container: 255 217 226;
+  --m3-on-primary-container: 113 51 72;
+
+  --m3-secondary: 110 85 150;
+  --m3-on-secondary: 255 255 255;
+  --m3-secondary-container: 238 220 255;
+  --m3-on-secondary-container: 85 61 124;
+
+  --m3-tertiary: 138 81 48;
+  --m3-on-tertiary: 255 255 255;
+  --m3-tertiary-container: 255 220 198;
+  --m3-on-tertiary-container: 109 58 28;
+
+  /* Couleur custom harmonisée (sécurité / confirmations) */
+  --m3-success: 56 106 72;
+  --m3-on-success: 255 255 255;
+  --m3-success-container: 196 238 202;
+  --m3-on-success-container: 31 81 50;
+  --m3-error: 186 26 26;
+  --m3-on-error: 255 255 255;
+  --m3-error-container: 255 218 214;
+  --m3-on-error-container: 147 0 10;
+
+  --m3-surface: 255 248 248;
+  --m3-surface-dim: 228 215 217;
+  --m3-surface-bright: 255 248 248;
+  --m3-surface-container-lowest: 255 255 255;
+  --m3-surface-container-low: 254 241 243;
+  --m3-surface-container: 248 235 237;
+  --m3-surface-container-high: 242 229 231;
+  --m3-surface-container-highest: 236 223 225;
+  --m3-on-surface: 34 25 28;
+  --m3-on-surface-variant: 82 67 70;
+  --m3-outline: 132 115 118;
+  --m3-outline-variant: 214 194 197;
+
+  --m3-inverse-surface: 56 46 48;
+  --m3-inverse-on-surface: 254 237 239;
+  --m3-inverse-primary: 255 177 197;
+
+  /* Rôle custom « nocturne » pour la section Complice */
+  --m3-night: 52 38 44;
+  --m3-on-night: 254 237 239;
+  --m3-night-variant: 214 190 198;
+
+  --m3-shadow: 74 36 52;
+
+  background-color: rgb(var(--m3-surface));
+  color: rgb(var(--m3-on-surface));
+}
+
+/* Sombre : suit le système, sauf choix explicite mémorisé par la landing
+   (attribut data-landing-theme posé sur le conteneur .m3 par le script anti-flash). */
+@media (prefers-color-scheme: dark) {
+  .m3:not([data-landing-theme="light"]) {
+    color-scheme: dark;
+
+    --m3-primary: 255 177 197;
+    --m3-on-primary: 85 29 50;
+    --m3-primary-container: 113 51 72;
+    --m3-on-primary-container: 255 217 226;
+
+    --m3-secondary: 216 186 255;
+    --m3-on-secondary: 62 37 101;
+    --m3-secondary-container: 85 61 124;
+    --m3-on-secondary-container: 238 220 255;
+
+    --m3-tertiary: 255 183 135;
+    --m3-on-tertiary: 80 36 0;
+    --m3-tertiary-container: 109 58 28;
+    --m3-on-tertiary-container: 255 220 198;
+
+    --m3-success: 159 212 169;
+    --m3-on-success: 10 57 30;
+    --m3-success-container: 31 81 50;
+    --m3-on-success-container: 196 238 202;
+    --m3-error: 255 180 171;
+    --m3-on-error: 105 0 5;
+    --m3-error-container: 147 0 10;
+    --m3-on-error-container: 255 218 214;
+
+    --m3-surface: 26 17 19;
+    --m3-surface-dim: 26 17 19;
+    --m3-surface-bright: 66 55 57;
+    --m3-surface-container-lowest: 20 12 14;
+    --m3-surface-container-low: 34 25 27;
+    --m3-surface-container: 38 29 31;
+    --m3-surface-container-high: 49 40 41;
+    --m3-surface-container-highest: 60 50 52;
+    --m3-on-surface: 240 222 224;
+    --m3-on-surface-variant: 214 194 197;
+    --m3-outline: 159 140 143;
+    --m3-outline-variant: 82 67 70;
+
+    --m3-inverse-surface: 240 222 224;
+    --m3-inverse-on-surface: 56 46 48;
+    --m3-inverse-primary: 142 74 96;
+
+    --m3-night: 54 34 44;
+    --m3-on-night: 254 237 239;
+    --m3-night-variant: 214 190 198;
+
+    --m3-shadow: 0 0 0;
+  }
+}
+
+.m3[data-landing-theme="dark"] {
+  color-scheme: dark;
+
+  --m3-primary: 255 177 197;
+  --m3-on-primary: 85 29 50;
+  --m3-primary-container: 113 51 72;
+  --m3-on-primary-container: 255 217 226;
+
+  --m3-secondary: 216 186 255;
+  --m3-on-secondary: 62 37 101;
+  --m3-secondary-container: 85 61 124;
+  --m3-on-secondary-container: 238 220 255;
+
+  --m3-tertiary: 255 183 135;
+  --m3-on-tertiary: 80 36 0;
+  --m3-tertiary-container: 109 58 28;
+  --m3-on-tertiary-container: 255 220 198;
+
+  --m3-success: 159 212 169;
+  --m3-on-success: 10 57 30;
+  --m3-success-container: 31 81 50;
+  --m3-on-success-container: 196 238 202;
+  --m3-error: 255 180 171;
+  --m3-on-error: 105 0 5;
+  --m3-error-container: 147 0 10;
+  --m3-on-error-container: 255 218 214;
+
+  --m3-surface: 26 17 19;
+  --m3-surface-dim: 26 17 19;
+  --m3-surface-bright: 66 55 57;
+  --m3-surface-container-lowest: 20 12 14;
+  --m3-surface-container-low: 34 25 27;
+  --m3-surface-container: 38 29 31;
+  --m3-surface-container-high: 49 40 41;
+  --m3-surface-container-highest: 60 50 52;
+  --m3-on-surface: 240 222 224;
+  --m3-on-surface-variant: 214 194 197;
+  --m3-outline: 159 140 143;
+  --m3-outline-variant: 82 67 70;
+
+  --m3-inverse-surface: 240 222 224;
+  --m3-inverse-on-surface: 56 46 48;
+  --m3-inverse-primary: 142 74 96;
+
+  --m3-night: 54 34 44;
+  --m3-on-night: 254 237 239;
+  --m3-night-variant: 214 190 198;
+
+  --m3-shadow: 0 0 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Échelle typographique M3 (Expressive : display/headline en serif)  */
+/* ------------------------------------------------------------------ */
+
+.m3 .type-display-hero {
+  font-family: var(--font-serif-display), Georgia, serif;
+  font-size: clamp(2.6rem, 1.5rem + 4.4vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+.m3 .type-display-l {
+  font-family: var(--font-serif-display), Georgia, serif;
+  font-size: clamp(2.5rem, 1.6rem + 3.4vw, 3.5625rem); /* → 57px */
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.m3 .type-display-m {
+  font-family: var(--font-serif-display), Georgia, serif;
+  font-size: clamp(2.125rem, 1.5rem + 2.4vw, 2.8125rem); /* → 45px */
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+}
+.m3 .type-headline-l {
+  font-family: var(--font-serif-display), Georgia, serif;
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2rem); /* → 32px */
+  line-height: 1.25;
+}
+.m3 .type-headline-m {
+  font-family: var(--font-serif-display), Georgia, serif;
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.75rem); /* → 28px */
+  line-height: 1.28;
+}
+.m3 .type-headline-s {
+  font-family: var(--font-serif-display), Georgia, serif;
+  font-size: 1.5rem; /* 24px */
+  line-height: 1.33;
+}
+.m3 .type-title-l { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 1.375rem; line-height: 1.75rem; font-weight: 500; }
+.m3 .type-title-m { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 1rem; line-height: 1.5rem; font-weight: 600; letter-spacing: 0.009em; }
+.m3 .type-title-s { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; letter-spacing: 0.006em; }
+.m3 .type-body-l { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.65; letter-spacing: 0.005em; }
+.m3 .type-body-m { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 0.9375rem; line-height: 1.55; letter-spacing: 0.01em; }
+.m3 .type-body-s { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 0.8125rem; line-height: 1.4; letter-spacing: 0.02em; }
+.m3 .type-label-l { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; letter-spacing: 0.006em; }
+.m3 .type-label-m { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 0.75rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.03em; }
+.m3 .type-label-s { font-family: var(--font-outfit), system-ui, sans-serif; font-size: 0.6875rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.04em; }
+
+/* ------------------------------------------------------------------ */
+/* Élévation M3 (ombres teintées)                                       */
+/* ------------------------------------------------------------------ */
+
+.m3 .elev-1 { box-shadow: 0 1px 2px rgb(var(--m3-shadow) / 0.14), 0 1px 3px 1px rgb(var(--m3-shadow) / 0.08); }
+.m3 .elev-2 { box-shadow: 0 1px 2px rgb(var(--m3-shadow) / 0.14), 0 2px 6px 2px rgb(var(--m3-shadow) / 0.09); }
+.m3 .elev-3 { box-shadow: 0 4px 8px 3px rgb(var(--m3-shadow) / 0.09), 0 1px 3px rgb(var(--m3-shadow) / 0.15); }
+.m3 .elev-4 { box-shadow: 0 6px 10px 4px rgb(var(--m3-shadow) / 0.09), 0 2px 3px rgb(var(--m3-shadow) / 0.15); }
+
+/* ------------------------------------------------------------------ */
+/* State layers (hover 8 %, focus/press 10 %)                           */
+/* ------------------------------------------------------------------ */
+
+.m3 .state-layer {
+  position: relative;
+  isolation: isolate;
+}
+.m3 .state-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
+  z-index: -1;
+}
+@media (hover: hover) {
+  .m3 .state-layer:hover::after { opacity: 0.08; }
+}
+.m3 .state-layer:focus-visible::after,
+.m3 .state-layer:active::after { opacity: 0.12; }
+
+.m3 :focus-visible {
+  outline: 3px solid rgb(var(--m3-secondary));
+  outline-offset: 3px;
+}
+
+.m3 .scroll-mt-nav { scroll-margin-top: 5.5rem; }
+
+/* FAB M3 Expressive : carré arrondi 16 px, cercle au survol (élévation 4),
+   coins resserrés et léger écrasement à l'appui. En CSS (et non en gestes
+   framer) pour ne pas bloquer la sortie animée d'AnimatePresence. */
+.m3 .m3-fab {
+  border-radius: 16px;
+  box-shadow: 0 4px 8px 3px rgb(var(--m3-shadow) / 0.12), 0 1px 3px rgb(var(--m3-shadow) / 0.2);
+  transition:
+    border-radius 450ms var(--m3-ease-spatial-default),
+    transform 450ms var(--m3-ease-spatial-default),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.m3 .m3-fab-icon { transition: transform 450ms var(--m3-ease-spatial-default); }
+@media (hover: hover) {
+  .m3 .m3-fab:hover {
+    border-radius: 28px;
+    transform: scale(1.04);
+    box-shadow: 0 6px 10px 4px rgb(var(--m3-shadow) / 0.12), 0 2px 3px rgb(var(--m3-shadow) / 0.2);
+  }
+  .m3 .m3-fab:hover .m3-fab-icon { transform: translateY(-3px); }
+}
+.m3 .m3-fab:active {
+  border-radius: 12px;
+  transform: scale(0.92);
+  box-shadow: 0 4px 8px 3px rgb(var(--m3-shadow) / 0.12), 0 1px 3px rgb(var(--m3-shadow) / 0.2);
+}
+.m3 .m3-fab:active .m3-fab-icon { transform: translateY(-6px); }
+
+/* Champs texte M3 « outlined » (pages d'authentification) */
+.m3 .m3-field-input:focus-visible { outline: none; }
+.m3 .m3-field-input:-webkit-autofill {
+  -webkit-text-fill-color: rgb(var(--m3-on-surface));
+  box-shadow: 0 0 0 100px rgb(var(--m3-surface-container-low)) inset;
+  caret-color: rgb(var(--m3-primary));
+}
+.m3 .m3-field-ring { box-shadow: inset 0 0 0 1px rgb(var(--m3-primary)); }
+.m3 .m3-field-ring-error { box-shadow: inset 0 0 0 1px rgb(var(--m3-error)); }
+.m3 .m3-field-label {
+  top: 50%;
+  transform: translateY(-50%) scale(1);
+  background-color: rgb(var(--m3-surface-container-low));
+  transition:
+    left 300ms var(--m3-ease-spatial-default),
+    top 300ms var(--m3-ease-spatial-default),
+    transform 300ms var(--m3-ease-spatial-default),
+    color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* Flottant : au focus, rempli, ou autorempli par le navigateur */
+.m3 .m3-field-label.m3-field-label-floated,
+.m3 .m3-field-input:autofill ~ .m3-field-label,
+.m3 .m3-field-input:-webkit-autofill ~ .m3-field-label {
+  left: 0.75rem;
+  top: 0;
+  transform: translateY(-50%) scale(0.78);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3 *, .m3 *::after { transition-duration: 0.01ms !important; }
+}
+
+/* Carte : élévation qui monte au survol (niveau 1 → 3) */
+.m3 .card-hover { transition: box-shadow 250ms cubic-bezier(0.2, 0, 0, 1); }
+@media (hover: hover) {
+  .m3 .card-hover:hover {
+    box-shadow: 0 4px 8px 3px rgb(var(--m3-shadow) / 0.09), 0 1px 3px rgb(var(--m3-shadow) / 0.15);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Entrées CSS (hero) : jouent dès le premier rendu, sans attendre      */
+/* l'hydratation. Courbes linear() échantillonnées sur les springs M3.  */
+/* ------------------------------------------------------------------ */
+
+.m3 {
+  /* spatial slow : ζ 0.8, k 200 */
+  --m3-ease-spatial-slow: linear(0, 0.0427, 0.1436, 0.2717, 0.406, 0.5334, 0.6467, 0.7426, 0.8205, 0.8814, 0.9274, 0.9607, 0.9838, 0.999, 1.0082, 1.0131, 1.015, 1.015, 1.0138, 1.012, 1.0099, 1.0079, 1.0061, 1.0045, 1.0032, 1.0022, 1.0014, 1.0008, 1.0004, 1.0001, 1);
+  /* spatial default : ζ 0.8, k 380 */
+  --m3-ease-spatial-default: linear(0, 0.0723, 0.2293, 0.4087, 0.5761, 0.7158, 0.8233, 0.9006, 0.9526, 0.985, 1.0033, 1.0122, 1.0151, 1.0146, 1.0124, 1.0097, 1.0071, 1.0049, 1.0031, 1.0018, 1.0009, 1.0003, 1);
+}
+
+@keyframes m3-rise {
+  from { transform: translateY(108%) rotate(var(--m3-rise-rotate, 4deg)); }
+  to { transform: none; }
+}
+@keyframes m3-fade-up {
+  from { opacity: 0; transform: translateY(22px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.m3 .m3-rise {
+  display: inline-block;
+  animation: m3-rise 900ms var(--m3-ease-spatial-slow) both;
+}
+.m3 .m3-fade-up {
+  animation: m3-fade-up 800ms var(--m3-ease-spatial-default) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3 .m3-rise,
+  .m3 .m3-fade-up { animation: none; }
+}
+
+/* globals.css impose une couleur et une serif à h1–h6 : dans la landing, un titre
+   sans couleur explicite hérite de son container (rôle « on-* » M3). */
+/* (Sauf dans les pages de l'app pas encore migrées, `.m3-legacy`, qui gardent globals.css.) */
+.m3 :is(h1, h2, h3, h4, h5, h6):not([class*="text-m3-"]):not([class*="text-white"]):not([class*="text-black"]):not(.m3-legacy *) { color: inherit; }
+
+/* Bascule clair/sombre : révélation circulaire (View Transitions), le temps de
+   la transition seulement (attribut posé puis retiré par la landing). */
+html[data-landing-vt]::view-transition-old(root),
+html[data-landing-vt]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-landing-vt]::view-transition-new(root) { z-index: 2; }

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { effectsDefault, spatialDefault, spatialFast } from "@/components/m3";
+import { COVER_PATTERN } from "./m3-ui";
 import { FileText, Users2, Clock, ChevronRight, Feather } from "lucide-react";
 import { formatRelativeTime } from "@/lib/coedition/utils";
 import type { CoeditionProjectWithStats } from "@/lib/coedition/types";
@@ -33,67 +35,64 @@ function lightenColor(hexColor: string, percent: number): string {
 export function ProjectCard({ project }: ProjectCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const textColor = getContrastColor(project.cover_color);
-  const lightBg = lightenColor(project.cover_color, 85);
 
   return (
     <Link
       href={`/coedition/${project.id}`}
-      className="block group"
+      className="group block rounded-[28px] focus-visible:outline-offset-4"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <motion.div 
-        className="relative bg-white/80 backdrop-blur-xl rounded-2xl overflow-hidden border border-slate-200/50 shadow-lg shadow-slate-200/40 transition-all duration-500"
-        whileHover={{ 
-          y: -8,
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.15)"
-        }}
+      <motion.article
+        className="relative overflow-hidden bg-m3-surface-container-low text-m3-on-surface"
+        initial={false}
+        animate={{ borderRadius: isHovered ? 40 : 28, y: isHovered ? -4 : 0 }}
+        whileTap={{ scale: 0.98, borderRadius: 24 }}
+        transition={spatialDefault}
       >
-        {/* Header coloré avec pattern */}
+        {/* Couverture à la couleur du projet */}
         <div 
           className="relative h-32 overflow-hidden"
           style={{ backgroundColor: project.cover_color }}
         >
-          {/* Pattern décoratif */}
+          {/* Motif décoratif */}
           <div 
             className="absolute inset-0 opacity-10"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-            }}
+            style={{ backgroundImage: COVER_PATTERN }}
+            aria-hidden="true"
           />
-          
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-white/10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" aria-hidden="true" />
           
           {/* Cercle décoratif */}
           <motion.div 
-            className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full opacity-20"
+            className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full opacity-20"
             style={{ backgroundColor: lightenColor(project.cover_color, 30) }}
             animate={isHovered ? { scale: 1.2 } : { scale: 1 }}
-            transition={{ duration: 0.5 }}
+            transition={spatialDefault}
+            aria-hidden="true"
           />
           
           {/* Badge statut */}
           {project.status !== "active" && (
-            <div className="absolute top-3 left-3">
+            <div className="absolute left-3 top-3">
               {project.status === "draft" && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-100/90 text-amber-800 text-xs font-semibold rounded-full backdrop-blur-sm">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-m3-tertiary-container px-3 type-label-m text-m3-on-tertiary-container">
+                  <span className="h-1.5 w-1.5 rounded-full bg-m3-tertiary" aria-hidden="true" />
                   Brouillon
                 </span>
               )}
               {project.status === "archived" && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100/90 text-slate-600 text-xs font-semibold rounded-full backdrop-blur-sm">
+                <span className="inline-flex h-7 items-center rounded-full bg-m3-surface-container-highest px-3 type-label-m text-m3-on-surface-variant">
                   Archivé
                 </span>
               )}
             </div>
           )}
 
-          {/* Titre sur l'image */}
-          <div className="absolute bottom-0 left-0 right-0 p-4">
+          {/* Titre sur la couverture */}
+          <div className="absolute bottom-0 left-0 right-0 p-5">
             <h3 
-              className="font-display font-semibold text-xl leading-tight line-clamp-2 group-hover:underline decoration-2 underline-offset-2"
+              className="line-clamp-2 type-title-l decoration-2 underline-offset-2 group-hover:underline"
               style={{ color: textColor }}
             >
               {project.title}
@@ -102,59 +101,61 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
 
         {/* Contenu */}
-        <div className="p-4">
-          {/* Description */}
+        <div className="p-5">
           {project.description && (
-            <p className="text-sm text-slate-600 line-clamp-2 mb-4 leading-relaxed">
+            <p className="mb-4 line-clamp-2 type-body-m text-m3-on-surface-variant">
               {project.description}
             </p>
           )}
 
-          {/* Stats */}
-          <div className="flex items-center gap-4">
-            <div 
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium"
-              style={{ backgroundColor: lightBg, color: project.cover_color }}
+          {/* Statistiques */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-m3-surface-container-highest px-3 type-label-m text-m3-on-surface-variant"
+              aria-label={`${project.document_count || 0} documents`}
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="h-4 w-4" aria-hidden="true" style={{ color: project.cover_color }} />
               <span>{project.document_count || 0}</span>
-            </div>
+            </span>
             
-            <div 
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium"
-              style={{ backgroundColor: lightBg, color: project.cover_color }}
+            <span
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-m3-surface-container-highest px-3 type-label-m text-m3-on-surface-variant"
+              aria-label={`${project.member_count || 0} membres`}
             >
-              <Users2 className="w-3.5 h-3.5" />
+              <Users2 className="h-4 w-4" aria-hidden="true" style={{ color: project.cover_color }} />
               <span>{project.member_count || 0}</span>
-            </div>
+            </span>
             
             {project.last_document_update && (
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 ml-auto">
-                <Clock className="w-3.5 h-3.5" />
+              <span className="ml-auto flex items-center gap-1.5 type-body-s text-m3-on-surface-variant">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{formatRelativeTime(project.last_document_update)}</span>
-              </div>
+              </span>
             )}
           </div>
         </div>
 
-        {/* Footer hover */}
-        <motion.div 
-          className="px-4 py-3 border-t border-slate-100 flex items-center justify-between"
-          style={{ backgroundColor: `${project.cover_color}08` }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: isHovered ? 1 : 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <div className="flex items-center gap-2 text-sm font-medium" style={{ color: project.cover_color }}>
-            <Feather className="w-4 h-4" />
+        {/* Pied : invitation à ouvrir */}
+        <div className="flex items-center justify-between border-t border-m3-outline-variant/60 px-5 py-3">
+          <motion.span
+            className="flex items-center gap-2 type-label-l text-m3-primary"
+            initial={false}
+            animate={{ opacity: isHovered ? 1 : 0.7 }}
+            transition={effectsDefault}
+          >
+            <Feather className="h-4 w-4" aria-hidden="true" />
             <span>Ouvrir le projet</span>
-          </div>
-          <ChevronRight 
-            className="w-5 h-5 transition-transform group-hover:translate-x-1" 
-            style={{ color: project.cover_color }}
-          />
-        </motion.div>
-      </motion.div>
+          </motion.span>
+          <motion.span
+            className="flex text-m3-primary"
+            initial={false}
+            animate={{ x: isHovered ? 4 : 0 }}
+            transition={spatialFast}
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </motion.span>
+        </div>
+      </motion.article>
     </Link>
   );
 }

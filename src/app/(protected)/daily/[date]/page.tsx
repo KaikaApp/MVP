@@ -3,7 +3,20 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { useDailyJournalStore } from "@/lib/stores/daily-journal";
+import Link from "next/link";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { useNotesStore } from "@/lib/stores/notes";
+import { EmotionSelector } from "@/components/notes/emotion-selector";
+import { DEFAULT_EDITOR_META, buildRichWrite, resolveRichContent } from "@/lib/notes/rich";
+import { isValidDayKey, localDayKey, shiftDayKey, type Note, type NoteEmotion } from "@/lib/notes/model";
+import {
+  createJournalNote,
+  fetchJournalNote,
+  trashJournalNote,
+  updateNote,
+  type NotePatch,
+} from "@/lib/notes/repository";
 import { AnimatedPage } from "@/components/app/animated-page";
 import {
   ChevronLeft,
@@ -15,9 +28,11 @@ import {
   Copy,
   Trash2,
   RefreshCw,
+  ExternalLink,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/m3/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/m3/ui/card";
+import { enterUp, spatialFast, effectsDefault } from "@/components/m3";
 import {
   Dialog,
   DialogClose,
@@ -27,10 +42,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/components/m3/ui/dialog";
 import { RichJournalEditor } from "@/components/journal/rich-journal-editor";
-import type { JournalEditorMeta, JournalTemplate } from "@/lib/journal/types";
-import { decodeJournalContent, encodeJournalContentRich, textToMinimalHtml } from "@/lib/journal/codec";
+import type { JournalEditorMeta, JournalEditorValue, JournalTemplate } from "@/lib/journal/types";
 
 function capitalizeFirstLetter(value: string): string {
   if (!value) return value;
@@ -41,46 +55,38 @@ export default function DailyEntryPage() {
   const params = useParams();
   const dateParam = params.date as string;
   const router = useRouter();
-  const [contentText, setContentText] = useState("");
-  const [contentEncoded, setContentEncoded] = useState("");
-  const [html, setHtml] = useState("");
-  const [initialHtml, setInitialHtml] = useState("");
-  const [meta, setMeta] = useState<JournalEditorMeta | null>(null);
-  const [showSaved, setShowSaved] = useState(false);
-  const [hasLoaded, setHasLoaded] = useState(false);
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const initialLoadRef = useRef(true);
+  const upsertLocal = useNotesStore((s) => s.upsertLocal);
 
-  const currentEntry = useDailyJournalStore((state) => state.currentEntry);
-  const loading = useDailyJournalStore((state) => state.loading);
-  const saving = useDailyJournalStore((state) => state.saving);
-  const error = useDailyJournalStore((state) => state.error);
-  const fetchEntryByDate = useDailyJournalStore((state) => state.fetchEntryByDate);
-  const saveEntry = useDailyJournalStore((state) => state.saveEntry);
-  const deleteEntry = useDailyJournalStore((state) => state.deleteEntry);
-  const setCurrentEntry = useDailyJournalStore((state) => state.setCurrentEntry);
-
+  // Jour local courant, fixé au montage (pas d'horloge lue pendant le rendu).
+  const [today] = useState(() => localDayKey());
+  const isValidDate = isValidDayKey(dateParam);
+  const isFuture = isValidDate && dateParam > today;
   const dateObj = useMemo(() => new Date(dateParam + "T12:00:00"), [dateParam]);
-  const isValidDate = !isNaN(dateObj.getTime());
-  const today = useMemo(() => new Date().toISOString().split("T")[0], []);
-  const isFuture = dateParam > today;
 
-  const defaultMeta: JournalEditorMeta = useMemo(
-    () => ({
-      fontFamily: "sans",
-      fontSize: 16,
-      lineHeight: 1.7,
-      textAlign: "left",
-      textColor: "#3d3028",
-      highlightColor: "#ffe8db",
-      themeId: "papier-cream",
-      frameId: "none",
-      bookmarks: [],
-      ambience: { enabled: false, preset: "pluie", volume: 0.18 },
-    }),
-    []
-  );
+  const [note, setNote] = useState<Note | null>(null);
+  const [initial, setInitial] = useState<{ html: string; meta: Partial<JournalEditorMeta> } | null>(null);
+  const [emotion, setEmotion] = useState<NoteEmotion | null>(null);
+  const [contentText, setContentText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showSaved, setShowSaved] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Références lues par l'enregistrement différé
+  const ownerRef = useRef<string | null>(null);
+  const noteRef = useRef<Note | null>(null);
+  const editorRef = useRef<{ html: string; meta: JournalEditorMeta } | null>(null);
+  const baselineRef = useRef<{ html: string; meta: string } | null>(null);
+  const emotionRef = useRef<NoteEmotion | null>(null);
+  const contentDirtyRef = useRef(false);
+  const dirtyRef = useRef(false);
+  const savingRef = useRef(false);
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushRef = useRef<() => Promise<void>>(async () => undefined);
+  // Jour affiché : un enregistrement terminé après un changement de jour ne doit pas l'écraser.
+  const shownDayRef = useRef(dateParam);
 
   const templates: JournalTemplate[] = useMemo(
     () => [
@@ -140,86 +146,171 @@ export default function DailyEntryPage() {
     return capitalizeFirstLetter(formatted);
   }, [dateObj, isValidDate]);
 
-  // Load entry on mount
+  // Chargement de la note du jour
   useEffect(() => {
-    let active = true;
     if (!isValidDate || isFuture) return;
-
-    setHasLoaded(false);
-    (async () => {
-      await fetchEntryByDate(dateParam);
-      if (!active) return;
-      // Important : même si aucune entrée n’existe, on autorise l’auto-save après le chargement.
-      initialLoadRef.current = false;
-      setHasLoaded(true);
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [dateParam, fetchEntryByDate, isValidDate, isFuture]);
-
-  // Set initial content from fetched entry
-  useEffect(() => {
-    if (currentEntry && initialLoadRef.current) {
-      const decoded = decodeJournalContent(currentEntry.content || "");
-      const nextHtml = decoded.html || textToMinimalHtml(decoded.text);
-      setInitialHtml(nextHtml);
-      setHtml(nextHtml);
-      setMeta(decoded.meta || defaultMeta);
-      setContentText(decoded.text || "");
-      setContentEncoded(currentEntry.content || "");
-      initialLoadRef.current = false;
-      setLastSavedAt(currentEntry.updated_at || null);
-    }
-  }, [currentEntry, defaultMeta]);
-
-  // Reset initial load ref when date changes
-  useEffect(() => {
-    initialLoadRef.current = true;
-    setHasLoaded(false);
+    let active = true;
+    shownDayRef.current = dateParam;
+    noteRef.current = null;
+    editorRef.current = null;
+    baselineRef.current = null;
+    contentDirtyRef.current = false;
+    dirtyRef.current = false;
+    setLoading(true);
+    setError(null);
+    setInitial(null);
+    setNote(null);
+    setEmotion(null);
+    emotionRef.current = null;
     setContentText("");
-    setContentEncoded("");
-    setHtml("");
-    setInitialHtml("");
-    setMeta(null);
     setShowSaved(false);
     setLastSavedAt(null);
-  }, [dateParam]);
-
-  // Autosave with debounce
-  const handleSave = useCallback(
-    async (newContentEncoded: string) => {
-      if (isFuture) return;
-      
-      const result = await saveEntry(dateParam, newContentEncoded);
-      if (result) {
-        setShowSaved(true);
-        setTimeout(() => setShowSaved(false), 2000);
-        setLastSavedAt(result.updated_at || new Date().toISOString());
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase.auth.getUser();
+        if (!active) return;
+        if (!data.user) {
+          setError("Non authentifié");
+          setLoading(false);
+          return;
+        }
+        ownerRef.current = data.user.id;
+        const found = await fetchJournalNote(supabase, data.user.id, dateParam);
+        if (!active) return;
+        noteRef.current = found;
+        setNote(found);
+        if (found) {
+          const resolved = resolveRichContent(found);
+          setInitial({ html: resolved.html, meta: resolved.meta });
+          setEmotion(found.emotion);
+          emotionRef.current = found.emotion;
+          setContentText(found.content);
+          setLastSavedAt(found.updatedAt);
+        } else {
+          setInitial({ html: "", meta: DEFAULT_EDITOR_META });
+        }
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "Chargement impossible");
+      } finally {
+        if (active) setLoading(false);
       }
-    },
-    [dateParam, saveEntry, isFuture]
-  );
+    })();
+    return () => {
+      active = false;
+      // Dernier enregistrement en changeant de jour.
+      if (dirtyRef.current) void flushRef.current();
+    };
+  }, [dateParam, isValidDate, isFuture, reloadKey]);
 
-  // Autosave on content change
-  useEffect(() => {
-    if (!hasLoaded || initialLoadRef.current || isFuture) return;
-
+  // Enregistrement (création de la note du jour au premier mot)
+  const flush = useCallback(async () => {
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    if (!dirtyRef.current || savingRef.current || isFuture) return;
+    const ownerId = ownerRef.current;
+    if (!ownerId) return;
+    const editor = editorRef.current;
+    const current = noteRef.current;
+    const contentDirty = contentDirtyRef.current;
+    const write = editor
+      ? buildRichWrite({
+          html: editor.html,
+          meta: editor.meta,
+          previousMeta: current?.contentRich?.meta ?? null,
+        })
+      : null;
+
+    // Rien à créer tant que le jour est vide.
+    if (!current && !(write?.content.trim()) && !emotionRef.current) {
+      dirtyRef.current = false;
+      return;
     }
 
-    saveTimeoutRef.current = setTimeout(() => {
-      handleSave(contentEncoded);
-    }, 1000);
-
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
+    savingRef.current = true;
+    dirtyRef.current = false;
+    contentDirtyRef.current = false;
+    setSaving(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      let saved: Note;
+      if (!current) {
+        saved = await createJournalNote(supabase, {
+          ownerId,
+          journalDate: dateParam,
+          title: "",
+          content: write?.content ?? "",
+          contentRich: write?.content_rich ?? null,
+          emotion: emotionRef.current,
+        });
+        // Une note du jour existait déjà (autre appareil) : on y écrit.
+        if (saved.content !== (write?.content ?? "") && write) {
+          saved = await updateNote(supabase, saved.id, {
+            content: write.content,
+            contentRich: write.content_rich,
+            emotion: emotionRef.current,
+          });
+        }
+      } else {
+        const patch: NotePatch = { emotion: emotionRef.current };
+        if (contentDirty && write) {
+          patch.content = write.content;
+          patch.contentRich = write.content_rich;
+        }
+        saved = await updateNote(supabase, current.id, patch);
       }
-    };
-  }, [contentEncoded, handleSave, isFuture, hasLoaded]);
+      upsertLocal(saved);
+      if (shownDayRef.current !== dateParam) return;
+      noteRef.current = saved;
+      setNote(saved);
+      setLastSavedAt(saved.updatedAt);
+      setShowSaved(true);
+      setTimeout(() => setShowSaved(false), 2000);
+    } catch (e) {
+      dirtyRef.current = true;
+      if (contentDirty) contentDirtyRef.current = true;
+      setError(e instanceof Error ? e.message : "Enregistrement impossible");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }, [dateParam, isFuture, upsertLocal]);
+
+  useEffect(() => {
+    flushRef.current = flush;
+  }, [flush]);
+
+  const scheduleSave = useCallback(() => {
+    dirtyRef.current = true;
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => void flushRef.current(), 1000);
+  }, []);
+
+  const onEditorChange = useCallback(
+    (v: JournalEditorValue) => {
+      editorRef.current = { html: v.html, meta: v.meta };
+      setContentText(v.text);
+      const metaKey = JSON.stringify(v.meta);
+      if (!baselineRef.current) {
+        baselineRef.current = { html: v.html, meta: metaKey };
+        return;
+      }
+      if (v.html === baselineRef.current.html && metaKey === baselineRef.current.meta) return;
+      baselineRef.current = { html: v.html, meta: metaKey };
+      contentDirtyRef.current = true;
+      scheduleSave();
+    },
+    [scheduleSave]
+  );
+
+  const onEmotionChange = (next: NoteEmotion | null) => {
+    setEmotion(next);
+    emotionRef.current = next;
+    scheduleSave();
+  };
 
   const wordsCount = useMemo(() => {
     return contentText.split(/\s+/).filter(Boolean).length;
@@ -230,20 +321,9 @@ export default function DailyEntryPage() {
     return Math.max(1, Math.ceil(wordsCount / 200));
   }, [wordsCount]);
 
-  const isEmpty = !contentText.trim();
-
-  const applyTemplate = (templateId: string) => {
-    const tpl = templates.find((t) => t.id === templateId);
-    if (!tpl) return;
-    if (contentText.trim().length) {
-      const ok = window.confirm("Appliquer ce modèle va remplacer le contenu actuel. Continuer ?");
-      if (!ok) return;
-    }
-    const nextHtml = tpl.html.trim();
-    setInitialHtml(nextHtml);
-    setHtml(nextHtml);
-    setMeta((prev) => prev || defaultMeta);
-    // contentText/contentEncoded seront mis à jour par onChange de l’éditeur
+  const handleSave = () => {
+    dirtyRef.current = true;
+    void flush();
   };
 
   const handleCopy = async () => {
@@ -251,43 +331,34 @@ export default function DailyEntryPage() {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      setShowSaved(true);
-      setTimeout(() => setShowSaved(false), 1200);
+      toast.success("Texte copié.");
     } catch {
       // fallback silencieux : pas bloquant
     }
   };
 
+  // « Effacer » : la note va à la corbeille (récupérable) et libère le jour.
   const handleDeleteEntry = async () => {
-    if (!currentEntry?.id) {
-      // Si aucune entrée n'existe encore, on "efface" juste l'UI.
-      setContentText("");
-      setContentEncoded("");
-      setHtml("");
-      setInitialHtml("");
-      setMeta(null);
-      return;
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    dirtyRef.current = false;
+    const current = noteRef.current;
+    if (current) {
+      try {
+        await trashJournalNote(createClient(), current);
+        await useNotesStore.getState().fetchAll(true);
+        toast.success("Entrée déplacée dans la corbeille de « Mes notes ».");
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Suppression impossible");
+        return;
+      }
     }
-    const ok = await deleteEntry(currentEntry.id);
-    if (ok) {
-      setCurrentEntry(null);
-      setContentText("");
-      setContentEncoded("");
-      setHtml("");
-      setInitialHtml("");
-      setMeta(null);
-      setLastSavedAt(null);
-    }
+    setReloadKey((k) => k + 1);
   };
 
   // Navigation
   const navigateToDate = (offset: number) => {
-    const newDate = new Date(dateObj);
-    newDate.setDate(newDate.getDate() + offset);
-    const newDateString = newDate.toISOString().split("T")[0];
-    if (newDateString <= today) {
-      router.push(`/daily/${newDateString}`);
-    }
+    const next = shiftDayKey(dateParam, offset);
+    if (next <= today) router.push(`/daily/${next}`);
   };
 
   const canGoNext = dateParam < today;
@@ -295,8 +366,8 @@ export default function DailyEntryPage() {
   if (!isValidDate) {
     return (
       <AnimatedPage>
-        <div className="text-center py-12">
-          <p className="text-kaika-slate-500">Date invalide</p>
+        <div className="py-12 text-center">
+          <p className="type-body-l text-m3-on-surface-variant">Date invalide</p>
         </div>
       </AnimatedPage>
     );
@@ -305,17 +376,16 @@ export default function DailyEntryPage() {
   if (isFuture) {
     return (
       <AnimatedPage>
-        <div className="text-center py-12">
-          <CalendarDays className="w-12 h-12 text-kaika-slate-300 mx-auto mb-4" />
-          <p className="text-kaika-slate-500">
+        <div className="flex flex-col items-center py-12 text-center">
+          <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-m3-surface-container-high text-m3-on-surface-variant">
+            <CalendarDays className="h-8 w-8" aria-hidden="true" />
+          </span>
+          <p className="type-body-l text-m3-on-surface-variant">
             Tu ne peux pas écrire pour une date future.
           </p>
-          <button
-            onClick={() => router.push(`/daily/${today}`)}
-            className="mt-4 text-dusty hover:text-dusty-dark font-medium"
-          >
+          <Button variant="secondary" className="mt-5" onClick={() => router.push(`/daily/${today}`)}>
             Aller à aujourd&apos;hui
-          </button>
+          </Button>
         </div>
       </AnimatedPage>
     );
@@ -323,91 +393,110 @@ export default function DailyEntryPage() {
 
   return (
     <AnimatedPage>
-      {/* Header */}
-      <div className="mb-6">
-        <motion.button
+      {/* En-tête */}
+      <motion.div className="mb-6" {...enterUp(0.05, 16)}>
+        <button
+          type="button"
           onClick={() => router.push("/daily")}
-          className="flex items-center gap-2 text-kaika-slate-500 hover:text-kaika-slate-700 mb-4"
-          whileHover={{ x: -4 }}
+          className="state-layer group -ml-2 mb-4 inline-flex h-10 items-center gap-2 rounded-full pl-2 pr-4 type-label-l text-m3-on-surface-variant"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="h-[18px] w-[18px] transition-transform duration-300 group-hover:-translate-x-0.5" aria-hidden="true" />
           <span>Retour au calendrier</span>
-        </motion.button>
+        </button>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <motion.button
+              type="button"
               onClick={() => navigateToDate(-1)}
-              className="p-2 rounded-xl text-kaika-slate-500 hover:bg-dusty-light/20 hover:text-dusty-dark transition-colors"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              aria-label="Jour précédent"
+              className="state-layer flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-m3-surface-container-high text-m3-on-surface-variant"
+              whileTap={{ scale: 0.88, x: -2 }}
+              transition={spatialFast}
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </motion.button>
-            <div>
-              <h1 className="page-title">
-                {formattedDate}
-              </h1>
-              {dateParam === today && (
-                <span className="text-sm text-dusty font-medium">
-                  Aujourd&apos;hui
-                </span>
-              )}
-              {lastSavedAt && (
-                <div className="text-xs text-kaika-slate-400 mt-1">
-                  Dernière sauvegarde :{" "}
-                  {new Date(lastSavedAt).toLocaleTimeString("fr-FR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </div>
-              )}
+            <div className="min-w-0 text-center sm:text-left">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.h1
+                  key={dateParam}
+                  className="type-headline-m text-m3-on-surface"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ y: spatialFast, opacity: effectsDefault }}
+                >
+                  {formattedDate}
+                </motion.h1>
+              </AnimatePresence>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                {dateParam === today && (
+                  <span className="inline-flex h-6 items-center rounded-full bg-m3-primary-container px-2.5 type-label-m text-m3-on-primary-container">
+                    Aujourd&apos;hui
+                  </span>
+                )}
+                {lastSavedAt && (
+                  <span className="type-body-s text-m3-on-surface-variant">
+                    Dernière sauvegarde :{" "}
+                    {new Date(lastSavedAt).toLocaleTimeString("fr-FR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                )}
+              </div>
             </div>
             <motion.button
+              type="button"
               onClick={() => navigateToDate(1)}
               disabled={!canGoNext}
-              className="p-2 rounded-xl text-kaika-slate-500 hover:bg-dusty-light/20 hover:text-dusty-dark transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              whileHover={canGoNext ? { scale: 1.05 } : undefined}
-              whileTap={canGoNext ? { scale: 0.95 } : undefined}
+              aria-label="Jour suivant"
+              className="state-layer flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-m3-surface-container-high text-m3-on-surface-variant disabled:cursor-not-allowed disabled:opacity-[0.38]"
+              whileTap={canGoNext ? { scale: 0.88, x: 2 } : undefined}
+              transition={spatialFast}
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </motion.button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
-            {/* Save indicator */}
-            <AnimatePresence mode="wait">
-              {saving ? (
-                <motion.div
-                  key="saving"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="flex items-center gap-2 text-kaika-slate-400"
-                >
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Enregistrement...</span>
-                </motion.div>
-              ) : showSaved ? (
-                <motion.div
-                  key="saved"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="flex items-center gap-2 text-dusty-dark"
-                >
-                  <Check className="w-4 h-4" />
-                  <span className="text-sm">OK</span>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            {/* Indicateur de sauvegarde */}
+            <div aria-live="polite" className="min-w-0">
+              <AnimatePresence mode="wait">
+                {saving ? (
+                  <motion.div
+                    key="saving"
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={spatialFast}
+                    className="flex items-center gap-2 type-label-l text-m3-on-surface-variant"
+                  >
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Enregistrement...</span>
+                  </motion.div>
+                ) : showSaved ? (
+                  <motion.div
+                    key="saved"
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={spatialFast}
+                    className="flex h-8 items-center gap-1.5 rounded-full bg-m3-success-container px-3 type-label-l text-m3-on-success-container"
+                  >
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <span>OK</span>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
 
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => handleSave(contentEncoded)}
+              onClick={handleSave}
               loading={saving}
-              disabled={!hasLoaded || loading}
+              disabled={loading}
             >
               Enregistrer
             </Button>
@@ -424,7 +513,12 @@ export default function DailyEntryPage() {
 
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="destructive" size="sm" disabled={loading || saving}>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={loading || saving}
+                  className="bg-m3-error-container text-m3-on-error-container"
+                >
                   <Trash2 />
                   Effacer
                 </Button>
@@ -433,12 +527,13 @@ export default function DailyEntryPage() {
                 <DialogHeader>
                   <DialogTitle>Effacer l&apos;entrée ?</DialogTitle>
                   <DialogDescription>
-                    Cette action supprimera l&apos;entrée du jour (si elle existe) et videra le contenu affiché.
+                    L&apos;entrée du jour sera déplacée dans la corbeille de « Mes notes » (récupérable), et la
+                    journée redeviendra vierge.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                   <DialogClose asChild>
-                    <Button variant="secondary">Annuler</Button>
+                    <Button variant="ghost">Annuler</Button>
                   </DialogClose>
                   <DialogClose asChild>
                     <Button variant="destructive" onClick={handleDeleteEntry} loading={loading}>
@@ -450,33 +545,26 @@ export default function DailyEntryPage() {
             </Dialog>
           </div>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Error */}
+      {/* Erreur */}
       {error && (
-        <motion.div
-          className="mb-6"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <Card className="border-red-200/70">
+        <motion.div className="mb-6" {...enterUp(0, 10)}>
+          <Card className="bg-m3-error-container text-m3-on-error-container" role="alert">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base text-red-600">Une erreur est survenue</CardTitle>
+              <CardTitle className="text-m3-on-error-container">Une erreur est survenue</CardTitle>
             </CardHeader>
-            <CardContent className="pt-0 flex items-start justify-between gap-3">
-              <div className="text-sm text-kaika-slate-600">
+            <CardContent className="flex items-start justify-between gap-3 pt-0">
+              <div className="type-body-m">
                 <div>{error}</div>
-                {(error.includes("daily_entries") || error.includes("create_daily_entries_table.sql")) && (
-                  <div className="mt-2 text-xs text-kaika-slate-500">
-                    💡 Astuce : exécutez <code className="bg-kaika-slate-100 px-1 rounded">supabase_migrations/create_daily_entries_table.sql</code> dans Supabase.
-                  </div>
-                )}
+
               </div>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchEntryByDate(dateParam)}
+                onClick={() => setReloadKey((k) => k + 1)}
                 disabled={loading}
+                className="border-m3-on-error-container/30 text-m3-on-error-container"
               >
                 <RefreshCw />
                 Réessayer
@@ -486,37 +574,26 @@ export default function DailyEntryPage() {
         </motion.div>
       )}
 
-      {/* Editor */}
-      <motion.div
-        className="relative"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-      >
-        {loading ? (
-          <div className="h-[420px] bg-white rounded-2xl border border-white/20 shadow-soft flex items-center justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-dusty" />
+      {/* Éditeur */}
+      <motion.div className="relative" {...enterUp(0.18)}>
+        {loading || !initial ? (
+          <div className="flex h-[420px] items-center justify-center rounded-[28px] bg-m3-surface-container-low" role="status" aria-label="Chargement">
+            <Loader2 className="h-6 w-6 animate-spin text-m3-primary" aria-hidden="true" />
           </div>
         ) : (
           <Card>
             <CardContent className="p-0">
-              <div className="p-4">
+              <div className="space-y-6 p-2 sm:p-4">
+                <div className="px-2 pt-2">
+                  <EmotionSelector value={emotion} onChange={onEmotionChange} label="Humeur du jour" />
+                </div>
                 <RichJournalEditor
-                  initialHtml={initialHtml}
-                  initialMeta={meta || defaultMeta}
+                  key={`${dateParam}-${reloadKey}`}
+                  initialHtml={initial.html}
+                  initialMeta={initial.meta}
                   templates={templates}
                   placeholder="Qu’as-tu vécu aujourd’hui ? Qu’est-ce qui t’a marqué ?"
-                  onChange={(v) => {
-                    setHtml(v.html);
-                    setMeta(v.meta);
-                    setContentText(v.text);
-                    setContentEncoded(
-                      encodeJournalContentRich({
-                        html: v.html,
-                        meta: v.meta || defaultMeta,
-                      })
-                    );
-                  }}
+                  onChange={onEditorChange}
                 />
               </div>
             </CardContent>
@@ -524,9 +601,9 @@ export default function DailyEntryPage() {
         )}
       </motion.div>
 
-      {/* Word count */}
+      {/* Compteur de mots */}
       <motion.div
-        className="mt-4 flex items-center justify-between text-sm text-kaika-slate-400"
+        className="mt-4 flex items-center justify-between px-2 type-body-s text-m3-on-surface-variant"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4 }}
@@ -534,11 +611,19 @@ export default function DailyEntryPage() {
         <span>
           {wordsCount} mots{readingTimeMinutes > 0 ? ` · ~${readingTimeMinutes} min` : ""}
         </span>
-        <span className="text-xs">
-          Auto‑save {hasLoaded ? "activé" : "…"}
+        <span className="inline-flex items-center gap-3">
+          {note && (
+            <Link href={`/notes/${note.id}`} className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              Voir dans Mes notes
+            </Link>
+          )}
+          <span className="inline-flex items-center gap-1.5">
+            <span className={!loading ? "h-1.5 w-1.5 rounded-full bg-m3-success" : "h-1.5 w-1.5 rounded-full bg-m3-outline"} aria-hidden="true" />
+            Auto‑save {!loading ? "activé" : "…"}
+          </span>
         </span>
       </motion.div>
     </AnimatedPage>
   );
 }
-

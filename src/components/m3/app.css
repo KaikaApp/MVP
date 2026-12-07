@@ -1,0 +1,136 @@
+/*
+ * Kaika · Material 3 Expressive — compléments pour l'app connectée.
+ * Les rôles de couleur, la typo et les élévations viennent de
+ * `src/components/landing/m3/tokens.css` (scopés sous `.m3`).
+ */
+
+/* Pages de l'app pas encore passées en M3 : elles gardent leur habillage
+   d'origine (fond dégradé crème, texte brun, clair uniquement), même quand
+   le shell est en sombre. */
+.m3 .m3-legacy {
+  color-scheme: light;
+  background: linear-gradient(
+    135deg,
+    hsl(40 50% 99%) 0%,
+    hsl(350 45% 98%) 35%,
+    hsl(270 60% 98%) 65%,
+    hsl(40 50% 99%) 100%
+  );
+  color: hsl(var(--text-primary));
+}
+
+/* Liste segmentée M3 Expressive : coins extérieurs larges, coins intérieurs
+   resserrés, qui s'arrondissent entièrement au survol. */
+.m3 .m3-segment {
+  border-radius: 6px;
+  transition:
+    border-radius 400ms var(--m3-ease-spatial-default),
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.m3 .m3-segment:first-child { border-top-left-radius: 24px; border-top-right-radius: 24px; }
+.m3 .m3-segment:last-child { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
+@media (hover: hover) {
+  .m3 .m3-segment:hover { border-radius: 24px; }
+}
+.m3 .m3-segment:focus-within { border-radius: 24px; }
+
+/* Rail de navigation : la marge du contenu suit le spring du rail. */
+.m3 .m3-rail-offset {
+  transition: margin-left 500ms var(--m3-ease-spatial-default);
+}
+
+/* Boutons (primitives `components/m3/ui/button`) : pilule au repos, coins
+   resserrés et léger écrasement à l'appui. */
+.m3 .m3-btn {
+  transition:
+    border-radius 350ms var(--m3-ease-spatial-default),
+    transform 350ms var(--m3-ease-spatial-default),
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.m3 .m3-btn:active:not(:disabled) {
+  border-radius: 12px;
+  transform: scale(0.97);
+}
+
+/* Dialogues (primitives `components/m3/ui/dialog`) : entrée en spring spatial. */
+@keyframes m3-dialog-in {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.9); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes m3-dialog-out {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
+}
+.m3 .m3-dialog[data-state="open"] { animation: m3-dialog-in 500ms var(--m3-ease-spatial-default) both; }
+.m3 .m3-dialog[data-state="closed"] { animation: m3-dialog-out 160ms cubic-bezier(0.3, 0, 1, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m3 .m3-segment,
+  .m3 .m3-rail-offset,
+  .m3 .m3-btn { transition: none; }
+  .m3 .m3-dialog[data-state] { animation-duration: 1ms; }
+}
+
+/* Jours du calendrier : cercle au repos, carré arrondi au survol et une fois
+   sélectionné (shape morph M3 Expressive). */
+.m3 .m3-day {
+  border-radius: 9999px;
+  transition:
+    border-radius 400ms var(--m3-ease-spatial-default),
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (hover: hover) {
+  .m3 .m3-day:not(:disabled):hover { border-radius: 16px; }
+}
+.m3 .m3-day.m3-day-selected { border-radius: 18px; }
+
+/* Tiroir latéral (dialogue `m3-sheet`) : glisse depuis la droite. */
+@keyframes m3-sheet-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes m3-sheet-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+.m3 .m3-dialog.m3-sheet[data-state="open"] { animation: m3-sheet-in 500ms var(--m3-ease-spatial-default) both; }
+.m3 .m3-dialog.m3-sheet[data-state="closed"] { animation: m3-sheet-out 220ms cubic-bezier(0.3, 0, 1, 1) both; }
+
+/* Options en puces (tiroir de l'éditeur) : les coins s'arrondissent quand elles sont choisies. */
+.m3 .m3-chip-opt {
+  transition:
+    border-radius 350ms var(--m3-ease-spatial-default),
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Curseurs (input range) aux couleurs M3. */
+.m3 .m3-slider { accent-color: rgb(var(--m3-primary)); height: 1.5rem; }
+
+/* Menus déroulants : apparition depuis le haut. */
+@keyframes m3-menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.m3 .m3-menu { transform-origin: top left; animation: m3-menu-in 300ms var(--m3-ease-spatial-default) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m3 .m3-dialog.m3-sheet[data-state],
+  .m3 .m3-menu { animation-duration: 1ms; }
+}
+
+/* Papier de lecture d'une note : reste clair (comme le papier de l'éditeur),
+   car le contenu riche peut porter des couleurs de texte choisies en clair. */
+.m3 .m3-paper {
+  background-color: rgb(255 252 250);
+  color: hsl(var(--text-primary));
+  color-scheme: light;
+  box-shadow: 0 1px 2px rgb(var(--m3-shadow) / 0.12), 0 2px 6px 2px rgb(var(--m3-shadow) / 0.06);
+}
+
+/* `.state-layer` impose position: relative ; on respecte un positionnement
+   explicite (boutons flottants, fermeture de dialogue…). */
+.m3 .state-layer.absolute { position: absolute; }
+.m3 .state-layer.fixed { position: fixed; }
+.m3 .state-layer.sticky { position: sticky; }

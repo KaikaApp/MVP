@@ -61,31 +61,42 @@ export async function updateSession(request: NextRequest) {
     console.error("Auth error in middleware:", error instanceof Error ? error.message : error);
   }
 
-  // Protected routes - Toutes les pages nécessitant une authentification
+  // Routes protégées : toutes les pages qui supposent une session. La
+  // correspondance se fait par segment (`/u` protège `/u/…`, pas `/updates`).
   const protectedRoutes = [
     "/dashboard",
+    "/notes",
     "/journal",
     "/daily",
     "/binders",
-    "/fables/new",
-    "/fables/mine",
-    "/fables/saved",
     "/story",
+    "/ideas",
+    "/fables",
     "/complice",
+    "/coedition",
+    "/sos",
+    "/emma",
+    "/kaidex",
+    "/atelier",
+    "/recap",
+    "/album",
+    "/mot-du-jour",
+    "/kaika-plus",
+    "/u",
+    "/admin",
     "/settings",
   ];
   const authRoutes = ["/auth/login", "/auth/register"];
   const pathname = request.nextUrl.pathname;
 
-  const isProtectedRoute = protectedRoutes.some((route) =>
-    pathname.startsWith(route)
-  );
-  const isAuthRoute = authRoutes.some((route) => pathname.startsWith(route));
+  const matches = (route: string) => pathname === route || pathname.startsWith(`${route}/`);
+  const isProtectedRoute = protectedRoutes.some(matches);
+  const isAuthRoute = authRoutes.some(matches);
 
   // Redirect to login if accessing protected route without auth
   if (!user && isProtectedRoute) {
     const redirectUrl = new URL('/auth/login', request.nextUrl.origin);
-    redirectUrl.searchParams.set("redirect", pathname);
+    redirectUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
     return NextResponse.redirect(redirectUrl);
   }
 

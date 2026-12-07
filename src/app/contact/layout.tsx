@@ -1,4 +1,6 @@
 import { Metadata } from "next";
+import "@/components/landing/m3/tokens.css";
+import { M3Root } from "@/components/landing/m3/M3Root";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -18,20 +20,5 @@ export default function ContactLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <M3Root>{children}</M3Root>;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

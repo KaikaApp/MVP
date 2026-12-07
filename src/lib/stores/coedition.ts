@@ -31,6 +31,43 @@ import type {
   TiptapContent,
 } from "@/lib/coedition/types";
 import { getUserColor, getDisplayName, countWords, extractTextFromTiptap } from "@/lib/coedition/utils";
+import { fetchPublicProfiles } from "@/lib/shared/public-profiles";
+
+// ============================================================================
+// PROFILS DES AUTRES MEMBRES
+// ============================================================================
+
+/** Forme attendue par les composants (`getDisplayName`, avatars). */
+interface CoeditionUserCard {
+  id: string;
+  email: string;
+  user_metadata: { display_name?: string; avatar_url?: string };
+}
+
+/**
+ * Noms et avatars des autres membres via la RPC `public_profile_cards`
+ * (la RLS de `profiles`/`user_profiles` ne laisse lire que son propre
+ * profil : l'ancienne lecture directe revenait vide pour les autres). Le
+ * contrat ne publie ni l'e-mail ni le nom complet : seul le prénom s'affiche.
+ */
+async function fetchCoeditionUsers(
+  supabase: ReturnType<typeof createClient>,
+  ids: string[]
+): Promise<Map<string, CoeditionUserCard>> {
+  const profiles = await fetchPublicProfiles(supabase, ids);
+  const out = new Map<string, CoeditionUserCard>();
+  profiles.forEach((p, id) => {
+    out.set(id, {
+      id,
+      email: p.firstName ?? "Utilisateur",
+      user_metadata: {
+        ...(p.firstName ? { display_name: p.firstName } : {}),
+        ...(p.avatarUrl ? { avatar_url: p.avatarUrl } : {}),
+      },
+    });
+  });
+  return out;
+}
 
 // ============================================================================
 // TYPES DU STORE
@@ -653,12 +690,7 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
 
       // Récupérer les infos utilisateurs
       const userIds = members?.map((m) => m.user_id) || [];
-      const { data: users } = await supabase
-        .from("user_profiles")
-        .select("id, email, display_name, avatar_url")
-        .in("id", userIds);
-
-      const usersMap = new Map(users?.map((u) => [u.id, u]) || []);
+      const usersMap = await fetchCoeditionUsers(supabase, userIds);
 
       const membersWithUsers: CoeditionMemberWithUser[] = (members || []).map((m) => ({
         ...m,
@@ -869,12 +901,7 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
 
       // Récupérer les infos utilisateurs
       const userIds = [...new Set(data?.map((c) => c.user_id) || [])];
-      const { data: users } = await supabase
-        .from("user_profiles")
-        .select("id, email, display_name, avatar_url")
-        .in("id", userIds);
-
-      const usersMap = new Map(users?.map((u) => [u.id, u]) || []);
+      const usersMap = await fetchCoeditionUsers(supabase, userIds);
 
       // Organiser en threads
       const commentsWithUsers: CoeditionCommentWithUser[] = (data || [])
@@ -1030,12 +1057,7 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
 
       // Récupérer les infos utilisateurs
       const userIds = [...new Set(data?.map((s) => s.user_id) || [])];
-      const { data: users } = await supabase
-        .from("user_profiles")
-        .select("id, email, display_name, avatar_url")
-        .in("id", userIds);
-
-      const usersMap = new Map(users?.map((u) => [u.id, u]) || []);
+      const usersMap = await fetchCoeditionUsers(supabase, userIds);
 
       const suggestionsWithUsers: CoeditionSuggestionWithUser[] = (data || []).map((s) => ({
         ...s,
@@ -1295,12 +1317,7 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
           if (data) {
             // Récupérer les infos utilisateurs
             const userIds = data.map((p) => p.user_id);
-            const { data: users } = await supabase
-              .from("user_profiles")
-              .select("id, email, display_name, avatar_url")
-              .in("id", userIds);
-
-            const usersMap = new Map(users?.map((u) => [u.id, u]) || []);
+            const usersMap = await fetchCoeditionUsers(supabase, userIds);
 
             const presenceWithUsers: CoeditionPresenceWithUser[] = data.map((p) => {
               const user = usersMap.get(p.user_id);
@@ -1381,12 +1398,7 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
 
       // Récupérer les infos utilisateurs
       const userIds = [...new Set(data?.filter((a) => a.user_id).map((a) => a.user_id!) || [])];
-      const { data: users } = await supabase
-        .from("user_profiles")
-        .select("id, email, display_name, avatar_url")
-        .in("id", userIds);
-
-      const usersMap = new Map(users?.map((u) => [u.id, u]) || []);
+      const usersMap = await fetchCoeditionUsers(supabase, userIds);
 
       const activityWithUsers: CoeditionActivityLogWithUser[] = (data || []).map((a) => ({
         ...a,

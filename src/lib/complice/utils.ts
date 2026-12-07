@@ -3,6 +3,7 @@
  */
 
 import type { CurrentWeekStats, WeeklyRecapDisplay, CompliceWeeklyStats } from './types';
+import { localDay } from '@/lib/shared/local-day';
 
 /**
  * Obtient le début de la semaine pour une date donnée
@@ -33,7 +34,8 @@ export function getWeekEnd(date: Date, weekStartDay: number = 1): Date {
  * Formate une date en YYYY-MM-DD
  */
 export function formatDateYMD(date: Date): string {
-  return date.toISOString().split('T')[0];
+  // Jour local (et non UTC) : c'est le format de duo_entries.day sur mobile.
+  return localDay(date);
 }
 
 /**
@@ -180,7 +182,7 @@ export const COMPLICE_MESSAGES = {
   // SOS
   sosReceived: "Ton complice aurait besoin d'une oreille bienveillante 💜",
   sosSent: "Message envoyé. Prends soin de toi.",
-  sosCooldown: "Tu pourras envoyer un nouveau message dans quelques jours",
+  sosCooldown: "Tu as déjà envoyé plusieurs signaux aujourd'hui. Tu pourras recommencer demain.",
   
   // Duo
   duoCreated: "Ton espace complice est prêt",
@@ -240,3 +242,16 @@ export function isRecapDay(weekStartDay: number = 1): boolean {
 
 
 
+
+/**
+ * Code d'invitation : 6 caractères. create_duo n'émet ni I, O, 0 ni 1, mais
+ * les anciens codes web repris par la migration peuvent contenir I ou O.
+ */
+export function isValidDuoCode(code: string): boolean {
+  return /^[A-Z2-9]{6}$/.test(code.toUpperCase());
+}
+
+/** Nombre de mots d'un texte. */
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}

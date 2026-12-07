@@ -1,152 +1,58 @@
 "use client";
 
+/** Salle d'attente du demandeur : le temps réel bascule vers l'échange. */
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Search, X, Clock, Heart } from "lucide-react";
-import { SOS_CONFIG, SOS_MESSAGES, formatDuration } from "@/lib/sos/types";
+import { motion } from "framer-motion";
+import { Hourglass } from "lucide-react";
+import { Button } from "@/components/m3/ui/button";
+import { MorphShape, enterUp } from "@/components/m3";
+import { useSOSStore } from "@/lib/stores/sos";
+import { intentLabel } from "@/lib/sos/types";
+import { SOSBreathingButton, SOSHelpLines } from "./SOSSupport";
 
-interface SOSWaitingRoomProps {
-  onCancel: () => void;
-  isLoading?: boolean;
-}
+export function SOSWaitingRoom() {
+  const { room, busy, cancelRequest, subscribeToRoom } = useSOSStore();
+  const [now, setNow] = useState(() => Date.now());
 
-export function SOSWaitingRoom({ onCancel, isLoading }: SOSWaitingRoomProps) {
-  const [waitingTime, setWaitingTime] = useState(0);
-  const [showTip, setShowTip] = useState(0);
+  useEffect(() => subscribeToRoom(), [subscribeToRoom, room?.id]);
 
-  const tips = [
-    "Prends une grande respiration...",
-    "Tu n'es pas seul·e dans ce que tu traverses.",
-    "Parfois, il faut juste du temps pour trouver les mots.",
-    "Être ici est déjà un acte de courage.",
-  ];
-
+  // Rafraîchit l'affichage du temps d'attente.
   useEffect(() => {
-    const timer = setInterval(() => {
-      setWaitingTime((t) => t + 1);
-    }, 1000);
-
-    return () => clearInterval(timer);
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
   }, []);
 
-  useEffect(() => {
-    const tipTimer = setInterval(() => {
-      setShowTip((t) => (t + 1) % tips.length);
-    }, 8000);
-
-    return () => clearInterval(tipTimer);
-  }, [tips.length]);
-
-  const maxWaitingSeconds = SOS_CONFIG.MAX_WAITING_TIME / 1000;
-  const progress = Math.min((waitingTime / maxWaitingSeconds) * 100, 100);
+  if (!room) return null;
+  const minutes = Math.max(0, Math.round((now - new Date(room.created_at).getTime()) / 60000));
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4"
-    >
-      {/* Animation de recherche */}
-      <div className="relative mb-10">
-        {/* Cercles pulsants */}
-        <motion.div
-          className="absolute inset-0 rounded-full bg-gradient-to-br from-lilas-200/30 to-dusty/20"
-          animate={{
-            scale: [1, 1.8, 1.8],
-            opacity: [0.6, 0, 0],
-          }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-            ease: "easeOut",
-          }}
-          style={{ width: 120, height: 120, left: -10, top: -10 }}
+    <motion.section {...enterUp(0.05)} className="mx-auto max-w-lg space-y-6" aria-labelledby="sos-waiting-title">
+      <div className="relative overflow-hidden rounded-[28px] bg-m3-secondary-container p-8 text-center text-m3-on-secondary-container">
+        <MorphShape
+          cycle={["cookie9", "flower", "cookie12"]}
+          interval={4000}
+          spin={20}
+          className="pointer-events-none absolute -right-10 -top-10 h-40 w-40"
+          pathClassName="fill-m3-on-secondary-container/[0.08]"
         />
-        <motion.div
-          className="absolute inset-0 rounded-full bg-gradient-to-br from-lilas-200/30 to-dusty/20"
-          animate={{
-            scale: [1, 1.8, 1.8],
-            opacity: [0.6, 0, 0],
-          }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-            ease: "easeOut",
-            delay: 0.5,
-          }}
-          style={{ width: 120, height: 120, left: -10, top: -10 }}
-        />
-        
-        {/* Cercle principal */}
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-          className="w-24 h-24 rounded-full bg-gradient-to-br from-lilas-100 to-dusty/30 flex items-center justify-center"
-        >
-          <Search className="w-10 h-10 text-dusty" />
-        </motion.div>
-      </div>
-
-      {/* Titre */}
-      <h2 className="text-2xl font-display text-text-primary mb-3">
-        {SOS_MESSAGES.ui.waitingTitle}
-      </h2>
-
-      <p className="text-text-muted mb-8 max-w-xs">
-        {SOS_MESSAGES.ui.waitingMessage}
-      </p>
-
-      {/* Timer */}
-      <div className="flex items-center gap-2 text-sm text-text-light mb-6">
-        <Clock className="w-4 h-4" />
-        <span>En attente depuis {formatDuration(waitingTime)}</span>
-      </div>
-
-      {/* Barre de progression */}
-      <div className="w-full max-w-xs mb-8">
-        <div className="h-1 bg-cream-200 rounded-full overflow-hidden">
-          <motion.div
-            className="h-full bg-gradient-to-r from-lilas-300 to-dusty"
-            initial={{ width: 0 }}
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.5 }}
-          />
-        </div>
-        <p className="text-xs text-text-light mt-2">
-          Temps d&apos;attente max: {Math.round(maxWaitingSeconds / 60)} minutes
+        <Hourglass className="mx-auto mb-4 h-10 w-10 motion-safe:animate-pulse" aria-hidden="true" />
+        <h1 id="sos-waiting-title" className="mb-2 type-headline-s">
+          Nous cherchons quelqu&apos;un pour vous
+        </h1>
+        <p className="type-body-l opacity-90">« {intentLabel(room.intent)} »</p>
+        <p className="mt-2 type-label-m opacity-80" aria-live="polite">
+          {minutes < 1 ? "Demande envoyée à l'instant" : `En attente depuis ${minutes} min`}
         </p>
       </div>
 
-      {/* Tips rotatifs */}
-      <div className="h-12 flex items-center justify-center mb-8">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={showTip}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="flex items-center gap-2 text-sm text-dusty"
-          >
-            <Heart className="w-4 h-4" />
-            <span className="italic">{tips[showTip]}</span>
-          </motion.div>
-        </AnimatePresence>
+      <div className="flex flex-wrap justify-center gap-2">
+        <SOSBreathingButton />
+        <Button variant="ghost" onClick={() => cancelRequest()} loading={busy}>
+          Annuler ma demande
+        </Button>
       </div>
 
-      {/* Bouton annuler */}
-      <button
-        onClick={onCancel}
-        disabled={isLoading}
-        className="flex items-center gap-2 px-6 py-3 rounded-full border border-cream-300 text-text-secondary text-sm font-medium hover:bg-cream-100 hover:border-cream-400 transition-all disabled:opacity-50"
-      >
-        <X className="w-4 h-4" />
-        <span>Annuler la recherche</span>
-      </button>
-    </motion.div>
+      <SOSHelpLines compact />
+    </motion.section>
   );
 }
-
-
-
-

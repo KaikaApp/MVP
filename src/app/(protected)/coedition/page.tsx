@@ -3,11 +3,10 @@
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { 
-  Plus, 
-  Users2, 
-  FileStack, 
-  Loader2,
+import {
+  Plus,
+  Users2,
+  FileStack,
   Feather,
   ArrowRight,
   Clock,
@@ -15,6 +14,24 @@ import {
 } from "lucide-react";
 import { useCoeditionStore } from "@/lib/stores/coedition";
 import { ProjectCard } from "@/components/coedition/ProjectCard";
+import { CoeditionLoader } from "@/components/coedition/m3-ui";
+import { Button } from "@/components/m3/ui/button";
+import {
+  PageHeader,
+  ShapeBadge,
+  StatTile,
+  enterUp,
+  effectsDefault,
+  spatialFast,
+  type ShapeName,
+  type ShapeTone,
+} from "@/components/m3";
+
+const FEATURES: { icon: typeof Users2; label: string; desc: string; shape: ShapeName; tone: ShapeTone }[] = [
+  { icon: Users2, label: "Collaboration temps réel", desc: "Écrivez simultanément", shape: "cookie6", tone: "primary" },
+  { icon: FileStack, label: "Documents illimités", desc: "Organisez vos chapitres", shape: "clover4", tone: "secondary" },
+  { icon: Clock, label: "Historique complet", desc: "Versioning automatique", shape: "flower", tone: "tertiary" },
+];
 
 export default function CoeditionPage() {
   const { projects, loading, uiState, fetchProjects } = useCoeditionStore();
@@ -26,30 +43,7 @@ export default function CoeditionPage() {
   }, [uiState, fetchProjects]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-col items-center gap-6"
-        >
-          <div className="relative">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-xl shadow-violet-500/25">
-              <Feather className="w-8 h-8 text-white" />
-            </div>
-            <motion.div 
-              className="absolute -inset-2 rounded-3xl border-2 border-violet-400/30"
-              animate={{ scale: [1, 1.1, 1], opacity: [0.5, 0, 0.5] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            />
-          </div>
-          <div className="text-center">
-            <Loader2 className="w-5 h-5 text-violet-500 animate-spin mx-auto mb-2" />
-            <p className="text-text-muted font-medium">Chargement de vos projets...</p>
-          </div>
-        </motion.div>
-      </div>
-    );
+    return <CoeditionLoader label="Chargement de vos projets..." />;
   }
 
   // Calcul des stats
@@ -58,54 +52,23 @@ export default function CoeditionPage() {
   const recentProject = projects.length > 0 ? projects[0] : null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
-      {/* Hero Header */}
-      <motion.header
-        initial={{ opacity: 0, y: -30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="mb-12"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-          <div className="space-y-4">
-            <motion.div 
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-100/80 text-violet-700 text-sm font-medium backdrop-blur-sm"
-            >
-              <Users2 className="w-4 h-4" />
-              <span>Écriture collaborative</span>
-            </motion.div>
-            
-            <h1 className="page-title">
-              <span className="block">Écrivez</span>
-              <span className="block bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 bg-clip-text text-transparent">
-                ensemble
-              </span>
-            </h1>
-            
-            <p className="text-lg text-slate-600 max-w-md leading-relaxed">
-              Créez, collaborez et donnez vie à vos histoires en temps réel avec vos proches.
-            </p>
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-          >
-            <Link
-              href="/coedition/new"
-              className="group inline-flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-2xl font-semibold transition-all duration-300 shadow-xl shadow-violet-500/25 hover:shadow-violet-500/40 hover:-translate-y-1"
-            >
-              <Plus className="w-5 h-5" />
-              <span>Nouveau projet</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+    <div className="pb-24">
+      {/* En-tête */}
+      <PageHeader
+        icon={<Feather className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie9"
+        tone="primary"
+        title="Écrivez ensemble"
+        subtitle="Créez, collaborez et donnez vie à vos histoires en temps réel avec vos proches."
+        actions={
+          <Button asChild size="lg">
+            <Link href="/coedition/new">
+              <Plus aria-hidden="true" />
+              Nouveau projet
             </Link>
-          </motion.div>
-        </div>
-      </motion.header>
+          </Button>
+        }
+      />
 
       {/* Contenu principal */}
       <AnimatePresence mode="wait">
@@ -113,86 +76,59 @@ export default function CoeditionPage() {
           /* État vide - Premier projet */
           <motion.div
             key="empty"
-            initial={{ opacity: 0, y: 40 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.5 }}
-            className="relative"
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ y: spatialFast, opacity: effectsDefault }}
           >
-            <div className="relative bg-white/70 backdrop-blur-xl rounded-[2rem] border border-white/50 shadow-2xl shadow-slate-200/50 overflow-hidden">
-              {/* Décoration */}
-              <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-violet-200/40 to-transparent rounded-bl-full" />
-              <div className="absolute bottom-0 left-0 w-60 h-60 bg-gradient-to-tr from-fuchsia-200/30 to-transparent rounded-tr-full" />
-              
-              <div className="relative px-8 py-16 md:px-16 md:py-20 flex flex-col items-center text-center">
-                <motion.div 
-                  className="mb-8"
-                  initial={{ scale: 0, rotate: -180 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                >
-                  <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500 flex items-center justify-center shadow-2xl shadow-violet-500/30 rotate-3 hover:rotate-0 transition-transform duration-500">
-                    <Feather className="w-14 h-14 text-white" />
-                  </div>
-                </motion.div>
-                
-                <motion.h2 
-                  className="text-2xl md:text-3xl font-display text-slate-900 mb-4"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                >
-                  Votre premier projet vous attend
-                </motion.h2>
-                
-                <motion.p 
-                  className="text-slate-600 max-w-lg mb-10 leading-relaxed"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                >
-                  Lancez-vous dans l&apos;aventure de l&apos;écriture collaborative. 
-                  Invitez des amis, partagez vos idées et créez ensemble des histoires mémorables.
-                </motion.p>
-                
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
-                >
-                  <Link
-                    href="/coedition/new"
-                    className="group inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-2xl font-semibold transition-all duration-300 shadow-xl shadow-violet-500/25 hover:shadow-violet-500/40 hover:-translate-y-1"
+            <section className="rounded-[28px] bg-m3-surface-container-low px-6 py-14 text-center sm:px-12 md:py-16">
+              <motion.div
+                className="mx-auto mb-8 w-fit"
+                initial="rest"
+                animate="rest"
+                whileHover="hover"
+              >
+                <ShapeBadge shape="softBurst" hoverShape="cookie12" tone="primary" className="h-28 w-28">
+                  <Feather className="h-12 w-12" aria-hidden="true" />
+                </ShapeBadge>
+              </motion.div>
+
+              <h2 className="mb-3 type-headline-m text-m3-on-surface">
+                Votre premier projet vous attend
+              </h2>
+              <p className="mx-auto mb-8 max-w-lg type-body-l text-m3-on-surface-variant">
+                Lancez-vous dans l&apos;aventure de l&apos;écriture collaborative.
+                Invitez des amis, partagez vos idées et créez ensemble des histoires mémorables.
+              </p>
+
+              <Link
+                href="/coedition/new"
+                className="m3-fab inline-flex h-16 items-center justify-center gap-3 bg-m3-primary-container px-7 type-title-m text-m3-on-primary-container"
+              >
+                <Feather className="m3-fab-icon h-6 w-6" aria-hidden="true" />
+                <span>Créer mon premier projet</span>
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+
+              {/* Fonctionnalités */}
+              <ul className="mx-auto mt-14 grid w-full max-w-2xl grid-cols-1 gap-3 border-t border-m3-outline-variant pt-10 sm:grid-cols-3">
+                {FEATURES.map((feature) => (
+                  <motion.li
+                    key={feature.label}
+                    className="flex flex-col items-center rounded-[24px] p-4 text-center"
+                    initial="rest"
+                    animate="rest"
+                    whileHover="hover"
                   >
-                    <Feather className="w-5 h-5" />
-                    <span>Créer mon premier projet</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                </motion.div>
-                
-                {/* Features mini */}
-                <motion.div 
-                  className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-16 pt-10 border-t border-slate-200/50 w-full max-w-2xl"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.6 }}
-                >
-                  {[
-                    { icon: Users2, label: "Collaboration temps réel", desc: "Écrivez simultanément" },
-                    { icon: FileStack, label: "Documents illimités", desc: "Organisez vos chapitres" },
-                    { icon: Clock, label: "Historique complet", desc: "Versioning automatique" },
-                  ].map((feature, i) => (
-                    <div key={i} className="flex flex-col items-center text-center p-4">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-100 to-fuchsia-100 flex items-center justify-center mb-3">
-                        <feature.icon className="w-6 h-6 text-violet-600" />
-                      </div>
-                      <h3 className="font-semibold text-slate-800 text-sm">{feature.label}</h3>
-                      <p className="text-slate-500 text-xs mt-1">{feature.desc}</p>
-                    </div>
-                  ))}
-                </motion.div>
-              </div>
-            </div>
+                    <ShapeBadge shape={feature.shape} tone={feature.tone} className="mb-3 h-12 w-12">
+                      <feature.icon className="h-5 w-5" aria-hidden="true" />
+                    </ShapeBadge>
+                    <h3 className="type-title-s text-m3-on-surface">{feature.label}</h3>
+                    <p className="mt-1 type-body-s text-m3-on-surface-variant">{feature.desc}</p>
+                  </motion.li>
+                ))}
+              </ul>
+            </section>
           </motion.div>
         ) : (
           /* Liste des projets */
@@ -201,65 +137,55 @@ export default function CoeditionPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="space-y-8"
+            transition={effectsDefault}
+            className="space-y-10"
           >
-            {/* Stats Cards */}
-            <motion.div 
-              className="grid grid-cols-2 lg:grid-cols-4 gap-4"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <StatCard 
-                icon={FileStack}
-                value={projects.length}
+            {/* Statistiques */}
+            <motion.div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4" {...enterUp(0.1)}>
+              <StatTile
+                icon={<FileStack className="h-5 w-5" aria-hidden="true" />}
                 label="Projets"
-                gradient="from-violet-500 to-indigo-500"
+                value={projects.length}
+                tone="primary"
+                shape="cookie6"
               />
-              <StatCard 
-                icon={Feather}
-                value={totalDocs}
+              <StatTile
+                icon={<Feather className="h-5 w-5" aria-hidden="true" />}
                 label="Documents"
-                gradient="from-fuchsia-500 to-pink-500"
+                value={totalDocs}
+                tone="secondary"
+                shape="clover4"
               />
-              <StatCard 
-                icon={Users2}
-                value={totalCollabs}
+              <StatTile
+                icon={<Users2 className="h-5 w-5" aria-hidden="true" />}
                 label="Collaborateurs"
-                gradient="from-amber-500 to-orange-500"
+                value={totalCollabs}
+                tone="tertiary"
+                shape="flower"
               />
-              <StatCard 
-                icon={TrendingUp}
-                value={recentProject ? "Actif" : "-"}
+              <StatTile
+                icon={<TrendingUp className="h-5 w-5" aria-hidden="true" />}
                 label="Dernier projet"
-                gradient="from-emerald-500 to-teal-500"
-                isText
+                value={recentProject ? "Actif" : "-"}
+                tone="success"
+                shape="sunny"
               />
             </motion.div>
 
             {/* Section projets */}
-            <section>
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-display font-semibold text-slate-800">
+            <section aria-labelledby="coedition-projects-title">
+              <div className="mb-5 flex items-baseline justify-between gap-4">
+                <h2 id="coedition-projects-title" className="type-headline-s text-m3-on-surface">
                   Vos projets
                 </h2>
-                <span className="text-sm text-slate-500">
+                <span className="type-label-l text-m3-on-surface-variant">
                   {projects.length} projet{projects.length > 1 ? "s" : ""}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {projects.map((project, index) => (
-                  <motion.div
-                    key={project.id}
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ 
-                      delay: 0.1 + index * 0.08,
-                      duration: 0.5,
-                      ease: [0.22, 1, 0.36, 1]
-                    }}
-                  >
+                  <motion.div key={project.id} {...enterUp(0.14 + index * 0.06)}>
                     <ProjectCard project={project} />
                   </motion.div>
                 ))}
@@ -268,33 +194,6 @@ export default function CoeditionPage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-// Composant StatCard
-function StatCard({ 
-  icon: Icon, 
-  value, 
-  label, 
-  gradient,
-  isText = false
-}: { 
-  icon: React.ComponentType<{ className?: string }>;
-  value: number | string;
-  label: string;
-  gradient: string;
-  isText?: boolean;
-}) {
-  return (
-    <div className="group relative bg-white/60 backdrop-blur-xl rounded-2xl p-5 border border-white/50 shadow-lg shadow-slate-200/30 hover:shadow-xl hover:shadow-slate-200/40 transition-all duration-300 hover:-translate-y-1">
-      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center mb-3 shadow-lg`}>
-        <Icon className="w-5 h-5 text-white" />
-      </div>
-      <p className={`${isText ? "text-lg" : "text-2xl"} font-bold text-slate-800`}>
-        {value}
-      </p>
-      <p className="text-sm text-slate-500">{label}</p>
     </div>
   );
 }

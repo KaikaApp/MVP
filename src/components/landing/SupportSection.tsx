@@ -1,140 +1,193 @@
 "use client";
 
-import { LifeBuoy, Sparkles, Shield, Heart, MessageCircle, Activity, Users, PenLine } from "lucide-react";
-import { FloatingBlobs } from "./illustrations/FloatingBlobs";
-import { SupportHands } from "./illustrations/SupportHands";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useInView } from "framer-motion";
+import {
+  LifeBuoy,
+  Feather,
+  Shield,
+  Heart,
+  MessageCircle,
+  Activity,
+  Users,
+  PenLine,
+} from "lucide-react";
+import {
+  Card,
+  MorphShape,
+  SectionHeader,
+  ShapeIcon,
+  effectsDefault,
+  spatialDefault,
+} from "./m3";
+
+function ItemList({
+  items,
+  tint,
+}: {
+  items: { icon: typeof Heart; text: string }[];
+  tint: string;
+}) {
+  return (
+    <ul className="space-y-1">
+      {items.map(({ icon: Icon, text }) => (
+        <li key={text} className="flex items-center gap-3 py-1.5">
+          <Icon className={`h-5 w-5 shrink-0 ${tint}`} aria-hidden="true" />
+          <span className="type-body-m text-m3-on-surface">{text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Conversation qui se joue à l'entrée dans le viewport : message → saisie → réponse. */
+function ChatDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    if (!inView) return;
+    const timers = [
+      window.setTimeout(() => setStage(1), 150),
+      window.setTimeout(() => setStage(2), 900),
+      window.setTimeout(() => setStage(3), 2300),
+    ];
+    return () => timers.forEach(window.clearTimeout);
+  }, [inView]);
+
+  const bubble = {
+    initial: { opacity: 0, scale: 0.6, y: 12 },
+    animate: { opacity: 1, scale: 1, y: 0 },
+    exit: { opacity: 0, scale: 0.6 },
+    transition: { ...spatialDefault, opacity: effectsDefault },
+  };
+
+  return (
+    <div
+      ref={ref}
+      className="mb-6 flex min-h-[9.5rem] flex-col justify-end gap-3 rounded-m3-xl bg-m3-surface-container-lowest p-4"
+    >
+      <AnimatePresence>
+        {stage >= 1 && (
+          <motion.div key="q" className="flex justify-end" {...bubble} style={{ originX: 1, originY: 1 }}>
+            <div className="max-w-[80%] rounded-[20px] rounded-br-m3-xs bg-m3-primary px-4 py-2.5 type-body-m text-m3-on-primary">
+              J&apos;ai besoin de parler à quelqu&apos;un...
+            </div>
+          </motion.div>
+        )}
+        {stage === 2 && (
+          <motion.div key="typing" className="flex justify-start" {...bubble} style={{ originX: 0, originY: 1 }}>
+            <div className="flex gap-1 rounded-[20px] rounded-bl-m3-xs bg-m3-surface-container-high px-4 py-3.5" aria-label="En train d'écrire">
+              {[0, 1, 2].map((i) => (
+                <motion.span
+                  key={i}
+                  className="h-2 w-2 rounded-full bg-m3-on-surface-variant"
+                  animate={{ y: [0, -4, 0] }}
+                  transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+        {stage >= 3 && (
+          <motion.div key="a" className="flex justify-start" {...bubble} style={{ originX: 0, originY: 1 }}>
+            <div className="max-w-[80%] rounded-[20px] rounded-bl-m3-xs bg-m3-secondary-container px-4 py-2.5 type-body-m text-m3-on-secondary-container">
+              Je suis là pour toi. Prends ton temps 💕
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function SupportSection() {
   return (
-    <section
-      id="support"
-      className="py-24 md:py-32 relative overflow-hidden"
-    >
-      {/* Background */}
-      <div className="absolute inset-0 bg-gradient-to-b from-cream-50 via-peach-100/30 to-white" />
-      <FloatingBlobs variant="subtle" />
+    <section id="support" className="scroll-mt-nav relative overflow-hidden py-20 md:py-28">
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+        <SectionHeader
+          eyebrow="Soutien émotionnel"
+          tone="tertiary"
+          title="Vous n'êtes jamais seule"
+          description="Du soutien humain et bienveillant quand vous en avez besoin"
+          className="mb-14 md:mb-16"
+        />
 
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-peach-100 text-peach-400 text-xs uppercase tracking-[0.15em] font-medium mb-4">
-            Soutien émotionnel
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-text-primary mb-5">
-            Vous n'êtes jamais seule
-          </h2>
-          <p className="text-lg text-text-secondary max-w-lg mx-auto">
-            Du soutien humain et bienveillant quand vous en avez besoin
-          </p>
-        </div>
-
-        {/* Illustration */}
-        <SupportHands className="w-56 mx-auto mb-12" />
-
-        {/* Two columns */}
-        <div className="grid lg:grid-cols-2 gap-8">
-          {/* SOS Community */}
-          <div>
-            <div className="card-feminine h-full">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-coral-300 to-coral-400 flex items-center justify-center">
-                  <LifeBuoy className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-display text-text-primary">
-                    SOS Communautaire
-                  </h3>
-                  <p className="text-sm text-text-muted">Entraide entre utilisatrices</p>
-                </div>
-              </div>
-
-              {/* Chat bubble mockup */}
-              <div className="mb-6 p-4 rounded-2xl bg-cream-50/80">
-                <div className="space-y-3">
-                  <div className="flex justify-end">
-                    <div className="max-w-[80%] p-3 rounded-2xl rounded-br-sm bg-gradient-to-br from-rose-200 to-rose-300 text-text-primary text-sm">
-                      J'ai besoin de parler à quelqu'un...
-                    </div>
-                  </div>
-                  <div className="flex justify-start">
-                    <div className="max-w-[80%] p-3 rounded-2xl rounded-bl-sm bg-white border border-rose-100 text-text-secondary text-sm">
-                      Je suis là pour toi. Prends ton temps 💕
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  { icon: Users, text: "Connexion anonyme et sécurisée" },
-                  { icon: Shield, text: "Modération bienveillante 24/7" },
-                  { icon: Heart, text: "Aucun jugement, que de l'écoute" },
-                ].map((item, index) => {
-                  const IconComponent = item.icon;
-                  return (
-                    <div
-                      key={index}
-                      className="flex items-center gap-3 text-sm text-text-secondary"
-                    >
-                      <IconComponent className="w-4 h-4 text-coral-400 shrink-0" />
-                      <span>{item.text}</span>
-                    </div>
-                  );
-                })}
+        <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+          {/* SOS communautaire */}
+          <Card
+            as="article"
+            index={0}
+            className="card-hover flex h-full flex-col rounded-m3-xxl bg-m3-surface-container p-6 sm:p-8"
+          >
+            <div className="mb-6 flex items-center gap-4">
+              <ShapeIcon
+                icon={LifeBuoy}
+                shape="cookie9"
+                hoverShape="softBurst"
+                fillClassName="fill-m3-tertiary-container"
+                iconClassName="text-m3-on-tertiary-container"
+              />
+              <div>
+                <h3 className="type-headline-m text-m3-on-surface">SOS Communautaire</h3>
+                <p className="type-body-m text-m3-on-surface-variant">Entraide entre utilisatrices</p>
               </div>
             </div>
-          </div>
+            <ChatDemo />
+            <ItemList
+              tint="text-m3-tertiary"
+              items={[
+                { icon: Users, text: "Connexion anonyme et sécurisée" },
+                { icon: Shield, text: "Modération bienveillante 24/7" },
+                { icon: Heart, text: "Aucun jugement, que de l'écoute" },
+              ]}
+            />
+          </Card>
 
           {/* Emma */}
-          <div>
-            <div className="card-feminine h-full relative overflow-hidden">
-              {/* Decorative gradient */}
-              <div className="absolute -top-10 -right-10 w-32 h-32 bg-lilas-100/40 rounded-full blur-2xl" />
-
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-lilas-400 to-lavender-400 flex items-center justify-center">
-                    <Sparkles className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-display text-text-primary">
-                      Emma
-                    </h3>
-                    <p className="text-sm text-text-muted">Votre compagne d&apos;écriture</p>
-                  </div>
-                </div>
-
-                {/* Emma avatar and greeting */}
-                <div className="mb-6 text-center py-6">
-                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-lilas-200 via-rose-100 to-peach-100 flex items-center justify-center shadow-lg">
-                    <span className="text-3xl">🌸</span>
-                  </div>
-                  <p className="text-text-secondary italic text-sm">
-                    "Comment te sens-tu aujourd'hui ?"
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  {[
-                    { icon: MessageCircle, text: "Écoute attentive et sans jugement" },
-                    { icon: Activity, text: "Micro-exercices adaptés à votre humeur" },
-                    { icon: PenLine, text: "Suggestions d'écriture personnalisées" },
-                  ].map((item, index) => {
-                    const IconComponent = item.icon;
-                    return (
-                      <div
-                        key={index}
-                        className="flex items-center gap-3 text-sm text-text-secondary"
-                      >
-                        <IconComponent className="w-4 h-4 text-lilas-500 shrink-0" />
-                        <span>{item.text}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+          <Card
+            as="article"
+            index={1}
+            className="card-hover flex h-full flex-col rounded-m3-xxl bg-m3-surface-container p-6 sm:p-8"
+          >
+            <div className="mb-6 flex items-center gap-4">
+              <ShapeIcon
+                icon={Feather}
+                shape="sunny"
+                hoverShape="verySunny"
+                fillClassName="fill-m3-secondary-container"
+                iconClassName="text-m3-on-secondary-container"
+              />
+              <div>
+                <h3 className="type-headline-m text-m3-on-surface">Emma</h3>
+                <p className="type-body-m text-m3-on-surface-variant">Votre compagne d&apos;écriture</p>
               </div>
             </div>
-          </div>
+
+            <div className="mb-6 flex min-h-[9.5rem] flex-col items-center justify-center rounded-m3-xl bg-m3-surface-container-lowest py-5 text-center">
+              <MorphShape
+                cycle={["flower", "cookie12", "clover8", "puffy"]}
+                interval={2400}
+                spin={45}
+                className="mb-3 h-20 w-20 text-m3-secondary-container"
+              >
+                <span className="text-3xl" aria-hidden="true">🌸</span>
+              </MorphShape>
+              <p className="font-serif text-base italic text-m3-on-surface-variant">
+                « Comment te sens-tu aujourd&apos;hui ? »
+              </p>
+            </div>
+
+            <ItemList
+              tint="text-m3-secondary"
+              items={[
+                { icon: MessageCircle, text: "Écoute attentive et sans jugement" },
+                { icon: Activity, text: "Micro-exercices adaptés à votre humeur" },
+                { icon: PenLine, text: "Suggestions d'écriture personnalisées" },
+              ]}
+            />
+          </Card>
         </div>
       </div>
     </section>

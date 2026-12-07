@@ -9,6 +9,7 @@
     "build": "next build --webpack",
     "start": "node .next/standalone/server.js",
     "lint": "eslint .",
+    "test": "node --experimental-strip-types --no-warnings --test scripts/tests/*.test.mjs",
     "build:standalone": "next build --webpack && npm run copy:static",
     "copy:static": "sh -c '[ -d .next/standalone ] && [ -d .next/static ] && cp -r .next/static .next/standalone/.next/static || true' && sh -c '[ -d .next/standalone ] && [ -d public ] && cp -r public .next/standalone/public || true'",
     "start:standalone": "node .next/standalone/server.js",
@@ -46,6 +47,7 @@
     "zustand": "^5.0.9"
   },
   "devDependencies": {
+    "@types/google.maps": "^3.58.1",
     "@types/node": "22.14.0",
     "@types/react": "19.1.0",
     "@types/react-dom": "19.1.0",

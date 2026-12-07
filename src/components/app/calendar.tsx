@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
-import { motion } from "framer-motion";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { effectsDefault, spatialDefault, spatialFast } from "@/components/m3";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { localDayKey } from "@/lib/notes/model";
 
 interface CalendarProps {
   year: number;
@@ -40,7 +42,8 @@ export function Calendar({
   onPrevMonth,
   onNextMonth,
 }: CalendarProps) {
-  const today = new Date().toISOString().split("T")[0];
+  // Jour local (et non UTC : après minuit en France, toISOString donnerait la veille).
+  const today = localDayKey();
 
   const calendarDays = useMemo(() => {
     const firstDay = new Date(year, month - 1, 1);
@@ -79,122 +82,158 @@ export function Calendar({
     return result;
   }, [calendarDays]);
 
+  // Sens du changement de mois, pour faire glisser la grille du bon côté (purement visuel).
+  const monthKey = year * 12 + month;
+  const [prevMonthKey, setPrevMonthKey] = useState(monthKey);
+  const [direction, setDirection] = useState(1);
+  if (prevMonthKey !== monthKey) {
+    setDirection(monthKey > prevMonthKey ? 1 : -1);
+    setPrevMonthKey(monthKey);
+  }
+
   return (
-    <div className="bg-white rounded-2xl border border-kaika-slate-100/80 shadow-soft p-6 sm:p-10 max-w-3xl mx-auto">
-      {/* Header - Monochrome design */}
-      <div className="flex items-center justify-between mb-8">
+    <div className="mx-auto max-w-3xl rounded-[28px] bg-m3-surface-container-low p-4 text-m3-on-surface sm:p-8">
+      {/* En-tête : mois + navigation */}
+      <div className="mb-6 flex items-center justify-between gap-2">
         <motion.button
+          type="button"
           onClick={onPrevMonth}
-          className="p-3 rounded-xl text-kaika-slate-500 hover:bg-dusty-light/20 hover:text-dusty-dark transition-all duration-200 border border-transparent hover:border-dusty-light/40"
-          whileHover={{ scale: 1.05, x: -2 }}
-          whileTap={{ scale: 0.95 }}
+          aria-label="Mois précédent"
+          className="state-layer flex h-12 w-12 items-center justify-center rounded-full text-m3-on-surface-variant"
+          whileTap={{ scale: 0.88, x: -2 }}
+          transition={spatialFast}
         >
-          <ChevronLeft className="w-6 h-6" />
+          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
         </motion.button>
-        <h2 className="text-2xl font-semibold text-kaika-slate-800 tracking-tight">
-          {MONTHS[month - 1]} {year}
-        </h2>
+        <div className="relative flex-1 overflow-hidden text-center" aria-live="polite">
+          <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+            <motion.h2
+              key={monthKey}
+              custom={direction}
+              className="type-headline-s text-m3-on-surface sm:type-headline-m"
+              variants={{
+                enter: (d: number) => ({ x: 40 * d, opacity: 0 }),
+                center: { x: 0, opacity: 1 },
+                exit: (d: number) => ({ x: -40 * d, opacity: 0 }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ x: spatialDefault, opacity: effectsDefault }}
+            >
+              {MONTHS[month - 1]} {year}
+            </motion.h2>
+          </AnimatePresence>
+        </div>
         <motion.button
+          type="button"
           onClick={onNextMonth}
-          className="p-3 rounded-xl text-kaika-slate-500 hover:bg-dusty-light/20 hover:text-dusty-dark transition-all duration-200 border border-transparent hover:border-dusty-light/40"
-          whileHover={{ scale: 1.05, x: 2 }}
-          whileTap={{ scale: 0.95 }}
+          aria-label="Mois suivant"
+          className="state-layer flex h-12 w-12 items-center justify-center rounded-full text-m3-on-surface-variant"
+          whileTap={{ scale: 0.88, x: 2 }}
+          transition={spatialFast}
         >
-          <ChevronRight className="w-6 h-6" />
+          <ChevronRight className="h-6 w-6" aria-hidden="true" />
         </motion.button>
       </div>
 
-      {/* Days of week header - Typographie marquée */}
-      <div className="grid grid-cols-7 gap-2 sm:gap-3 mb-2 pb-3 border-b border-dusty-light/30">
+      {/* Jours de la semaine */}
+      <div className="mb-2 grid grid-cols-7 gap-1 sm:gap-2">
         {DAYS_OF_WEEK.map((day) => (
           <div
             key={day}
-            className="text-center text-xs sm:text-sm font-bold text-dusty-dark uppercase tracking-wider"
+            className="text-center type-label-m uppercase tracking-wider text-m3-on-surface-variant"
           >
             {day}
           </div>
         ))}
       </div>
 
-      {/* Calendar grid par semaines avec séparateurs */}
-      <div className="space-y-0">
-        {weeks.map((week, weekIndex) => (
-          <div key={weekIndex}>
-            {/* Séparateur entre semaines (sauf première) */}
-            {weekIndex > 0 && (
-              <div className="border-t border-kaika-slate-100/60 my-1" />
-            )}
-            <div className="grid grid-cols-7 gap-2 sm:gap-3 py-1">
-              {week.map((day, dayIndex) => {
-                if (day === null) {
-                  return <div key={`empty-${weekIndex}-${dayIndex}`} className="aspect-square" />;
-                }
+      {/* Grille du mois */}
+      <div className="relative overflow-hidden">
+        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+          <motion.div
+            key={monthKey}
+            custom={direction}
+            className="space-y-1 sm:space-y-2"
+            variants={{
+              enter: (d: number) => ({ x: 60 * d, opacity: 0 }),
+              center: { x: 0, opacity: 1 },
+              exit: (d: number) => ({ x: -60 * d, opacity: 0 }),
+            }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ x: spatialDefault, opacity: effectsDefault }}
+          >
+            {weeks.map((week, weekIndex) => (
+              <div key={weekIndex} className="grid grid-cols-7 gap-1 sm:gap-2">
+                {week.map((day, dayIndex) => {
+                  if (day === null) {
+                    return <div key={`empty-${weekIndex}-${dayIndex}`} className="aspect-square" />;
+                  }
 
-                const dateString = formatDate(day);
-                const isToday = dateString === today;
-                const isSelected = dateString === selectedDate;
-                const hasEntry = daysWithEntries.includes(dateString);
-                const isFuture = dateString > today;
+                  const dateString = formatDate(day);
+                  const isToday = dateString === today;
+                  const isSelected = dateString === selectedDate;
+                  const hasEntry = daysWithEntries.includes(dateString);
+                  const isFuture = dateString > today;
 
-                return (
-                  <motion.button
-                    key={dateString}
-                    onClick={() => !isFuture && onSelectDate(dateString)}
-                    disabled={isFuture}
-                    className={cn(
-                      "aspect-square rounded-xl sm:rounded-2xl flex flex-col items-center justify-center transition-all duration-200 relative min-h-[48px] sm:min-h-[60px]",
-                      // Typographie : plus grand et bold si entrée
-                      hasEntry ? "text-lg sm:text-xl font-bold" : "text-base font-medium",
-                      // États
-                      isFuture && "opacity-30 cursor-not-allowed text-kaika-slate-300",
-                      !isFuture && !isSelected && !isToday && "hover:bg-dusty-light/15 hover:border hover:border-dusty-light/40 text-kaika-slate-700",
-                      isToday && !isSelected && "ring-2 ring-dusty-light ring-offset-2 bg-dusty-light/10 text-dusty-dark",
-                      isSelected && "bg-dusty text-white shadow-soft scale-105",
-                      !isSelected && !isFuture && !isToday && hasEntry && "text-dusty-dark"
-                    )}
-                    whileHover={!isFuture ? { scale: 1.06, y: -1 } : undefined}
-                    whileTap={!isFuture ? { scale: 0.95 } : undefined}
-                  >
-                    {day}
-                    {/* Pastille élégante pour jour avec entrée */}
-                    {hasEntry && !isSelected && (
-                      <motion.span 
-                        className="absolute bottom-1.5 sm:bottom-2 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-dusty-dark"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ type: "spring", stiffness: 500 }}
-                      />
-                    )}
-                    {hasEntry && isSelected && (
-                      <motion.span 
-                        className="absolute bottom-1.5 sm:bottom-2 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white/90"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ type: "spring", stiffness: 500 }}
-                      />
-                    )}
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+                  return (
+                    <motion.button
+                      key={dateString}
+                      type="button"
+                      onClick={() => !isFuture && onSelectDate(dateString)}
+                      disabled={isFuture}
+                      aria-label={`${day} ${MONTHS[month - 1]} ${year}${hasEntry ? ", avec une entrée" : ""}${isToday ? ", aujourd'hui" : ""}`}
+                      aria-current={isToday ? "date" : undefined}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "m3-day state-layer relative flex aspect-square min-h-[40px] flex-col items-center justify-center tabular-nums sm:min-h-[56px]",
+                        hasEntry ? "type-title-m sm:text-lg" : "type-body-l",
+                        isFuture && "cursor-not-allowed opacity-[0.38]",
+                        !isSelected && !hasEntry && "text-m3-on-surface",
+                        !isSelected && hasEntry && "bg-m3-primary-container font-semibold text-m3-on-primary-container",
+                        isToday && !isSelected && "shadow-[inset_0_0_0_2px_rgb(var(--m3-primary))]",
+                        isSelected && "m3-day-selected bg-m3-primary font-semibold text-m3-on-primary elev-1"
+                      )}
+                      whileTap={!isFuture ? { scale: 0.9 } : undefined}
+                      transition={spatialFast}
+                    >
+                      {day}
+                      {/* Pastille : jour avec entrée */}
+                      {hasEntry && (
+                        <motion.span
+                          className={cn(
+                            "absolute bottom-1.5 h-1 w-1 rounded-full sm:bottom-2 sm:h-1.5 sm:w-1.5",
+                            isSelected ? "bg-m3-on-primary/90" : "bg-m3-on-primary-container"
+                          )}
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={spatialFast}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* Légende - Design monochrome */}
-      <div className="flex items-center justify-center gap-6 sm:gap-8 mt-6 pt-6 border-t border-kaika-slate-100/60">
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-kaika-slate-600 font-medium">
-          <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-dusty-dark" />
+      {/* Légende */}
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-m3-outline-variant pt-5">
+        <div className="flex items-center gap-2 type-label-l text-m3-on-surface-variant">
+          <span className="h-4 w-4 rounded-full bg-m3-primary-container" aria-hidden="true" />
           <span>Jour avec entrée</span>
         </div>
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-kaika-slate-600 font-medium">
-          <span className="w-4 h-4 sm:w-5 sm:h-5 rounded ring-2 ring-dusty-light ring-offset-1 bg-dusty-light/10" />
+        <div className="flex items-center gap-2 type-label-l text-m3-on-surface-variant">
+          <span className="h-4 w-4 rounded-full shadow-[inset_0_0_0_2px_rgb(var(--m3-primary))]" aria-hidden="true" />
           <span>Aujourd&apos;hui</span>
         </div>
       </div>
     </div>
   );
 }
-
-
-

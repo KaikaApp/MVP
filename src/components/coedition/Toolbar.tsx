@@ -18,6 +18,7 @@ import {
   Image,
   Minus
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface ToolbarProps {
   // Ces props seront utilisées avec l'éditeur Tiptap
@@ -86,167 +87,215 @@ export function Toolbar({
   canRedo = true,
   disabled = false,
 }: ToolbarProps) {
+  // Bouton icône M3 : pilule au repos, carré arrondi une fois activé.
   const buttonClass = (isActive?: boolean) =>
-    `p-2 rounded-lg transition-colors ${
-      disabled
-        ? "text-text-light cursor-not-allowed"
-        : isActive
-        ? "bg-indigo-100 text-indigo-600"
-        : "text-text-muted hover:bg-cream-100 hover:text-text-primary"
-    }`;
+    cn(
+      "state-layer inline-flex h-10 w-10 shrink-0 items-center justify-center transition-[border-radius,background-color,color] duration-300 ease-[cubic-bezier(0.2,0,0,1)] disabled:cursor-not-allowed disabled:opacity-40",
+      isActive
+        ? "rounded-[12px] bg-m3-secondary-container text-m3-on-secondary-container"
+        : "rounded-full text-m3-on-surface-variant hover:text-m3-on-surface",
+      disabled && "text-m3-on-surface-variant/60"
+    );
 
-  const divider = <div className="w-px h-6 bg-cream-200" />;
+  const divider = <div className="mx-1 h-6 w-px shrink-0 bg-m3-outline-variant" role="separator" aria-orientation="vertical" />;
 
   return (
-    <div className="flex items-center gap-1 p-2 bg-white border-b border-cream-200 flex-wrap">
+    <div
+      className="flex flex-wrap items-center gap-0.5 border-b border-m3-outline-variant/60 bg-m3-surface-container px-2 py-1.5"
+      role="toolbar"
+      aria-label="Mise en forme"
+    >
       {/* Historique */}
       <button
+        type="button"
         onClick={onUndo}
         disabled={disabled || !canUndo}
         className={buttonClass()}
         title="Annuler (⌘Z)"
+        aria-label="Annuler"
       >
-        <Undo className="w-4 h-4" />
+        <Undo className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onRedo}
         disabled={disabled || !canRedo}
         className={buttonClass()}
         title="Rétablir (⌘⇧Z)"
+        aria-label="Rétablir"
       >
-        <Redo className="w-4 h-4" />
+        <Redo className="h-5 w-5" aria-hidden="true" />
       </button>
 
       {divider}
 
       {/* Formatage texte */}
       <button
+        type="button"
         onClick={onBold}
         disabled={disabled}
         className={buttonClass(isBold)}
         title="Gras (⌘B)"
+        aria-label="Gras"
+        aria-pressed={!!isBold}
       >
-        <Bold className="w-4 h-4" />
+        <Bold className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onItalic}
         disabled={disabled}
         className={buttonClass(isItalic)}
         title="Italique (⌘I)"
+        aria-label="Italique"
+        aria-pressed={!!isItalic}
       >
-        <Italic className="w-4 h-4" />
+        <Italic className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onUnderline}
         disabled={disabled}
         className={buttonClass(isUnderline)}
         title="Souligné (⌘U)"
+        aria-label="Souligné"
+        aria-pressed={!!isUnderline}
       >
-        <Underline className="w-4 h-4" />
+        <Underline className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onStrike}
         disabled={disabled}
         className={buttonClass(isStrike)}
         title="Barré"
+        aria-label="Barré"
+        aria-pressed={!!isStrike}
       >
-        <Strikethrough className="w-4 h-4" />
+        <Strikethrough className="h-5 w-5" aria-hidden="true" />
       </button>
 
       {divider}
 
       {/* Titres */}
       <button
+        type="button"
         onClick={onHeading1}
         disabled={disabled}
         className={buttonClass(isHeading1)}
         title="Titre 1"
+        aria-label="Titre 1"
+        aria-pressed={!!isHeading1}
       >
-        <Heading1 className="w-4 h-4" />
+        <Heading1 className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onHeading2}
         disabled={disabled}
         className={buttonClass(isHeading2)}
         title="Titre 2"
+        aria-label="Titre 2"
+        aria-pressed={!!isHeading2}
       >
-        <Heading2 className="w-4 h-4" />
+        <Heading2 className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onHeading3}
         disabled={disabled}
         className={buttonClass(isHeading3)}
         title="Titre 3"
+        aria-label="Titre 3"
+        aria-pressed={!!isHeading3}
       >
-        <Heading3 className="w-4 h-4" />
+        <Heading3 className="h-5 w-5" aria-hidden="true" />
       </button>
 
       {divider}
 
       {/* Listes */}
       <button
+        type="button"
         onClick={onBulletList}
         disabled={disabled}
         className={buttonClass(isBulletList)}
         title="Liste à puces"
+        aria-label="Liste à puces"
+        aria-pressed={!!isBulletList}
       >
-        <List className="w-4 h-4" />
+        <List className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onOrderedList}
         disabled={disabled}
         className={buttonClass(isOrderedList)}
         title="Liste numérotée"
+        aria-label="Liste numérotée"
+        aria-pressed={!!isOrderedList}
       >
-        <ListOrdered className="w-4 h-4" />
+        <ListOrdered className="h-5 w-5" aria-hidden="true" />
       </button>
 
       {divider}
 
       {/* Blocs */}
       <button
+        type="button"
         onClick={onBlockquote}
         disabled={disabled}
         className={buttonClass(isBlockquote)}
         title="Citation"
+        aria-label="Citation"
+        aria-pressed={!!isBlockquote}
       >
-        <Quote className="w-4 h-4" />
+        <Quote className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onCode}
         disabled={disabled}
         className={buttonClass(isCode)}
         title="Code"
+        aria-label="Code"
+        aria-pressed={!!isCode}
       >
-        <Code className="w-4 h-4" />
+        <Code className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onHorizontalRule}
         disabled={disabled}
         className={buttonClass()}
         title="Ligne horizontale"
+        aria-label="Ligne horizontale"
       >
-        <Minus className="w-4 h-4" />
+        <Minus className="h-5 w-5" aria-hidden="true" />
       </button>
 
       {divider}
 
       {/* Médias */}
       <button
+        type="button"
         onClick={onLink}
         disabled={disabled}
         className={buttonClass()}
         title="Lien"
+        aria-label="Lien"
       >
-        <LinkIcon className="w-4 h-4" />
+        <LinkIcon className="h-5 w-5" aria-hidden="true" />
       </button>
       <button
+        type="button"
         onClick={onImage}
         disabled={disabled}
         className={buttonClass()}
         title="Image"
+        aria-label="Image"
       >
-        <Image className="w-4 h-4" />
+        <Image className="h-5 w-5" aria-hidden="true" />
       </button>
     </div>
   );

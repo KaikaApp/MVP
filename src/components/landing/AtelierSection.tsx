@@ -1,161 +1,253 @@
 "use client";
 
-import { Palette, Sticker, Package, Crown } from "lucide-react";
-import { FloatingBlobs } from "./illustrations/FloatingBlobs";
-import { AtelierPalette } from "./illustrations/AtelierPalette";
+import { useState } from "react";
+import { LayoutGroup, motion } from "framer-motion";
+import { Palette, Sticker, Package, Crown, Check } from "lucide-react";
+import {
+  Button,
+  Card,
+  MorphShape,
+  SectionHeader,
+  ShapeIcon,
+  effectsSlow,
+  inViewOnce,
+  spatialDefault,
+  spatialFast,
+  spatialSlow,
+} from "./m3";
 
 const themes = [
-  { name: "Papier Crème", color: "bg-cream-100", accent: "border-cream-300" },
-  { name: "Rose Poudré", color: "bg-rose-100", accent: "border-rose-300" },
-  { name: "Lilas Doux", color: "bg-lilas-100", accent: "border-lilas-300" },
-  { name: "Nocturne", color: "bg-slate-800", accent: "border-slate-600", dark: true },
+  { name: "Papier Crème", paper: "#fcfaf6", line: "rgba(61,48,40,0.18)" },
+  { name: "Rose Poudré", paper: "#ffebee", line: "rgba(143,77,96,0.22)" },
+  { name: "Lilas Doux", paper: "#f5edff", line: "rgba(110,85,150,0.22)" },
+  { name: "Nocturne", paper: "#1e293b", line: "rgba(255,255,255,0.28)" },
 ];
 
-const stickers = ["🌸", "✨", "🦋", "🌙", "💫", "🌿", "🎀", "💕"];
+const stickers = ["🌸", "🌷", "🦋", "🌙", "☕", "🌿", "🎀", "💕"];
+
+function StickerChip({ emoji, index }: { emoji: string; index: number }) {
+  const [spins, setSpins] = useState(0);
+  return (
+    <motion.button
+      type="button"
+      aria-label={`Sticker ${emoji}`}
+      onClick={() => setSpins((s) => s + 1)}
+      className="flex h-12 w-12 items-center justify-center rounded-m3-l bg-m3-surface-container-lowest text-2xl"
+      initial={{ scale: 0, rotate: -30 }}
+      whileInView={{ scale: 1, rotate: 0 }}
+      viewport={inViewOnce}
+      whileHover={{ scale: 1.18, rotate: index % 2 ? 10 : -10, borderRadius: 24 }}
+      whileTap={{ scale: 0.88 }}
+      transition={{ ...spatialFast, delay: 0 }}
+      style={{ borderRadius: 16 }}
+    >
+      <motion.span
+        animate={{ rotate: spins * 360 }}
+        transition={spatialDefault}
+        className="inline-block"
+      >
+        {emoji}
+      </motion.span>
+    </motion.button>
+  );
+}
 
 export function AtelierSection() {
+  const [selected, setSelected] = useState(0);
+  const theme = themes[selected];
+
   return (
-    <section
-      id="atelier"
-      className="py-24 md:py-32 relative overflow-hidden"
-    >
-      {/* Background */}
-      <div className="absolute inset-0 bg-gradient-to-b from-rose-50/30 via-white to-cream-50" />
-      <FloatingBlobs variant="subtle" />
+    <section id="atelier" className="scroll-mt-nav relative px-2 py-6 sm:px-4">
+      <div className="relative overflow-hidden rounded-m3-xxl bg-m3-surface-container-low py-20 md:py-28">
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+          <SectionHeader
+            eyebrow="Personnalisation"
+            title="L'Atelier"
+            description="Faites de Kaika un espace qui vous ressemble vraiment"
+            className="mb-14 md:mb-16"
+          />
 
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <AtelierPalette className="w-60 mx-auto mb-6" />
-          <span className="inline-block px-4 py-1.5 rounded-full bg-rose-100 text-dusty text-xs uppercase tracking-[0.15em] font-medium mb-4">
-            Personnalisation
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-text-primary mb-5">
-            L'Atelier
-          </h2>
-          <p className="text-lg text-text-secondary max-w-lg mx-auto">
-            Faites de Kaika un espace qui vous ressemble vraiment
-          </p>
-        </div>
-
-        {/* Main content */}
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-          {/* Themes and papers */}
-          <div>
-            <div className="card-feminine h-full">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400 to-dusty flex items-center justify-center">
-                  <Palette className="w-6 h-6 text-white" />
-                </div>
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+            {/* Thèmes & papiers */}
+            <Card
+              as="article"
+              index={0}
+              hoverLift={false}
+              className="flex h-full flex-col rounded-m3-xxl bg-m3-surface-container-lowest p-6 elev-1 sm:p-8"
+            >
+              <div className="mb-6 flex items-center gap-4">
+                <ShapeIcon
+                  icon={Palette}
+                  shape="clover4"
+                  hoverShape="flower"
+                  fillClassName="fill-m3-primary-container"
+                  iconClassName="text-m3-on-primary-container"
+                />
                 <div>
-                  <h3 className="text-xl font-display text-text-primary">
-                    Thèmes & Papiers
-                  </h3>
-                  <p className="text-sm text-text-muted">Ambiances uniques pour écrire</p>
+                  <h3 className="type-headline-m text-m3-on-surface">Thèmes & Papiers</h3>
+                  <p className="type-body-m text-m3-on-surface-variant">Ambiances uniques pour écrire</p>
                 </div>
               </div>
 
-              {/* Theme preview */}
-              <div className="grid grid-cols-4 gap-3 mb-6">
-                {themes.map((theme) => (
-                  <div
-                    key={theme.name}
-                    className={`aspect-[3/4] rounded-xl ${theme.color} border-2 ${theme.accent} shadow-sm cursor-pointer transition-transform duration-300 hover:scale-105 hover:rotate-2`}
-                  >
-                    <div className="p-2 h-full flex flex-col justify-end">
-                      <div className={`space-y-1 ${theme.dark ? "opacity-30" : "opacity-20"}`}>
-                        <div className={`h-1 w-full rounded ${theme.dark ? "bg-white" : "bg-gray-400"}`} />
-                        <div className={`h-1 w-3/4 rounded ${theme.dark ? "bg-white" : "bg-gray-400"}`} />
-                      </div>
-                    </div>
+              {/* Aperçu de la page */}
+              <motion.div
+                className="relative mb-4 h-32 overflow-hidden rounded-m3-xl border border-m3-outline-variant p-5"
+                animate={{ backgroundColor: theme.paper }}
+                transition={effectsSlow}
+                aria-hidden="true"
+              >
+                <div className="space-y-2.5">
+                  {["85%", "100%", "70%", "92%"].map((w, i) => (
+                    <motion.div
+                      key={`${selected}-${i}`}
+                      className="h-1.5 rounded-full"
+                      style={{ width: w, originX: 0 }}
+                      initial={{ scaleX: 0, backgroundColor: theme.line }}
+                      animate={{ scaleX: 1, backgroundColor: theme.line }}
+                      transition={{ ...spatialDefault, delay: i * 0.05 }}
+                    />
+                  ))}
+                </div>
+                <motion.p
+                  key={theme.name}
+                  className="absolute bottom-3 right-4 font-serif text-sm italic"
+                  style={{ color: theme.line.replace(/0\.\d+\)$/, "0.9)") }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={spatialDefault}
+                >
+                  {theme.name}
+                </motion.p>
+              </motion.div>
+
+              {/* Sélecteur */}
+              <LayoutGroup id="atelier-themes">
+                <div className="mb-6 grid grid-cols-4 gap-3" role="radiogroup" aria-label="Thèmes">
+                  {themes.map((t, i) => {
+                    const isSel = i === selected;
+                    return (
+                      <motion.button
+                        key={t.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSel}
+                        aria-label={t.name}
+                        onClick={() => setSelected(i)}
+                        className="relative aspect-[3/4] p-1"
+                        whileHover={{ y: -4, rotate: i % 2 ? 2 : -2 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={spatialFast}
+                      >
+                        {isSel && (
+                          <motion.span
+                            layoutId="theme-ring"
+                            className="absolute inset-0 rounded-[18px] border-[3px] border-m3-primary"
+                            transition={spatialDefault}
+                          />
+                        )}
+                        <motion.span
+                          className="relative flex h-full w-full items-end overflow-hidden border border-m3-outline-variant p-2"
+                          style={{ backgroundColor: t.paper }}
+                          animate={{ borderRadius: isSel ? 12 : 16 }}
+                          transition={spatialFast}
+                        >
+                          <span className="w-full space-y-1">
+                            <span className="block h-1 w-full rounded" style={{ background: t.line }} />
+                            <span className="block h-1 w-3/4 rounded" style={{ background: t.line }} />
+                          </span>
+                          {isSel && (
+                            <motion.span
+                              className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-m3-primary"
+                              initial={{ scale: 0 }}
+                              animate={{ scale: 1 }}
+                              transition={spatialFast}
+                            >
+                              <Check className="h-3 w-3 text-m3-on-primary" strokeWidth={3} aria-hidden="true" />
+                            </motion.span>
+                          )}
+                        </motion.span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </LayoutGroup>
+
+              <p className="type-body-m mt-auto text-m3-on-surface-variant">
+                Parchemin, kraft, floral, ciel étoilé... Plus de 20 papiers disponibles.
+              </p>
+            </Card>
+
+            {/* Stickers & totems */}
+            <Card
+              as="article"
+              index={1}
+              hoverLift={false}
+              className="flex h-full flex-col rounded-m3-xxl bg-m3-surface-container-lowest p-6 elev-1 sm:p-8"
+            >
+              <div className="mb-6 flex items-center gap-4">
+                <ShapeIcon
+                  icon={Sticker}
+                  shape="cookie7"
+                  hoverShape="sunny"
+                  fillClassName="fill-m3-secondary-container"
+                  iconClassName="text-m3-on-secondary-container"
+                />
+                <div>
+                  <h3 className="type-headline-m text-m3-on-surface">Stickers & Totems</h3>
+                  <p className="type-body-m text-m3-on-surface-variant">Embellissez vos écrits</p>
+                </div>
+              </div>
+
+              <div className="mb-6 grid grid-cols-4 gap-2 rounded-m3-xl bg-m3-surface-container p-3 sm:gap-3">
+                {stickers.map((sticker, i) => (
+                  <div key={i} className="flex justify-center">
+                    <StickerChip emoji={sticker} index={i} />
                   </div>
                 ))}
               </div>
 
-              <p className="text-sm text-text-muted">
-                Parchemin, kraft, floral, ciel étoilé... Plus de 20 papiers disponibles.
-              </p>
-            </div>
-          </div>
-
-          {/* Stickers and totems */}
-          <div>
-            <div className="card-feminine h-full">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-lilas-400 to-plum-400 flex items-center justify-center">
-                  <Sticker className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-display text-text-primary">
-                    Stickers & Totems
-                  </h3>
-                  <p className="text-sm text-text-muted">Embellissez vos écrits</p>
-                </div>
-              </div>
-
-              {/* Stickers preview */}
-              <div className="flex flex-wrap gap-2 mb-6">
-                {stickers.map((sticker, index) => (
-                  <span
-                    key={index}
-                    className="text-2xl p-2 rounded-xl bg-cream-50 cursor-pointer transition-transform duration-300 hover:scale-125 hover:rotate-12"
-                  >
-                    {sticker}
-                  </span>
-                ))}
-              </div>
-
-              <p className="text-sm text-text-muted mb-4">
+              <p className="type-body-m mb-4 text-m3-on-surface-variant">
                 Des centaines de stickers pour exprimer vos émotions et décorer vos pages.
               </p>
 
-              {/* Seasonal packs teaser */}
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-gold-200/30 border border-gold-300/50">
-                <Package className="w-4 h-4 text-gold-500" />
-                <span className="text-sm text-text-secondary">
-                  Packs saisonniers exclusifs chaque mois
-                </span>
+              <div className="mt-auto flex items-center gap-3 rounded-m3-l bg-m3-tertiary-container px-4 py-3 text-m3-on-tertiary-container">
+                <Package className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="type-label-l">Packs saisonniers exclusifs chaque mois</span>
               </div>
-            </div>
+            </Card>
           </div>
-        </div>
 
-        {/* Kaika+ teaser */}
-        <div className="mt-12 max-w-2xl mx-auto">
-          <div className="relative p-6 rounded-2xl overflow-hidden">
-            {/* Premium gradient background */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background: "linear-gradient(135deg, #3d3028 0%, #4a3d35 50%, #3d3028 100%)",
-              }}
+          {/* Kaika+ */}
+          <motion.div
+            className="relative mx-auto mt-6 max-w-3xl overflow-hidden rounded-m3-xxl bg-m3-night p-6 text-m3-on-night sm:p-7"
+            initial={{ opacity: 0, y: 40, scale: 0.94 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={inViewOnce}
+            transition={{ ...spatialSlow, opacity: effectsSlow }}
+          >
+            <MorphShape
+              cycle={["verySunny", "burst", "sunny"]}
+              interval={2600}
+              spin={30}
+              className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 text-gold-400/15"
             />
-            <div className="absolute top-0 right-0 w-32 h-32 bg-gold-400/10 rounded-full blur-3xl" />
-
-            <div className="relative z-10 flex items-center justify-between gap-6 flex-wrap">
+            <div className="relative flex flex-wrap items-center justify-between gap-5">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center">
-                  <Crown className="w-6 h-6 text-white" />
-                </div>
+                <MorphShape shape="sunny" className="h-14 w-14 shrink-0 text-gold-300" rotate={15}>
+                  <Crown className="h-6 w-6 text-[#5c4012]" aria-hidden="true" />
+                </MorphShape>
                 <div>
-                  <h3 className="font-display text-white">
-                    Kaika+
-                  </h3>
-                  <p className="text-sm text-white/60">
+                  <h3 className="type-headline-s">Kaika+</h3>
+                  <p className="type-body-m text-m3-night-variant">
                     Débloquez tous les thèmes, stickers et objets totems
                   </p>
                 </div>
               </div>
-              <button
-                className="px-5 py-2.5 rounded-full text-sm font-medium text-text-primary transition-transform duration-300 hover:scale-105"
-                style={{
-                  background: "linear-gradient(135deg, #f5e4c3 0%, #d4b06c 100%)",
-                }}
-              >
+              <Button href="/auth/register" variant="inverse" size="m">
                 Découvrir
-              </button>
+              </Button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

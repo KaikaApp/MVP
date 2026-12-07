@@ -14,28 +14,105 @@ import type {
   CreateEntryPayload,
   CompliceNotificationPreferences,
 } from "@/lib/complice/types";
-import {
-  getEncryptionInstance,
-  countWords,
-} from "@/lib/complice/encryption";
-import {
-  calculateCurrentWeekStats,
-  daysSince,
-  formatDateYMD,
-} from "@/lib/complice/utils";
+import { calculateCurrentWeekStats, countWords } from "@/lib/complice/utils";
+import { addDays, daysBetween, localDay, mondayOf, parseLocalDay } from "@/lib/shared/local-day";
+import { fetchPublicProfiles } from "@/lib/shared/public-profiles";
+
+// ============================================
+// COMPLICE STORE
+// Même modèle que le mobile (complice_repository.dart) : duos, duo_members,
+// duo_entries (+ mood), duo_signals, RPC create_duo / join_duo.
+// Plus de chiffrement dans le navigateur : la RLS de duo_entries ne révèle
+// l'entrée du complice qu'une fois que l'on a soi-même écrit ce jour-là.
+// ============================================
+
+interface DuoEntryRow {
+  id: string;
+  duo_id: string;
+  owner_id: string;
+  day: string;
+  content: string;
+  mood: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface DuoSignalRow {
+  id: string;
+  duo_id: string;
+  sender_id: string;
+  kind: "sos" | "thinking_of_you";
+  message: string | null;
+  created_at: string;
+}
+
+const ENTRY_COLUMNS = "id, duo_id, owner_id, day, content, mood, created_at, updated_at";
+const SIGNAL_COLUMNS = "id, duo_id, sender_id, kind, message, created_at";
+/** Limite du trigger duo_signal_guard_and_notify. */
+const SIGNALS_PER_DAY = 3;
+const ACK_STORAGE_KEY = "kaika_complice_acknowledged_signals";
+const HISTORY_DAYS = 120;
+
+function toEntry(row: DuoEntryRow): CompliceEntry {
+  return {
+    id: row.id,
+    duo_id: row.duo_id,
+    user_id: row.owner_id,
+    date: row.day,
+    content: row.content,
+    mood: row.mood ?? undefined,
+    word_count: countWords(row.content),
+    writing_duration_seconds: 0,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+/** Signaux déjà lus sur cet appareil (duo_signals n'a pas d'état « lu »). */
+function readAcknowledged(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(ACK_STORAGE_KEY) || "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function writeAcknowledged(value: Record<string, string>) {
+  try {
+    localStorage.setItem(ACK_STORAGE_KEY, JSON.stringify(value));
+  } catch {
+    // Stockage indisponible (navigation privée) : sans conséquence.
+  }
+}
+
+function errorText(error: unknown, fallback: string): string {
+  const e = (error ?? {}) as { message?: string; code?: string };
+  const blob = `${e.code ?? ""} ${e.message ?? ""}`;
+  if (blob.includes("already_in_duo")) return "Tu fais déjà partie d'un duo.";
+  if (blob.includes("invalid_code")) return "Ce code ne correspond à aucun duo.";
+  if (blob.includes("duo_full")) return "Ce duo est déjà complet.";
+  if (blob.includes("duo_signal_rate_limited") || e.code === "P0020") {
+    return "Tu as déjà envoyé plusieurs signaux aujourd'hui.";
+  }
+  return fallback;
+}
 
 interface CompliceState {
   // État principal
   duo: CompliceDuo | null;
+  /** Utilisateur connecté (sert à savoir s'il est user1 ou user2 du duo) */
+  currentUserId: string | null;
   uiState: CompliceUIState;
   loading: boolean;
   error: string | null;
 
-  // Entrées (déchiffrées localement)
+  /** Mes entrées (historique, export). */
   entries: CompliceEntryDecrypted[];
+  /** Entrées du complice que la RLS m'a déjà révélées. */
+  partnerEntries: CompliceEntry[];
   currentEntry: CompliceEntryDecrypted | null;
 
-  // Présence partenaire (sans contenu)
+  // Présence partenaire (jours d'écriture, sans contenu)
   partnerPresence: PartnerPresence[];
   partnerInfo: PartnerInfo | null;
 
@@ -71,6 +148,8 @@ interface CompliceState {
   // Actions - Entrées
   fetchEntries: (month?: number, year?: number) => Promise<void>;
   fetchEntryByDate: (date: string) => Promise<CompliceEntryDecrypted | null>;
+  /** Mon entrée et celle du complice (si révélée) pour un jour donné. */
+  fetchDay: (date: string) => Promise<{ mine: CompliceEntry | null; partner: CompliceEntry | null; partnerWrote: boolean }>;
   saveEntry: (payload: CreateEntryPayload) => Promise<boolean>;
   setDraft: (content: string, mood?: string | null) => void;
   startWriting: () => void;
@@ -80,7 +159,7 @@ interface CompliceState {
   subscribeToPresence: () => () => void;
 
   // Actions - SOS
-  sendSOS: () => Promise<boolean>;
+  sendSOS: (message?: string) => Promise<boolean>;
   acknowledgeSOS: (sosId: string) => Promise<void>;
   fetchSOSRequests: () => Promise<void>;
   checkCanSendSOS: () => Promise<void>;
@@ -99,688 +178,472 @@ interface CompliceState {
   setUIState: (state: CompliceUIState) => void;
 }
 
-export const useCompliceStore = create<CompliceState>((set, get) => ({
-  // État initial
+const INITIAL = {
   duo: null,
-  uiState: "loading",
+  uiState: "loading" as CompliceUIState,
   loading: true,
   error: null,
-
   entries: [],
+  partnerEntries: [],
   currentEntry: null,
-
   partnerPresence: [],
   partnerInfo: null,
-
   currentWeekStats: null,
   weeklyRecaps: [],
-
   sosRequests: [],
   canSendSOS: true,
   hasUnreadSOS: false,
-
   notificationPrefs: null,
-
   draftContent: "",
   draftMood: null,
   writingStartTime: null,
   isSaving: false,
   lastSavedAt: null,
+};
 
-  // Setters
+export const useCompliceStore = create<CompliceState>((set, get) => ({
+  ...INITIAL,
+  currentUserId: null,
+
   setLoading: (loading) => set({ loading }),
   setError: (error) => set({ error }),
   setUIState: (uiState) => set({ uiState }),
 
-  // Initialisation
   initialize: async () => {
     set({ loading: true, error: null });
     const supabase = createClient();
-
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
-        set({ uiState: "no_duo", loading: false });
+        set({ currentUserId: null, uiState: "no_duo", loading: false });
         return;
       }
+      set({ currentUserId: user.id });
+      await get().refreshDuo();
 
-      // Chercher un duo actif
-      const { data: duos, error: duoError } = await supabase
-        .from("complice_duos")
-        .select("*")
-        .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`)
-        .in("status", ["pending", "active"])
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (duoError) throw duoError;
-
-      if (!duos || duos.length === 0) {
-        set({ duo: null, uiState: "no_duo", loading: false });
-        return;
+      const { duo } = get();
+      if (duo?.status === "active") {
+        await Promise.all([
+          get().fetchEntries(),
+          get().fetchPartnerPresence(),
+          get().fetchSOSRequests(),
+          get().checkCanSendSOS(),
+        ]);
+        get().calculateCurrentStats();
       }
-
-      const duo = duos[0] as CompliceDuo;
-      set({ duo });
-
-      // Déterminer l'état UI
-      if (duo.status === "pending") {
-        set({ uiState: "pending", loading: false });
-        return;
-      }
-
-      if (duo.status === "dissolved") {
-        set({ uiState: "dissolved", loading: false });
-        return;
-      }
-
-      // Duo actif - charger les données
-      await get().fetchPartnerPresence();
-      await get().fetchSOSRequests();
-      await get().checkCanSendSOS();
-      get().calculateCurrentStats();
-
-      // Vérifier si SOS non lu
-      const unreadSOS = get().sosRequests.some(
-        (sos) => sos.sender_id !== user.id && !sos.acknowledged_at
-      );
-
-      set({
-        uiState: unreadSOS ? "sos_received" : "active",
-        hasUnreadSOS: unreadSOS,
-        loading: false,
-      });
-    } catch (error) {
-      console.error("Failed to initialize Complice:", error);
-      set({
-        error: error instanceof Error ? error.message : "Erreur d'initialisation",
-        loading: false,
-      });
-    }
-  },
-
-  reset: () => {
-    getEncryptionInstance().clearKey();
-    set({
-      duo: null,
-      uiState: "no_duo",
-      loading: false,
-      error: null,
-      entries: [],
-      currentEntry: null,
-      partnerPresence: [],
-      partnerInfo: null,
-      currentWeekStats: null,
-      weeklyRecaps: [],
-      sosRequests: [],
-      canSendSOS: true,
-      hasUnreadSOS: false,
-      draftContent: "",
-      draftMood: null,
-      writingStartTime: null,
-      isSaving: false,
-      lastSavedAt: null,
-    });
-  },
-
-  // === DUO ===
-
-  createDuo: async () => {
-    set({ loading: true, error: null });
-
-    try {
-      // Utiliser l'API route pour créer le duo
-      const response = await fetch("/api/complice/duo", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Erreur de création du duo");
-      }
-
-      set({
-        duo: result.data as CompliceDuo,
-        uiState: "pending",
-        loading: false,
-      });
-
-      return result.data.code;
-    } catch (error) {
-      console.error("Failed to create duo:", error);
-      set({
-        error: error instanceof Error ? error.message : "Erreur de création",
-        loading: false,
-      });
-      return null;
-    }
-  },
-
-  joinDuo: async (code: string) => {
-    set({ loading: true, error: null });
-
-    try {
-      // Utiliser l'API route pour rejoindre le duo
-      const response = await fetch("/api/complice/duo", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ code: code.toUpperCase() }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Erreur pour rejoindre le duo");
-      }
-
-      set({
-        duo: result.data as CompliceDuo,
-        uiState: "active",
-        loading: false,
-      });
-
-      // Initialiser les données
-      await get().fetchPartnerPresence();
-      get().calculateCurrentStats();
-
-      return true;
-    } catch (error) {
-      console.error("Failed to join duo:", error);
-      set({
-        error: error instanceof Error ? error.message : "Erreur pour rejoindre",
-        loading: false,
-      });
-      return false;
-    }
-  },
-
-  leaveDuo: async () => {
-    set({ loading: true, error: null });
-    const { duo } = get();
-
-    if (!duo) {
       set({ loading: false });
-      return false;
-    }
-
-    try {
-      const response = await fetch(`/api/complice/duo?duo_id=${duo.id}`, {
-        method: "DELETE",
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Erreur pour quitter le duo");
-      }
-
-      get().reset();
-      return true;
     } catch (error) {
-      console.error("Failed to leave duo:", error);
-      set({
-        error: error instanceof Error ? error.message : "Erreur pour quitter",
-        loading: false,
-      });
-      return false;
+      console.error("Complice: initialisation impossible", error);
+      set({ loading: false, error: "Impossible de charger l'espace Complice.", uiState: "no_duo" });
     }
   },
+
+  reset: () => set({ ...INITIAL, loading: false, uiState: "no_duo" }),
 
   refreshDuo: async () => {
     const supabase = createClient();
-    const { duo } = get();
+    const userId = get().currentUserId;
+    if (!userId) return;
 
-    if (!duo) return;
+    const { data: membership } = await supabase
+      .from("duo_members")
+      .select("duo_id")
+      .eq("user_id", userId)
+      .limit(1)
+      .maybeSingle();
 
-    const { data, error } = await supabase
-      .from("complice_duos")
-      .select("*")
-      .eq("id", duo.id)
-      .single();
-
-    if (!error && data) {
-      set({ duo: data as CompliceDuo });
+    if (!membership) {
+      set({ duo: null, uiState: "no_duo" });
+      return;
     }
+
+    const [duoRes, membersRes] = await Promise.all([
+      supabase
+        .from("duos")
+        .select("id, invite_code, created_by, created_at")
+        .eq("id", membership.duo_id)
+        .single(),
+      supabase
+        .from("duo_members")
+        .select("user_id, joined_at")
+        .eq("duo_id", membership.duo_id)
+        .order("joined_at", { ascending: true }),
+    ]);
+
+    const duoRow = duoRes.data as { id: string; invite_code: string | null; created_by: string | null; created_at: string } | null;
+    if (!duoRow) {
+      set({ duo: null, uiState: "no_duo" });
+      return;
+    }
+    const members = (membersRes.data ?? []) as { user_id: string; joined_at: string }[];
+    const partner = members.find((m) => m.user_id !== userId) ?? null;
+    const creator = duoRow.created_by ?? members[0]?.user_id ?? userId;
+    const other = members.find((m) => m.user_id !== creator)?.user_id ?? null;
+
+    let partnerName: string | null = null;
+    if (partner) {
+      const profiles = await fetchPublicProfiles(supabase, [partner.user_id]);
+      partnerName = profiles.get(partner.user_id)?.firstName ?? null;
+    }
+
+    const duo: CompliceDuo = {
+      id: duoRow.id,
+      code: duoRow.invite_code,
+      user1_id: creator,
+      user2_id: other,
+      status: partner ? "active" : "pending",
+      week_start_day: 1,
+      created_at: duoRow.created_at,
+      activated_at: partner?.joined_at ?? null,
+      partnerName,
+    };
+
+    const previous = get().uiState;
+    set({
+      duo,
+      uiState: duo.status === "active" ? (previous === "sos_received" ? previous : "active") : "pending",
+    });
   },
 
-  // === ENTRÉES ===
-
-  fetchEntries: async (month?: number, year?: number) => {
-    const supabase = createClient();
-    const { duo } = get();
-
-    if (!duo) return;
-
-    const now = new Date();
-    const targetMonth = month ?? now.getMonth() + 1;
-    const targetYear = year ?? now.getFullYear();
-
-    const startDate = `${targetYear}-${String(targetMonth).padStart(2, "0")}-01`;
-    const endDate = `${targetYear}-${String(targetMonth).padStart(2, "0")}-31`;
-
-    try {
-      const { data, error } = await supabase
-        .from("complice_entries")
-        .select("*")
-        .eq("duo_id", duo.id)
-        .gte("date", startDate)
-        .lte("date", endDate)
-        .order("date", { ascending: false });
-
-      if (error) throw error;
-
-      // Déchiffrer les entrées
-      const encryption = getEncryptionInstance();
-      const decrypted: CompliceEntryDecrypted[] = [];
-
-      for (const entry of data || []) {
-        try {
-          const content = await encryption.decrypt(
-            entry.encrypted_content,
-            entry.encryption_iv
-          );
-          decrypted.push({
-            ...entry,
-            content,
-          });
-        } catch {
-          console.error("Failed to decrypt entry:", entry.id);
-        }
-      }
-
-      set({ entries: decrypted });
-    } catch (error) {
-      console.error("Failed to fetch entries:", error);
-    }
-  },
-
-  fetchEntryByDate: async (date: string) => {
-    const supabase = createClient();
-    const { duo } = get();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!duo || !user) return null;
-
-    try {
-      const { data, error } = await supabase
-        .from("complice_entries")
-        .select("*")
-        .eq("duo_id", duo.id)
-        .eq("user_id", user.id)
-        .eq("date", date)
-        .single();
-
-      if (error && error.code !== "PGRST116") throw error;
-      if (!data) return null;
-
-      const encryption = getEncryptionInstance();
-      const content = await encryption.decrypt(
-        data.encrypted_content,
-        data.encryption_iv
-      );
-
-      const decrypted: CompliceEntryDecrypted = {
-        ...data,
-        content,
-      };
-
-      set({ currentEntry: decrypted, draftContent: content, draftMood: data.mood });
-      return decrypted;
-    } catch (error) {
-      console.error("Failed to fetch entry:", error);
+  createDuo: async () => {
+    set({ loading: true, error: null });
+    const { data, error } = await createClient().rpc("create_duo");
+    if (error) {
+      set({ loading: false, error: errorText(error, "Impossible de créer le duo.") });
       return null;
     }
+    const row = (Array.isArray(data) ? data[0] : data) as { duo_id: string; invite_code: string } | null;
+    await get().refreshDuo();
+    set({ loading: false });
+    return row?.invite_code ?? get().duo?.code ?? null;
   },
 
-  saveEntry: async (payload: CreateEntryPayload) => {
-    set({ isSaving: true });
+  joinDuo: async (code) => {
+    set({ loading: true, error: null });
+    const { error } = await createClient().rpc("join_duo", { p_code: code.trim().toUpperCase() });
+    if (error) {
+      set({ loading: false, error: errorText(error, "Impossible de rejoindre ce duo.") });
+      return false;
+    }
+    await get().initialize();
+    return true;
+  },
+
+  leaveDuo: async () => {
+    const userId = get().currentUserId;
+    if (!userId) return false;
+    set({ loading: true });
+    const { error } = await createClient().from("duo_members").delete().eq("user_id", userId);
+    if (error) {
+      set({ loading: false, error: "Impossible de quitter le duo." });
+      return false;
+    }
+    set({ ...INITIAL, loading: false, uiState: "no_duo" });
+    return true;
+  },
+
+  fetchEntries: async () => {
+    const { duo, currentUserId } = get();
+    if (!duo || !currentUserId) return;
+    const since = addDays(localDay(), -HISTORY_DAYS);
+    // La RLS renvoie mes entrées et, pour les jours où j'ai écrit, celles
+    // de mon complice.
+    const { data, error } = await createClient()
+      .from("duo_entries")
+      .select(ENTRY_COLUMNS)
+      .eq("duo_id", duo.id)
+      .gte("day", since)
+      .order("day", { ascending: false });
+    if (error) {
+      set({ error: "Impossible de charger les écrits." });
+      return;
+    }
+    const all = ((data ?? []) as DuoEntryRow[]).map(toEntry).filter((e) => e.content.trim().length > 0);
+    const entries = all.filter((e) => e.user_id === currentUserId);
+    const partnerEntries = all.filter((e) => e.user_id !== currentUserId);
+    const today = localDay();
+    const todayEntry = entries.find((e) => e.date === today) ?? null;
+    set({
+      entries,
+      partnerEntries,
+      currentEntry: todayEntry,
+      draftContent: get().draftContent || todayEntry?.content || "",
+      draftMood: get().draftMood ?? todayEntry?.mood ?? null,
+    });
+  },
+
+  fetchEntryByDate: async (date) => {
+    const result = await get().fetchDay(date);
+    if (date === localDay()) {
+      set({
+        currentEntry: result.mine,
+        draftContent: result.mine?.content ?? "",
+        draftMood: result.mine?.mood ?? null,
+      });
+    }
+    return result.mine;
+  },
+
+  fetchDay: async (date) => {
+    const { duo, currentUserId } = get();
+    if (!duo || !currentUserId) return { mine: null, partner: null, partnerWrote: false };
     const supabase = createClient();
-    const { duo, writingStartTime, currentEntry } = get();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    console.log("[Complice] saveEntry - duo:", duo?.id, "user:", user?.id);
-
-    if (!duo) {
-      console.error("[Complice] saveEntry failed: no duo");
-      set({ isSaving: false });
-      return false;
-    }
-
-    if (!user) {
-      console.error("[Complice] saveEntry failed: no user");
-      set({ isSaving: false });
-      return false;
-    }
-
-    try {
-      const encryption = getEncryptionInstance();
-      console.log("[Complice] Encrypting content...");
-      const { encrypted, iv } = await encryption.encrypt(payload.content);
-      console.log("[Complice] Content encrypted successfully");
-
-      const wordCount = countWords(payload.content);
-      const writingDuration = writingStartTime
-        ? Math.round((Date.now() - writingStartTime) / 1000)
-        : payload.writing_duration_seconds ?? 0;
-
-      const today = formatDateYMD(new Date());
-
-      const entryData = {
-        duo_id: duo.id,
-        user_id: user.id,
-        date: today,
-        encrypted_content: encrypted,
-        encryption_iv: iv,
-        word_count: wordCount,
-        writing_duration_seconds: currentEntry
-          ? currentEntry.writing_duration_seconds + writingDuration
-          : writingDuration,
-        mood: payload.mood,
-      };
-
-      console.log("[Complice] Upserting entry:", { duo_id: duo.id, user_id: user.id, date: today });
-      
-      const { data, error } = await supabase
-        .from("complice_entries")
-        .upsert(entryData, { onConflict: "duo_id,user_id,date" })
-        .select()
-        .single();
-
-      if (error) {
-        console.error("[Complice] Database error:", error);
-        throw error;
-      }
-      
-      console.log("[Complice] Entry saved successfully:", data.id);
-
-      // Mettre à jour l'état local
-      const decryptedEntry: CompliceEntryDecrypted = {
-        ...data,
-        content: payload.content,
-      };
-
-      set((state) => ({
-        currentEntry: decryptedEntry,
-        entries: state.entries.some((e) => e.id === data.id)
-          ? state.entries.map((e) => (e.id === data.id ? decryptedEntry : e))
-          : [decryptedEntry, ...state.entries],
-        isSaving: false,
-        lastSavedAt: new Date(),
-        writingStartTime: null,
-      }));
-
-      return true;
-    } catch (error) {
-      console.error("Failed to save entry:", error);
-      set({ isSaving: false });
-      return false;
-    }
+    const [entriesRes, daysRes] = await Promise.all([
+      supabase.from("duo_entries").select(ENTRY_COLUMNS).eq("duo_id", duo.id).eq("day", date),
+      supabase.rpc("duo_partner_days", { p_from: date, p_to: date }),
+    ]);
+    const rows = ((entriesRes.data ?? []) as DuoEntryRow[]).map(toEntry);
+    const mine = rows.find((r) => r.user_id === currentUserId) ?? null;
+    const partner = rows.find((r) => r.user_id !== currentUserId && r.content.trim()) ?? null;
+    const partnerWrote = Array.isArray(daysRes.data) && (daysRes.data as string[]).length > 0;
+    return { mine, partner, partnerWrote };
   },
 
-  setDraft: (content: string, mood?: string | null) => {
-    set({ draftContent: content, draftMood: mood ?? null });
+  saveEntry: async (payload) => {
+    const { duo, currentUserId } = get();
+    if (!duo || !currentUserId) return false;
+    set({ isSaving: true });
+    const today = localDay();
+    const { data, error } = await createClient()
+      .from("duo_entries")
+      .upsert(
+        {
+          duo_id: duo.id,
+          owner_id: currentUserId,
+          day: today,
+          content: payload.content,
+          mood: payload.mood ?? null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "duo_id,owner_id,day" }
+      )
+      .select(ENTRY_COLUMNS)
+      .single();
+    if (error || !data) {
+      set({ isSaving: false, error: "Impossible d'enregistrer ton écrit." });
+      return false;
+    }
+    const entry = toEntry(data as DuoEntryRow);
+    set({
+      isSaving: false,
+      lastSavedAt: new Date(),
+      currentEntry: entry,
+      entries: [entry, ...get().entries.filter((e) => e.date !== today)],
+    });
+    get().calculateCurrentStats();
+    // Le texte du complice devient lisible dès que j'ai écrit.
+    void get().fetchEntries();
+    return true;
+  },
+
+  setDraft: (content, mood) => {
+    set({ draftContent: content, ...(mood !== undefined ? { draftMood: mood } : {}) });
   },
 
   startWriting: () => {
-    set({ writingStartTime: Date.now() });
+    if (!get().writingStartTime) set({ writingStartTime: Date.now() });
   },
 
-  // === PRÉSENCE ===
-
   fetchPartnerPresence: async () => {
-    const supabase = createClient();
     const { duo } = get();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!duo || !user) return;
-
-    try {
-      // Utiliser la vue pour la présence
-      const { data, error } = await supabase
-        .from("complice_partner_presence")
-        .select("*")
-        .eq("duo_id", duo.id)
-        .neq("user_id", user.id)
-        .order("date", { ascending: false })
-        .limit(30);
-
-      if (error) throw error;
-
-      const presence = (data || []) as PartnerPresence[];
-      const today = formatDateYMD(new Date());
-      const hasWrittenToday = presence.some((p) => p.date === today);
-      const lastWrittenDate = presence.length > 0 ? presence[0].date : null;
-
-      set({
-        partnerPresence: presence,
-        partnerInfo: {
-          hasWrittenToday,
-          lastWrittenDate,
-          daysSinceLastWrite: daysSince(lastWrittenDate),
-        },
-      });
-    } catch (error) {
-      console.error("Failed to fetch partner presence:", error);
-    }
+    if (!duo || duo.status !== "active") return;
+    const today = localDay();
+    const { data } = await createClient().rpc("duo_partner_days", {
+      p_from: addDays(today, -HISTORY_DAYS),
+      p_to: today,
+    });
+    const days = ((data ?? []) as string[]).sort();
+    const last = days.length ? days[days.length - 1] : null;
+    set({
+      partnerPresence: days.map((date) => ({ date, has_written: true })),
+      partnerInfo: {
+        hasWrittenToday: last === today,
+        lastWrittenDate: last,
+        daysSinceLastWrite: last ? daysBetween(last, today) : null,
+      },
+    });
   },
 
   subscribeToPresence: () => {
-    const supabase = createClient();
     const { duo } = get();
-
     if (!duo) return () => {};
-
+    const supabase = createClient();
     const channel = supabase
-      .channel(`complice-presence-${duo.id}`)
+      .channel(`complice-${duo.id}`)
       .on(
         "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "complice_entries",
-          filter: `duo_id=eq.${duo.id}`,
-        },
+        { event: "*", schema: "public", table: "duo_entries", filter: `duo_id=eq.${duo.id}` },
         () => {
-          // Rafraîchir la présence quand une nouvelle entrée est créée
-          get().fetchPartnerPresence();
+          void get().fetchPartnerPresence().then(() => get().calculateCurrentStats());
+          void get().fetchEntries();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "duo_signals", filter: `duo_id=eq.${duo.id}` },
+        () => {
+          void get().fetchSOSRequests();
         }
       )
       .subscribe();
-
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   },
 
-  // === SOS ===
-
-  sendSOS: async () => {
-    const supabase = createClient();
-    const { duo, canSendSOS } = get();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!duo || !user || !canSendSOS) return false;
-
-    try {
-      const { error } = await supabase.from("complice_sos_requests").insert({
+  sendSOS: async (message) => {
+    const { duo, currentUserId } = get();
+    if (!duo || !currentUserId) return false;
+    // Le trigger limite à 3 signaux par 24 h et envoie le push au complice.
+    const { error } = await createClient()
+      .from("duo_signals")
+      .insert({
         duo_id: duo.id,
-        sender_id: user.id,
+        sender_id: currentUserId,
+        kind: "sos",
+        message: message?.trim() ? message.trim().slice(0, 280) : null,
       });
-
-      if (error) throw error;
-
-      set({ canSendSOS: false });
-      await get().fetchSOSRequests();
-      return true;
-    } catch (error) {
-      console.error("Failed to send SOS:", error);
+    if (error) {
+      set({ error: errorText(error, "Impossible d'envoyer le signal.") });
+      await get().checkCanSendSOS();
       return false;
     }
+    // E-mail au complice (préférence email_sos), au mieux.
+    void fetch("/api/complice/sos", { method: "POST" }).catch(() => undefined);
+    await Promise.all([get().fetchSOSRequests(), get().checkCanSendSOS()]);
+    return true;
   },
 
-  acknowledgeSOS: async (sosId: string) => {
-    const supabase = createClient();
-
-    try {
-      const { error } = await supabase
-        .from("complice_sos_requests")
-        .update({ acknowledged_at: new Date().toISOString() })
-        .eq("id", sosId);
-
-      if (error) throw error;
-
-      set((state) => ({
-        sosRequests: state.sosRequests.map((sos) =>
-          sos.id === sosId
-            ? { ...sos, acknowledged_at: new Date().toISOString() }
-            : sos
-        ),
-        hasUnreadSOS: false,
-        uiState: "active",
-      }));
-    } catch (error) {
-      console.error("Failed to acknowledge SOS:", error);
-    }
+  acknowledgeSOS: async (sosId) => {
+    const acknowledged = readAcknowledged();
+    acknowledged[sosId] = new Date().toISOString();
+    writeAcknowledged(acknowledged);
+    const sosRequests = get().sosRequests.map((s) =>
+      s.id === sosId ? { ...s, acknowledged_at: acknowledged[sosId] } : s
+    );
+    const userId = get().currentUserId;
+    const hasUnreadSOS = sosRequests.some((s) => s.sender_id !== userId && !s.acknowledged_at);
+    set({
+      sosRequests,
+      hasUnreadSOS,
+      uiState: get().uiState === "sos_received" && !hasUnreadSOS ? "active" : get().uiState,
+    });
   },
 
   fetchSOSRequests: async () => {
-    const supabase = createClient();
-    const { duo } = get();
-
-    if (!duo) return;
-
-    try {
-      // Limiter à 4 semaines
-      const fourWeeksAgo = new Date();
-      fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
-
-      const { data, error } = await supabase
-        .from("complice_sos_requests")
-        .select("*")
-        .eq("duo_id", duo.id)
-        .gte("created_at", fourWeeksAgo.toISOString())
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      set({ sosRequests: (data || []) as CompliceSOSRequest[] });
-    } catch (error) {
-      console.error("Failed to fetch SOS requests:", error);
-    }
+    const { duo, currentUserId } = get();
+    if (!duo || !currentUserId) return;
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const { data } = await createClient()
+      .from("duo_signals")
+      .select(SIGNAL_COLUMNS)
+      .eq("duo_id", duo.id)
+      .gte("created_at", since)
+      .order("created_at", { ascending: false });
+    const acknowledged = readAcknowledged();
+    const sosRequests: CompliceSOSRequest[] = ((data ?? []) as DuoSignalRow[]).map((s) => ({
+      ...s,
+      acknowledged_at: acknowledged[s.id] ?? null,
+    }));
+    const hasUnreadSOS = sosRequests.some((s) => s.sender_id !== currentUserId && !s.acknowledged_at);
+    set({
+      sosRequests,
+      hasUnreadSOS,
+      uiState: hasUnreadSOS && get().duo?.status === "active" ? "sos_received" : get().uiState === "sos_received" ? "active" : get().uiState,
+    });
   },
 
   checkCanSendSOS: async () => {
-    const supabase = createClient();
-    const { duo } = get();
-
-    if (!duo) return;
-
-    try {
-      const { data, error } = await supabase.rpc("can_send_complice_sos", {
-        p_duo_id: duo.id,
-      });
-
-      if (!error) {
-        set({ canSendSOS: data as boolean });
-      }
-    } catch (error) {
-      console.error("Failed to check SOS cooldown:", error);
-    }
+    const { duo, currentUserId } = get();
+    if (!duo || !currentUserId) return;
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    const { count } = await createClient()
+      .from("duo_signals")
+      .select("id", { count: "exact", head: true })
+      .eq("duo_id", duo.id)
+      .eq("sender_id", currentUserId)
+      .gte("created_at", since);
+    set({ canSendSOS: (count ?? 0) < SIGNALS_PER_DAY });
   },
 
-  // === STATS ===
-
   fetchWeeklyRecaps: async () => {
-    const supabase = createClient();
-    const { duo } = get();
+    const { duo, currentUserId } = get();
+    if (!duo || !currentUserId) return;
+    if (get().entries.length === 0) await get().fetchEntries();
+    if (get().partnerPresence.length === 0) await get().fetchPartnerPresence();
 
-    if (!duo) return;
+    const { entries, partnerPresence } = get();
+    const thisMonday = mondayOf();
+    const firstDay = duo.activated_at ? localDay(new Date(duo.activated_at)) : localDay(new Date(duo.created_at));
+    const iAmUser1 = duo.user1_id === currentUserId;
 
-    try {
-      const { data, error } = await supabase
-        .from("complice_weekly_stats")
-        .select("*")
-        .eq("duo_id", duo.id)
-        .order("week_start", { ascending: false })
-        .limit(12); // 3 mois d'historique
-
-      if (error) throw error;
-
-      set({ weeklyRecaps: (data || []) as CompliceWeeklyStats[] });
-    } catch (error) {
-      console.error("Failed to fetch weekly recaps:", error);
+    // Semaines terminées depuis la formation du duo (12 au plus).
+    const recaps: CompliceWeeklyStats[] = [];
+    for (let i = 1; i <= 12; i++) {
+      const weekStart = addDays(thisMonday, -7 * i);
+      const weekEnd = addDays(weekStart, 6);
+      if (weekEnd < firstDay) break;
+      const mine = entries.filter((e) => e.date >= weekStart && e.date <= weekEnd);
+      const partnerDays = partnerPresence.filter((p) => p.date >= weekStart && p.date <= weekEnd).length;
+      if (mine.length === 0 && partnerDays === 0) continue;
+      const myDays = new Set(mine.map((e) => e.date)).size;
+      const myWords = mine.reduce((sum, e) => sum + e.word_count, 0);
+      recaps.push({
+        id: `${duo.id}-${weekStart}`,
+        duo_id: duo.id,
+        week_start: weekStart,
+        week_end: weekEnd,
+        user1_days_written: iAmUser1 ? myDays : partnerDays,
+        user1_total_words: iAmUser1 ? myWords : 0,
+        user1_total_duration: 0,
+        user2_days_written: iAmUser1 ? partnerDays : myDays,
+        user2_total_words: iAmUser1 ? 0 : myWords,
+        user2_total_duration: 0,
+        email_sent_at: null,
+        created_at: parseLocalDay(weekEnd).toISOString(),
+      });
     }
+    set({ weeklyRecaps: recaps });
   },
 
   calculateCurrentStats: () => {
     const { entries, partnerPresence, duo } = get();
-
     if (!duo) return;
-
-    const stats = calculateCurrentWeekStats(
-      entries,
-      partnerPresence,
-      duo.week_start_day
-    );
-
-    set({ currentWeekStats: stats });
+    set({ currentWeekStats: calculateCurrentWeekStats(entries, partnerPresence, duo.week_start_day) });
   },
-
-  // === PRÉFÉRENCES ===
 
   fetchNotificationPrefs: async () => {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from("complice_notification_preferences")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
-
-      if (error && error.code !== "PGRST116") throw error;
-
-      set({ notificationPrefs: data as CompliceNotificationPreferences | null });
-    } catch (error) {
-      console.error("Failed to fetch notification prefs:", error);
-    }
+    const { data } = await supabase
+      .from("complice_notification_preferences")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    set({ notificationPrefs: (data as CompliceNotificationPreferences | null) ?? null });
   },
 
   updateNotificationPrefs: async (prefs) => {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from("complice_notification_preferences")
-        .upsert(
-          {
-            user_id: user.id,
-            ...prefs,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        )
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      set({ notificationPrefs: data as CompliceNotificationPreferences });
-    } catch (error) {
+    const { data, error } = await supabase
+      .from("complice_notification_preferences")
+      .upsert({ user_id: user.id, ...prefs, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
+      .select()
+      .single();
+    if (error) {
       console.error("Failed to update notification prefs:", error);
+      return;
     }
+    set({ notificationPrefs: data as CompliceNotificationPreferences });
   },
 }));
 
@@ -832,4 +695,3 @@ export const useCompliceEditor = () =>
       fetchEntryByDate: state.fetchEntryByDate,
     }))
   );
-

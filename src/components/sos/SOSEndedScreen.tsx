@@ -1,197 +1,133 @@
 "use client";
 
+/** Fin d'échange : notation (sos_room_ratings), signalement, blocage. */
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { Heart, Star, ThumbsUp, ThumbsDown, Home } from "lucide-react";
-import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { Ban, Flag, HeartHandshake, Star } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/m3/ui/button";
+import { Textarea } from "@/components/m3/ui/textarea";
+import { ShapeBadge, enterUp } from "@/components/m3";
+import { useSOSStore } from "@/lib/stores/sos";
+import { BlockAuthorDialog } from "@/components/fables/FableAnswers";
+import { SOSReportDialog } from "./SOSReportDialog";
+import { SOSHelpLines } from "./SOSSupport";
 
-interface SOSEndedScreenProps {
-  isRequester: boolean;
-  partnerName: string;
-  duration: number;
-  onRate?: (rating?: number, wasHelpful?: boolean) => Promise<void>;
-  onClose: () => void;
-}
-
-export function SOSEndedScreen({
-  isRequester,
-  partnerName,
-  duration,
-  onRate,
-  onClose,
-}: SOSEndedScreenProps) {
+export function SOSEndedScreen() {
+  const { endedRoom, userId, rateRoom, reportRoom, blockPartner, leaveEnded } = useSOSStore();
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [sending, setSending] = useState(false);
   const [rated, setRated] = useState(false);
-  const [selectedRating, setSelectedRating] = useState<number | null>(null);
-  const [wasHelpful, setWasHelpful] = useState<boolean | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
 
-  const formatDuration = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    if (mins < 1) return "moins d'une minute";
-    if (mins === 1) return "1 minute";
-    return `${mins} minutes`;
-  };
+  if (!endedRoom) return null;
+  const isOwner = endedRoom.owner_id === userId;
+  const hadPartner = !!endedRoom.listener_id;
 
-  const handleSubmitRating = async () => {
-    if (onRate) {
-      await onRate(selectedRating || undefined, wasHelpful ?? undefined);
+  const submitRating = async () => {
+    if (!rating) return;
+    setSending(true);
+    const ok = await rateRoom(rating, comment);
+    setSending(false);
+    if (ok) {
+      setRated(true);
+      toast.success("Merci pour votre retour.");
+    } else {
+      toast.error("Impossible d'enregistrer votre note.");
     }
-    setRated(true);
-  };
-
-  const handleSkip = async () => {
-    if (onRate) {
-      await onRate();
-    }
-    onClose();
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4"
-    >
-      {/* Icône */}
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", bounce: 0.5 }}
-        className="w-20 h-20 rounded-full bg-gradient-to-br from-lilas-100 to-dusty/20 flex items-center justify-center mb-6"
-      >
-        <Heart className="w-10 h-10 text-dusty" />
-      </motion.div>
+    <motion.section {...enterUp(0.05)} className="mx-auto max-w-lg space-y-6" aria-labelledby="sos-ended-title">
+      <div className="text-center">
+        <div className="mx-auto mb-4 w-fit">
+          <ShapeBadge shape="heart" tone="tertiary" className="h-16 w-16">
+            <HeartHandshake className="h-7 w-7" aria-hidden="true" />
+          </ShapeBadge>
+        </div>
+        <h1 id="sos-ended-title" className="mb-2 type-headline-m text-m3-on-surface">
+          L&apos;échange est terminé
+        </h1>
+        <p className="type-body-l text-m3-on-surface-variant">
+          {isOwner
+            ? "Merci d'avoir osé demander. Revenez quand vous voulez."
+            : "Merci pour votre écoute. Pensez à prendre soin de vous aussi."}
+        </p>
+      </div>
 
-      <h2 className="text-2xl font-display text-text-primary mb-3">
-        Conversation terminée
-      </h2>
-
-      <p className="text-text-muted mb-6">
-        Tu as échangé avec <strong className="text-dusty">{partnerName}</strong> pendant{" "}
-        {formatDuration(duration)}.
-      </p>
-
-      {/* Évaluation (seulement pour le demandeur) */}
-      {isRequester && !rated && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="w-full max-w-sm bg-white/80 backdrop-blur-sm rounded-2xl p-6 border border-cream-200 mb-6"
-        >
-          <p className="text-sm text-text-secondary mb-4">
-            Cette conversation t&apos;a-t-elle aidé·e ?
-          </p>
-
-          {/* Helpful buttons */}
-          <div className="flex justify-center gap-4 mb-6">
-            <button
-              onClick={() => setWasHelpful(true)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-full border transition-all ${
-                wasHelpful === true
-                  ? "border-emerald-400 bg-emerald-50 text-emerald-600"
-                  : "border-cream-200 text-text-muted hover:border-cream-300"
-              }`}
-            >
-              <ThumbsUp className="w-4 h-4" />
-              <span>Oui</span>
-            </button>
-            <button
-              onClick={() => setWasHelpful(false)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-full border transition-all ${
-                wasHelpful === false
-                  ? "border-rose-400 bg-rose-50 text-rose-600"
-                  : "border-cream-200 text-text-muted hover:border-cream-300"
-              }`}
-            >
-              <ThumbsDown className="w-4 h-4" />
-              <span>Non</span>
-            </button>
-          </div>
-
-          {/* Star rating */}
-          <p className="text-xs text-text-light mb-3">
-            Note ton expérience (optionnel)
-          </p>
-          <div className="flex justify-center gap-2 mb-6">
-            {[1, 2, 3, 4, 5].map((star) => (
+      {hadPartner && !rated && (
+        <div className="rounded-[28px] bg-m3-surface-container-low p-6">
+          <p className="mb-3 text-center type-title-m text-m3-on-surface">Comment s&apos;est passé cet échange ?</p>
+          <div className="mb-4 flex justify-center gap-1" role="radiogroup" aria-label="Note de 1 à 5">
+            {[1, 2, 3, 4, 5].map((n) => (
               <button
-                key={star}
-                onClick={() => setSelectedRating(star)}
-                className="p-1 transition-transform hover:scale-110"
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={rating === n}
+                aria-label={`${n} sur 5`}
+                onClick={() => setRating(n)}
+                className="state-layer flex h-12 w-12 items-center justify-center rounded-full"
               >
                 <Star
-                  className={`w-8 h-8 transition-colors ${
-                    selectedRating && star <= selectedRating
-                      ? "text-gold-400 fill-gold-400"
-                      : "text-cream-300"
-                  }`}
+                  className={cn("h-7 w-7", n <= rating ? "fill-m3-tertiary text-m3-tertiary" : "text-m3-outline")}
+                  aria-hidden="true"
                 />
               </button>
             ))}
           </div>
-
-          <div className="flex gap-3">
-            <button
-              onClick={handleSkip}
-              className="flex-1 px-4 py-2.5 rounded-full border border-cream-300 text-text-muted text-sm hover:bg-cream-50 transition-colors"
-            >
-              Passer
-            </button>
-            <button
-              onClick={handleSubmitRating}
-              disabled={wasHelpful === null}
-              className="flex-1 px-4 py-2.5 rounded-full bg-gradient-to-r from-dusty to-plum-400 text-white text-sm font-medium disabled:opacity-50"
-            >
-              Envoyer
-            </button>
+          <Textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            maxLength={500}
+            rows={2}
+            placeholder="Un mot pour l'équipe (facultatif, jamais transmis à l'autre personne)"
+            aria-label="Commentaire facultatif"
+          />
+          <div className="mt-4 flex justify-end">
+            <Button onClick={submitRating} disabled={!rating} loading={sending}>
+              Envoyer ma note
+            </Button>
           </div>
-        </motion.div>
+        </div>
       )}
 
-      {/* Merci après évaluation */}
-      {rated && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="bg-emerald-50 rounded-xl px-6 py-4 mb-6"
-        >
-          <p className="text-emerald-700 text-sm">
-            Merci pour ton retour ! 💜
-          </p>
-        </motion.div>
-      )}
+      <div className="flex flex-wrap justify-center gap-2">
+        {hadPartner && (
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setReporting(true)}>
+              <Flag aria-hidden="true" />
+              Signaler
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setBlocking(true)}>
+              <Ban aria-hidden="true" />
+              Bloquer cette personne
+            </Button>
+          </>
+        )}
+        <Button onClick={leaveEnded}>Revenir à l&apos;entraide</Button>
+      </div>
 
-      {/* Pour l'écoutant ou après évaluation */}
-      {(!isRequester || rated) && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-        >
-          <Link
-            href="/dashboard"
-            onClick={onClose}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-dusty to-plum-400 text-white text-sm font-medium shadow-rose hover:shadow-lg transition-all"
-          >
-            <Home className="w-4 h-4" />
-            <span>Retour à l&apos;accueil</span>
-          </Link>
-        </motion.div>
-      )}
+      <SOSHelpLines compact />
 
-      {/* Message d'encouragement */}
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.7 }}
-        className="mt-8 text-sm text-text-light italic"
-      >
-        &ldquo;Prendre soin de soi, c&apos;est aussi accepter l&apos;aide des autres.&rdquo;
-      </motion.p>
-    </motion.div>
+      <AnimatePresence>
+        {reporting && <SOSReportDialog onClose={() => setReporting(false)} onSubmit={reportRoom} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {blocking && (
+          <BlockAuthorDialog
+            labelledBy="sos-ended-block-title"
+            onCancel={() => setBlocking(false)}
+            onConfirm={async () => {
+              if (await blockPartner()) toast.success("Cette personne est bloquée.");
+              setBlocking(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </motion.section>
   );
 }
-
-
-
-

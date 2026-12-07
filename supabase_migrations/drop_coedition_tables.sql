@@ -22,6 +22,7 @@ DROP TABLE IF EXISTS coedition_projects CASCADE;
 DROP FUNCTION IF EXISTS coedition_has_access(UUID, VARCHAR) CASCADE;
 DROP FUNCTION IF EXISTS coedition_get_project_from_document(UUID) CASCADE;
 DROP FUNCTION IF EXISTS coedition_is_member(UUID, UUID) CASCADE;
+DROP FUNCTION IF EXISTS coedition_is_owner(UUID) CASCADE;
 DROP FUNCTION IF EXISTS update_coedition_projects_updated_at() CASCADE;
 DROP FUNCTION IF EXISTS update_coedition_documents_updated_at() CASCADE;
 DROP FUNCTION IF EXISTS update_coedition_comments_updated_at() CASCADE;

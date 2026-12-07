@@ -1,55 +1,78 @@
 "use client";
 
-import { motion } from "framer-motion";
-import Link from "next/link";
-import { 
-  ArrowLeft, 
-  Mail, 
-  MessageCircle, 
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Mail,
+  MessageCircle,
   HelpCircle,
   Bug,
   Lightbulb,
   Heart,
+  Loader2,
   Send,
-  CheckCircle
+  CheckCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { useState } from "react";
-import { KaikaLogo } from "@/components/app/kaika-logo";
+import { Button } from "@/components/landing/m3/Button";
+import { MorphShape } from "@/components/landing/m3/MorphShape";
+import { effectsFast, spatialDefault, spatialFast } from "@/components/landing/m3/motion";
+import type { ShapeName } from "@/components/landing/m3/shapes";
+import { SubpageShell } from "@/components/landing/site/SubpageShell";
+import { DocLinks, PageHero } from "@/components/landing/site/DocBlocks";
 
-const contactReasons = [
+const contactReasons: {
+  id: string;
+  icon: typeof HelpCircle;
+  title: string;
+  description: string;
+  shape: ShapeName;
+  container: string;
+  ink: string;
+}[] = [
   {
     id: "question",
     icon: HelpCircle,
     title: "Question générale",
     description: "Une question sur Kaika ou son fonctionnement",
-    color: "kaika-lavender"
+    shape: "cookie9",
+    container: "text-m3-primary-container",
+    ink: "text-m3-on-primary-container",
   },
   {
     id: "bug",
     icon: Bug,
     title: "Signaler un bug",
     description: "Un problème technique à nous remonter",
-    color: "kaika-peach"
+    shape: "clover4",
+    container: "text-m3-tertiary-container",
+    ink: "text-m3-on-tertiary-container",
   },
   {
     id: "suggestion",
     icon: Lightbulb,
     title: "Suggestion",
     description: "Une idée pour améliorer Kaika",
-    color: "kaika-mint"
+    shape: "sunny",
+    container: "text-m3-success-container",
+    ink: "text-m3-on-success-container",
   },
   {
     id: "partnership",
     icon: Heart,
     title: "Partenariat",
     description: "Proposition de collaboration",
-    color: "kaika-cream"
-  }
+    shape: "flower",
+    container: "text-m3-secondary-container",
+    ink: "text-m3-on-secondary-container",
+  },
 ];
+
+/** Champ texte M3 « outlined » : la bordure passe en primary au focus. */
+const fieldClass =
+  "mt-2 block w-full rounded-m3-m border border-m3-outline bg-m3-surface-container-lowest px-4 type-body-l text-m3-on-surface placeholder:text-m3-on-surface-variant/70 transition-colors duration-200 hover:border-m3-on-surface focus:border-m3-primary";
+const labelClass = "type-label-l text-m3-on-surface-variant";
 
 export default function ContactPage() {
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
@@ -61,7 +84,7 @@ export default function ContactPage() {
     e.preventDefault();
     setError(null);
     setIsSubmitting(true);
-    
+
     const formData = new FormData(e.currentTarget);
     const name = formData.get("name") as string;
     const email = formData.get("email") as string;
@@ -99,349 +122,320 @@ export default function ContactPage() {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen">
-        {/* Header */}
-        <motion.header
-          className="max-w-5xl mx-auto w-full px-4 sm:px-6 pt-6 flex items-center justify-between"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Link href="/" className="flex items-center gap-3">
-            <KaikaLogo size={40} className="rounded-xl shadow-soft" />
-            <span className="text-xl font-bold text-kaika-slate-800 tracking-tight">
-              Kaika
-            </span>
-          </Link>
-        </motion.header>
-
-        {/* Success Message */}
-        <main className="max-w-2xl mx-auto px-4 sm:px-6 py-32">
+      <SubpageShell>
+        <div className="mx-auto max-w-2xl py-16 text-center">
           <motion.div
-            className="text-center"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
+            className="mx-auto mb-8 h-28 w-28"
+            initial={{ scale: 0, rotate: -90 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={spatialDefault}
           >
-            <motion.div
-              className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-kaika-mint-100 mb-8"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", delay: 0.2 }}
+            <MorphShape
+              cycle={["cookie12", "flower", "sunny"]}
+              interval={2600}
+              spin={30}
+              className="h-full w-full text-m3-success-container"
             >
-              <CheckCircle className="w-12 h-12 text-kaika-mint-600" />
-            </motion.div>
-            <h1 className="page-title mb-4">
-              Message envoyé ! 💜
-            </h1>
-            <p className="text-xl text-kaika-slate-500 mb-8">
-              Merci de nous avoir contactés. Nous vous répondrons dans les plus brefs délais.
-            </p>
-            <Link href="/">
-              <Button variant="default" size="lg" className="rounded-xl gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                Retour à l'accueil
-              </Button>
-            </Link>
+              <CheckCircle className="h-12 w-12 text-m3-on-success-container" aria-hidden="true" />
+            </MorphShape>
           </motion.div>
-        </main>
-      </div>
+          <h1 className="type-display-m mb-4 text-m3-on-surface">Message envoyé ! 💜</h1>
+          <p className="type-body-l mb-10 text-m3-on-surface-variant sm:text-lg">
+            Merci de nous avoir contactés. Nous vous répondrons dans les plus brefs délais.
+          </p>
+          <Button href="/" size="l" icon={ArrowLeft}>
+            Retour à l&apos;accueil
+          </Button>
+        </div>
+      </SubpageShell>
     );
   }
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <motion.header
-        className="max-w-5xl mx-auto w-full px-4 sm:px-6 pt-6 flex items-center justify-between"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <Link href="/" className="flex items-center gap-3">
-          <motion.div
-            className="w-10 h-10"
-            whileHover={{ scale: 1.05, rotate: 5 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <KaikaLogo size={40} className="rounded-xl shadow-soft" />
-          </motion.div>
-          <span className="text-xl font-bold text-kaika-slate-800 tracking-tight">
-            Kaika
-          </span>
-        </Link>
-
-        <Link href="/">
-          <Button variant="ghost" className="gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Retour
-          </Button>
-        </Link>
-      </motion.header>
-
-      {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          {/* Hero */}
-          <div className="text-center mb-16">
-            <motion.div
-              className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-kaika-mint-100 to-kaika-lavender-100 mb-6"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", delay: 0.2 }}
-            >
-              <MessageCircle className="w-10 h-10 text-kaika-mint-600" />
-            </motion.div>
-            <h1 className="page-title mb-4">
-              Nous contacter
-            </h1>
-            <p className="text-xl text-kaika-slate-500 max-w-2xl mx-auto">
-              Une question, une suggestion ou simplement envie de discuter ? 
+    <SubpageShell>
+      <div className="mx-auto max-w-5xl">
+        <PageHero
+          icon={MessageCircle}
+          title="Nous contacter"
+          description={
+            <>
+              Une question, une suggestion ou simplement envie de discuter ?
               Nous sommes là pour vous.
-            </p>
-          </div>
+            </>
+          }
+        />
 
-          <div className="grid lg:grid-cols-5 gap-12">
-            {/* Contact Form */}
-            <motion.div
-              className="lg:col-span-3"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 }}
-            >
-              <form onSubmit={handleSubmit} className="space-y-8">
-                {/* Reason Selection */}
-                <div>
-                  <Label className="text-base font-semibold text-kaika-slate-800 mb-4 block">
-                    Pourquoi nous contactez-vous ?
-                  </Label>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    {contactReasons.map((reason) => (
+        <div className="grid gap-8 lg:grid-cols-5 lg:gap-10">
+          {/* Formulaire */}
+          <motion.div
+            className="rounded-m3-xxl bg-m3-surface-container p-5 sm:p-8 lg:col-span-3"
+            initial={{ opacity: 0, y: 32 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ y: { ...spatialDefault, delay: 0.25 }, opacity: { ...effectsFast, delay: 0.25 } }}
+          >
+            <form onSubmit={handleSubmit} className="space-y-7">
+              {/* Motif */}
+              <div>
+                <p id="contact-reason-label" className="type-title-m mb-4 text-m3-on-surface">
+                  Pourquoi nous contactez-vous ?
+                </p>
+                <div
+                  className="grid gap-3 sm:grid-cols-2"
+                  role="radiogroup"
+                  aria-labelledby="contact-reason-label"
+                >
+                  {contactReasons.map((reason) => {
+                    const selected = selectedReason === reason.id;
+                    const Icon = reason.icon;
+                    return (
                       <motion.button
                         key={reason.id}
                         type="button"
+                        role="radio"
+                        aria-checked={selected}
                         onClick={() => setSelectedReason(reason.id)}
-                        className={`p-4 rounded-2xl border-2 text-left transition-all ${
-                          selectedReason === reason.id
-                            ? `border-${reason.color}-400 bg-${reason.color}-50`
-                            : "border-kaika-slate-100 bg-white hover:border-kaika-slate-200"
+                        className={`state-layer flex items-start gap-3 border-2 p-4 text-left transition-colors duration-200 ${
+                          selected
+                            ? "border-m3-secondary bg-m3-secondary-container text-m3-on-secondary-container"
+                            : "border-transparent bg-m3-surface-container-lowest text-m3-on-surface"
                         }`}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                        initial={false}
+                        animate={{ borderRadius: selected ? 28 : 16 }}
+                        whileTap={{ scale: 0.97 }}
+                        transition={spatialFast}
+                        style={{ borderRadius: 16 }}
                       >
-                        <div className="flex items-start gap-3">
-                          <div className={`w-10 h-10 rounded-xl bg-${reason.color}-100 flex items-center justify-center flex-shrink-0`}>
-                            <reason.icon className={`w-5 h-5 text-${reason.color}-600`} />
-                          </div>
-                          <div>
-                            <p className="font-semibold text-kaika-slate-800">{reason.title}</p>
-                            <p className="text-sm text-kaika-slate-500">{reason.description}</p>
-                          </div>
-                        </div>
+                        <MorphShape
+                          shape={selected ? "circle" : reason.shape}
+                          rotate={selected ? 45 : 0}
+                          transition={spatialFast}
+                          className={`h-10 w-10 shrink-0 ${reason.container}`}
+                        >
+                          <Icon className={`h-5 w-5 ${reason.ink}`} aria-hidden="true" />
+                        </MorphShape>
+                        <span>
+                          <span className="type-title-m block">{reason.title}</span>
+                          <span
+                            className={`type-body-m block ${
+                              selected ? "text-m3-on-secondary-container/80" : "text-m3-on-surface-variant"
+                            }`}
+                          >
+                            {reason.description}
+                          </span>
+                        </span>
                       </motion.button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
+              </div>
 
-                {/* Name & Email */}
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="name" className="text-kaika-slate-700">Votre nom</Label>
-                    <Input
-                      id="name"
-                      name="name"
-                      type="text"
-                      placeholder="Marie Dupont"
-                      required
-                      className="mt-2 rounded-xl border-kaika-slate-200 focus:border-kaika-lavender-400"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="email" className="text-kaika-slate-700">Votre email</Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      placeholder="marie@exemple.com"
-                      required
-                      className="mt-2 rounded-xl border-kaika-slate-200 focus:border-kaika-lavender-400"
-                    />
-                  </div>
-                </div>
-
-                {/* Subject */}
+              {/* Nom & email */}
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="subject" className="text-kaika-slate-700">Sujet</Label>
-                  <Input
-                    id="subject"
-                    name="subject"
+                  <label htmlFor="name" className={labelClass}>
+                    Votre nom
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
                     type="text"
-                    placeholder="De quoi souhaitez-vous nous parler ?"
+                    placeholder="Marie Dupont"
                     required
-                    className="mt-2 rounded-xl border-kaika-slate-200 focus:border-kaika-lavender-400"
+                    className={`${fieldClass} h-14`}
                   />
                 </div>
-
-                {/* Message */}
                 <div>
-                  <Label htmlFor="message" className="text-kaika-slate-700">Votre message</Label>
-                  <Textarea
-                    id="message"
-                    name="message"
-                    placeholder="Écrivez votre message ici..."
-                    rows={6}
+                  <label htmlFor="email" className={labelClass}>
+                    Votre email
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="marie@exemple.com"
                     required
-                    className="mt-2 rounded-xl border-kaika-slate-200 focus:border-kaika-lavender-400 resize-none"
+                    className={`${fieldClass} h-14`}
                   />
                 </div>
+              </div>
 
-                {/* Error Message */}
+              {/* Sujet */}
+              <div>
+                <label htmlFor="subject" className={labelClass}>
+                  Sujet
+                </label>
+                <input
+                  id="subject"
+                  name="subject"
+                  type="text"
+                  placeholder="De quoi souhaitez-vous nous parler ?"
+                  required
+                  className={`${fieldClass} h-14`}
+                />
+              </div>
+
+              {/* Message */}
+              <div>
+                <label htmlFor="message" className={labelClass}>
+                  Votre message
+                </label>
+                <textarea
+                  id="message"
+                  name="message"
+                  placeholder="Écrivez votre message ici..."
+                  rows={6}
+                  required
+                  className={`${fieldClass} resize-none py-3`}
+                />
+              </div>
+
+              {/* Erreur */}
+              <AnimatePresence>
                 {error && (
                   <motion.div
+                    role="alert"
+                    className="flex items-start gap-3 rounded-m3-l bg-m3-error-container p-4 text-m3-on-error-container"
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-red-50 border border-red-200 rounded-xl p-4"
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ y: spatialFast, opacity: effectsFast }}
                   >
-                    <p className="text-red-700 text-sm">{error}</p>
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                    <p className="type-body-m">{error}</p>
                   </motion.div>
                 )}
+              </AnimatePresence>
 
-                {/* Submit */}
-                <Button
-                  type="submit"
-                  variant="premium"
-                  size="lg"
-                  className="w-full rounded-xl gap-2"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <motion.div
-                        className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                      />
-                      Envoi en cours...
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-5 h-5" />
-                      Envoyer le message
-                    </>
-                  )}
-                </Button>
-              </form>
-            </motion.div>
+              {/* Envoi */}
+              <Button
+                type="submit"
+                size="l"
+                icon={isSubmitting ? undefined : Send}
+                className="w-full"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <span className="inline-flex items-center gap-3">
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    Envoi en cours...
+                  </span>
+                ) : (
+                  "Envoyer le message"
+                )}
+              </Button>
+            </form>
+          </motion.div>
 
-            {/* Sidebar */}
-            <motion.div
-              className="lg:col-span-2 space-y-6"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.4 }}
-            >
-              {/* Direct Contact */}
-              <div className="bg-gradient-to-br from-kaika-lavender-50 to-kaika-peach-50 rounded-3xl p-6 border border-kaika-lavender-100">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-soft">
-                    <Mail className="w-6 h-6 text-kaika-lavender-600" />
-                  </div>
-                  <h3 className="text-xl font-bold text-kaika-slate-800">Email direct</h3>
+          {/* Colonne latérale */}
+          <motion.aside
+            className="space-y-4 lg:col-span-2"
+            initial="hidden"
+            animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.35 } } }}
+          >
+            {/* Email direct */}
+            <SideCard className="relative overflow-hidden bg-m3-primary-container text-m3-on-primary-container">
+              <MorphShape
+                cycle={["flower", "cookie9", "clover8"]}
+                interval={4200}
+                spin={24}
+                className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 text-m3-primary/10"
+              />
+              <div className="relative">
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-m3-l bg-m3-surface-container-lowest text-m3-primary">
+                    <Mail className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <h3 className="type-headline-s">Email direct</h3>
                 </div>
-                <p className="text-kaika-slate-600 mb-4">
-                  Préférez-vous nous écrire directement ?
-                </p>
-                <a href="mailto:contact@kaika.app" className="inline-flex items-center gap-2 text-kaika-lavender-600 font-semibold hover:underline">
+                <p className="type-body-m mb-4 opacity-90">Préférez-vous nous écrire directement ?</p>
+                <a
+                  href="mailto:contact@kaika.app"
+                  className="type-title-m text-m3-primary underline-offset-4 hover:underline"
+                >
                   contact@kaika.app
                 </a>
               </div>
+            </SideCard>
 
-              {/* Response Time */}
-              <div className="bg-white rounded-3xl p-6 border border-kaika-slate-100 shadow-soft">
-                <h3 className="font-bold text-kaika-slate-800 mb-2">⏱️ Délai de réponse</h3>
-                <p className="text-kaika-slate-600 text-sm leading-relaxed">
-                  Nous nous efforçons de répondre à tous les messages sous <strong>24 à 48 heures</strong> (jours ouvrés).
-                </p>
-              </div>
+            {/* Délai de réponse */}
+            <SideCard className="bg-m3-surface-container">
+              <h3 className="type-title-l mb-2 text-m3-on-surface">⏱️ Délai de réponse</h3>
+              <p className="type-body-m text-m3-on-surface-variant">
+                Nous nous efforçons de répondre à tous les messages sous{" "}
+                <strong className="text-m3-on-surface">24 à 48 heures</strong> (jours ouvrés).
+              </p>
+            </SideCard>
 
-              {/* FAQ Link */}
-              <div className="bg-white rounded-3xl p-6 border border-kaika-slate-100 shadow-soft">
-                <h3 className="font-bold text-kaika-slate-800 mb-2">❓ Questions fréquentes</h3>
-                <p className="text-kaika-slate-600 text-sm leading-relaxed mb-4">
-                  La réponse à votre question se trouve peut-être dans notre FAQ.
-                </p>
-                <Button variant="outline" size="sm" className="rounded-xl w-full" disabled>
-                  FAQ (bientôt disponible)
-                </Button>
-              </div>
+            {/* FAQ */}
+            <SideCard className="bg-m3-surface-container">
+              <h3 className="type-title-l mb-2 text-m3-on-surface">❓ Questions fréquentes</h3>
+              <p className="type-body-m mb-4 text-m3-on-surface-variant">
+                La réponse à votre question se trouve peut-être dans notre FAQ.
+              </p>
+              <Button variant="outlined" size="s" className="w-full" disabled>
+                FAQ (bientôt disponible)
+              </Button>
+            </SideCard>
 
-              {/* Social Links */}
-              <div className="bg-white rounded-3xl p-6 border border-kaika-slate-100 shadow-soft">
-                <h3 className="font-bold text-kaika-slate-800 mb-4">🌐 Suivez-nous</h3>
-                <div className="flex gap-3">
-                  <a 
-                    href="#" 
-                    className="w-10 h-10 rounded-xl bg-kaika-slate-100 hover:bg-kaika-lavender-100 flex items-center justify-center transition-colors"
-                    aria-label="Twitter"
+            {/* Réseaux */}
+            <SideCard className="bg-m3-surface-container">
+              <h3 className="type-title-l mb-4 text-m3-on-surface">🌐 Suivez-nous</h3>
+              <div className="flex gap-2">
+                {socials.map((s) => (
+                  <a
+                    key={s.label}
+                    href="#"
+                    className="state-layer flex h-12 w-12 items-center justify-center rounded-m3-l bg-m3-surface-container-highest text-m3-on-surface-variant transition-[border-radius] duration-300 hover:rounded-3xl hover:text-m3-primary"
+                    aria-label={s.label}
                   >
-                    <svg className="w-5 h-5 text-kaika-slate-600" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={s.path} />
                     </svg>
                   </a>
-                  <a 
-                    href="#" 
-                    className="w-10 h-10 rounded-xl bg-kaika-slate-100 hover:bg-kaika-peach-100 flex items-center justify-center transition-colors"
-                    aria-label="Instagram"
-                  >
-                    <svg className="w-5 h-5 text-kaika-slate-600" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                    </svg>
-                  </a>
-                  <a 
-                    href="#" 
-                    className="w-10 h-10 rounded-xl bg-kaika-slate-100 hover:bg-kaika-mint-100 flex items-center justify-center transition-colors"
-                    aria-label="LinkedIn"
-                  >
-                    <svg className="w-5 h-5 text-kaika-slate-600" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                    </svg>
-                  </a>
-                </div>
+                ))}
               </div>
-            </motion.div>
-          </div>
+            </SideCard>
+          </motion.aside>
+        </div>
 
-          {/* Links */}
-          <motion.div
-            className="mt-16 flex flex-wrap gap-4 justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
-          >
-            <Link href="/legal">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                Mentions légales
-              </Button>
-            </Link>
-            <Link href="/privacy">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                Politique de confidentialité
-              </Button>
-            </Link>
-            <Link href="/terms">
-              <Button variant="ghost" size="sm" className="text-kaika-slate-500">
-                CGU
-              </Button>
-            </Link>
-          </motion.div>
-        </motion.div>
-      </main>
-    </div>
+        <DocLinks
+          links={[
+            { href: "/legal", label: "Mentions légales" },
+            { href: "/privacy", label: "Politique de confidentialité" },
+            { href: "/terms", label: "CGU" },
+          ]}
+        />
+      </div>
+    </SubpageShell>
   );
 }
 
+function SideCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <motion.div
+      className={`rounded-m3-xl p-6 ${className}`}
+      variants={{
+        hidden: { opacity: 0, x: 24 },
+        show: { opacity: 1, x: 0, transition: { x: spatialDefault, opacity: effectsFast } },
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
 
-
+const socials = [
+  {
+    label: "Twitter",
+    path: "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z",
+  },
+  {
+    label: "Instagram",
+    path: "M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z",
+  },
+  {
+    label: "LinkedIn",
+    path: "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
+  },
+];

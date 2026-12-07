@@ -1,128 +1,175 @@
 "use client";
 
-import { BookOpen, FolderOpen, Search, TreePine, MessageCircle, FileText, Download } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  BookOpen,
+  FolderOpen,
+  Search,
+  TreePine,
+  MessageCircle,
+  FileText,
+  Download,
+} from "lucide-react";
 import { TreeOfLife } from "./illustrations/TreeOfLife";
 import { NotebookIllustration } from "./illustrations/NotebookIllustration";
+import {
+  Card,
+  MorphShape,
+  SectionHeader,
+  ShapeIcon,
+  effectsDefault,
+  inViewOnce,
+  spatialDefault,
+  spatialSlow,
+} from "./m3";
+
+function FeatureRow({
+  icon: Icon,
+  text,
+  index,
+  tint,
+}: {
+  icon: typeof BookOpen;
+  text: string;
+  index: number;
+  tint: string;
+}) {
+  return (
+    <motion.li
+      className="flex items-center gap-3 rounded-m3-l bg-m3-surface-container-lowest/70 px-4 py-3"
+      initial={{ opacity: 0, x: -20 }}
+      whileInView={{ opacity: 1, x: 0 }}
+      viewport={inViewOnce}
+      transition={{
+        x: { ...spatialDefault, delay: 0.15 + index * 0.07 },
+        opacity: { ...effectsDefault, delay: 0.15 + index * 0.07 },
+      }}
+    >
+      <Icon className={`h-5 w-5 shrink-0 ${tint}`} aria-hidden="true" />
+      <span className="type-body-m text-m3-on-surface">{text}</span>
+    </motion.li>
+  );
+}
 
 export function WritingSection() {
   return (
-    <section
-      id="writing"
-      className="py-24 md:py-32 relative overflow-hidden"
-    >
-      {/* Background */}
-      <div className="absolute inset-0 bg-gradient-to-b from-white via-rose-50/40 to-cream-50" />
+    <section id="writing" className="scroll-mt-nav relative px-2 py-6 sm:px-4">
+      <div className="relative overflow-hidden rounded-m3-xxl bg-m3-surface-container-low py-20 md:py-28">
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+          <SectionHeader
+            eyebrow="Écriture & Introspection"
+            title="Votre espace d'écriture intime"
+            description="Journal, classeurs, ou exploration guidée de votre histoire personnelle"
+            className="mb-14 md:mb-16"
+          />
 
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-16 md:mb-20">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-rose-100 text-dusty text-xs uppercase tracking-[0.15em] font-medium mb-4">
-            Écriture & Introspection
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-text-primary mb-5">
-            Votre espace d'écriture intime
-          </h2>
-          <p className="text-lg text-text-secondary max-w-lg mx-auto">
-            Journal, classeurs, ou exploration guidée de votre histoire personnelle
-          </p>
-        </div>
-
-        {/* Two columns layout */}
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-          {/* Journal & Classeurs */}
-          <div>
-            <div className="card-feminine h-full">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400 to-dusty flex items-center justify-center">
-                  <BookOpen className="w-6 h-6 text-white" />
-                </div>
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+            {/* Journal & Classeurs */}
+            <Card
+              as="article"
+              index={0}
+              hoverLift={false}
+              className="flex h-full flex-col rounded-m3-xxl bg-m3-primary-container/60 p-6 sm:p-8"
+            >
+              <div className="mb-6 flex items-center gap-4">
+                <ShapeIcon
+                  icon={BookOpen}
+                  shape="square"
+                  hoverShape="cookie4"
+                  fillClassName="fill-m3-primary"
+                  iconClassName="text-m3-on-primary"
+                />
                 <div>
-                  <h3 className="text-xl font-display text-text-primary">
-                    Journal & Classeurs
-                  </h3>
-                  <p className="text-sm text-text-muted">Organisez vos écrits comme vous le souhaitez</p>
+                  <h3 className="type-headline-m text-m3-on-surface">Journal & Classeurs</h3>
+                  <p className="type-body-m text-m3-on-surface-variant">
+                    Organisez vos écrits comme vous le souhaitez
+                  </p>
                 </div>
               </div>
 
-              {/* Notebook illustration */}
-              <div className="mb-6">
-                <NotebookIllustration variant="stack" className="w-32 h-24 mx-auto" />
+              <div className="relative mb-6 flex h-44 items-center justify-center overflow-hidden rounded-m3-xl bg-m3-surface-container-lowest">
+                <MorphShape
+                  cycle={["cookie6", "pentagon", "cookie9"]}
+                  interval={3800}
+                  spin={30}
+                  className="absolute h-40 w-40 text-m3-primary-container"
+                />
+                <motion.div
+                  className="relative"
+                  initial={{ y: 30, rotate: -8, opacity: 0 }}
+                  whileInView={{ y: 0, rotate: 0, opacity: 1 }}
+                  viewport={inViewOnce}
+                  transition={{ ...spatialSlow, opacity: effectsDefault, delay: 0.2 }}
+                >
+                  <NotebookIllustration variant="stack" className="h-28 w-36" />
+                </motion.div>
               </div>
 
-              {/* Features list */}
-              <div className="space-y-3">
+              <ul className="mt-auto space-y-2">
                 {[
                   { icon: BookOpen, text: "Livres personnalisés avec couvertures uniques" },
                   { icon: FolderOpen, text: "Intercalaires pour structurer vos pensées" },
                   { icon: Search, text: "Recherche puissante dans tous vos écrits" },
-                ].map((item, index) => {
-                  const IconComponent = item.icon;
-                  return (
-                    <div
-                      key={index}
-                      className="flex items-center gap-3 p-3 rounded-xl bg-cream-50/50"
-                    >
-                      <IconComponent className="w-4 h-4 text-dusty shrink-0" />
-                      <span className="text-sm text-text-secondary">{item.text}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+                ].map((item, i) => (
+                  <FeatureRow key={item.text} {...item} index={i} tint="text-m3-primary" />
+                ))}
+              </ul>
+            </Card>
 
-          {/* Story Mode - Tree of Life */}
-          <div>
-            <div className="card-feminine h-full relative overflow-hidden">
-              {/* Decorative gradient */}
-              <div className="absolute top-0 right-0 w-32 h-32 bg-lilas-100/30 rounded-full blur-3xl" />
-              
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-lilas-400 to-plum-400 flex items-center justify-center">
-                    <TreePine className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-display text-text-primary">
-                      Mode Story
-                    </h3>
-                    <p className="text-sm text-text-muted">L'Arbre de Vie</p>
-                  </div>
-                </div>
-
-                {/* Tree illustration */}
-                <div className="mb-6 flex justify-center">
-                  <TreeOfLife className="w-40 h-56" animated={false} />
-                </div>
-
-                {/* Description */}
-                <p className="text-text-secondary text-sm mb-6 leading-relaxed">
-                  Explorez votre histoire personnelle à travers un dialogue guidé. 
-                  Construisez votre arbre de vie, branche par branche, en revisitant 
-                  vos souvenirs avec douceur.
-                </p>
-
-                {/* Features */}
-                <div className="space-y-3">
-                  {[
-                    { icon: MessageCircle, text: "Dialogue guidé bienveillant" },
-                    { icon: FileText, text: "Synthèse narrative de votre parcours" },
-                    { icon: Download, text: "Export en PDF ou ePub" },
-                  ].map((item, index) => {
-                    const IconComponent = item.icon;
-                    return (
-                      <div
-                        key={index}
-                        className="flex items-center gap-3 p-3 rounded-xl bg-lilas-50/50"
-                      >
-                        <IconComponent className="w-4 h-4 text-lilas-500 shrink-0" />
-                        <span className="text-sm text-text-secondary">{item.text}</span>
-                      </div>
-                    );
-                  })}
+            {/* Mode Story */}
+            <Card
+              as="article"
+              index={1}
+              hoverLift={false}
+              className="flex h-full flex-col rounded-m3-xxl bg-m3-secondary-container/60 p-6 sm:p-8"
+            >
+              <div className="mb-6 flex items-center gap-4">
+                <ShapeIcon
+                  icon={TreePine}
+                  shape="clover8"
+                  hoverShape="flower"
+                  fillClassName="fill-m3-secondary"
+                  iconClassName="text-m3-on-secondary"
+                />
+                <div>
+                  <h3 className="type-headline-m text-m3-on-surface">Mode Story</h3>
+                  <p className="type-body-m text-m3-on-surface-variant">L&apos;Arbre de Vie</p>
                 </div>
               </div>
-            </div>
+
+              <div className="relative mb-6 flex h-44 items-center justify-center overflow-hidden rounded-m3-xl bg-m3-surface-container-lowest">
+                <MorphShape
+                  cycle={["puffy", "clover4", "softBoom"]}
+                  interval={4100}
+                  spin={-30}
+                  className="absolute h-40 w-40 text-m3-secondary-container"
+                />
+                <motion.div
+                  className="relative origin-bottom"
+                  initial={{ scaleY: 0.4, opacity: 0 }}
+                  whileInView={{ scaleY: 1, opacity: 1 }}
+                  viewport={inViewOnce}
+                  transition={{ ...spatialSlow, opacity: effectsDefault, delay: 0.25 }}
+                >
+                  <TreeOfLife className="h-40 w-28" animated={false} />
+                </motion.div>
+              </div>
+
+              <p className="type-body-m mb-5 text-m3-on-surface-variant">
+                Explorez votre histoire personnelle à travers un dialogue guidé. Construisez votre
+                arbre de vie, branche par branche, en revisitant vos souvenirs avec douceur.
+              </p>
+
+              <ul className="mt-auto space-y-2">
+                {[
+                  { icon: MessageCircle, text: "Dialogue guidé bienveillant" },
+                  { icon: FileText, text: "Synthèse narrative de votre parcours" },
+                  { icon: Download, text: "Export en PDF ou ePub" },
+                ].map((item, i) => (
+                  <FeatureRow key={item.text} {...item} index={i} tint="text-m3-secondary" />
+                ))}
+              </ul>
+            </Card>
           </div>
         </div>
       </div>

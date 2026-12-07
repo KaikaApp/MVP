@@ -1,10 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/shared/require-user";
 import { sendLoginNotificationEmail } from "@/lib/email";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { email, name } = body;
+    // Réservé à la personne connectée, et seulement pour sa propre adresse :
+    // sans cela, la route permettait d'envoyer des e-mails à n'importe qui.
+    const auth = await requireUser();
+    if (auth.response) return auth.response;
+    const sessionEmail = auth.user.email;
+    if (!sessionEmail) {
+      return NextResponse.json({ error: "Aucune adresse e-mail sur ce compte" }, { status: 400 });
+    }
+
+    const body = (await request.json().catch(() => ({}))) as { email?: unknown };
+    if (typeof body.email === "string" && body.email.trim().toLowerCase() !== sessionEmail.toLowerCase()) {
+      return NextResponse.json({ error: "Adresse e-mail non autorisée" }, { status: 403 });
+    }
+    const email = sessionEmail;
+    const meta = auth.user.user_metadata ?? {};
+    const name: string | undefined =
+      typeof meta.name === "string" ? meta.name : typeof meta.full_name === "string" ? meta.full_name : undefined;
 
     // Validation de l'email
     if (!email) {
@@ -40,15 +56,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-

@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBindersStore } from "@/lib/stores/binders";
 import { AnimatedPage, StaggerContainer, StaggerItem } from "@/components/app/animated-page";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/m3/ui/button";
+import { Input } from "@/components/m3/ui/input";
+import { Textarea } from "@/components/m3/ui/textarea";
+import { Label } from "@/components/m3/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +15,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/m3/ui/dialog";
+import { ImageCropper, ImagePreview } from "@/components/m3/ui/image-cropper";
+import { PageHeader, StatTile, Skeleton, enterUp, spatialFast, effectsDefault } from "@/components/m3";
+import { BinderCover, binderTone } from "@/components/binders/binder-cover";
 import {
   FolderOpen,
   Plus,
@@ -23,58 +26,21 @@ import {
   Pencil,
   Trash2,
   FileText,
-  TrendingUp,
   Layers,
   ChevronRight,
   Image as ImageIcon,
   X,
+  Check,
 } from "lucide-react";
-import { ImageCropper, ImagePreview } from "@/components/ui/image-cropper";
 import Link from "next/link";
 import type { Binder } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useEscapeKey } from "@/lib/hooks/use-escape-key";
 
-const BINDER_ICONS = ["📁", "💡", "📚", "🎯", "💭", "✨", "🌟", "🎨", "🔮", "🌈", "🙏", "💕"];
+// Les emojis qui ont un équivalent sur le mobile (❤️ 💼 💡 ✈️ ⭐ 📚 🎨 🌿 🏠 ☕…) y
+// s'affichent avec la même icône (voir `binderIconToStored`).
+const BINDER_ICONS = ["📁", "💡", "📚", "🎯", "💭", "✨", "🌟", "🎨", "🔮", "🌈", "🙏", "💕", "❤️", "💼", "✈️", "⭐", "🎵", "🌿", "🏠", "🎓", "☕", "🐾"];
 const BINDER_COLORS = ["lavender", "peach", "mint", "slate"];
-
-const colorClasses: Record<string, string> = {
-  lavender: "from-[#EDE8F5] to-[#DDD6EB] border-[#D5CCE6]",
-  peach: "from-[#F9F3EE] to-[#F0E6DC] border-[#EBDDD0]",
-  mint: "from-[#EDF5F2] to-[#DCEAE4] border-[#D0E4DB]",
-  slate: "from-[#F2F3F5] to-[#E4E6EA] border-[#DCDEE2]",
-};
-
-// Couleurs de couverture ultra-douces et élégantes
-const bookCoverColors: Record<string, { bg: string; spine: string; bgHex: string; accent: string; textColor: string }> = {
-  lavender: {
-    bg: "from-[#EDE8F5] via-[#E5DFF0] to-[#DDD6EB]",
-    spine: "from-[#D5CCE6] to-[#C9BED9]",
-    bgHex: "#E5DFF0",
-    accent: "#A594C0",
-    textColor: "#6B5A8E",
-  },
-  peach: {
-    bg: "from-[#F9F3EE] via-[#F5EDE6] to-[#F0E6DC]",
-    spine: "from-[#EBDDD0] to-[#E0D0C0]",
-    bgHex: "#F5EDE6",
-    accent: "#C4A68A",
-    textColor: "#8B7355",
-  },
-  mint: {
-    bg: "from-[#EDF5F2] via-[#E5F0EC] to-[#DCEAE4]",
-    spine: "from-[#D0E4DB] to-[#C4D9CE]",
-    bgHex: "#E5F0EC",
-    accent: "#8BB5A0",
-    textColor: "#5A8570",
-  },
-  slate: {
-    bg: "from-[#F2F3F5] via-[#EBEDF0] to-[#E4E6EA]",
-    spine: "from-[#DCDEE2] to-[#D0D2D8]",
-    bgHex: "#EBEDF0",
-    accent: "#9499A3",
-    textColor: "#5A5F6A",
-  },
-};
 
 export default function BindersPage() {
   const binders = useBindersStore((state) => state.binders);
@@ -91,6 +57,7 @@ export default function BindersPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedBinder, setSelectedBinder] = useState<Binder | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  useEscapeKey(menuOpenId !== null, () => setMenuOpenId(null));
 
   // Form state
   const [name, setName] = useState("");
@@ -176,206 +143,173 @@ export default function BindersPage() {
 
   return (
     <AnimatedPage>
-      {/* Header - Premium spacing and typography */}
-      <div className="mb-12">
-        <motion.div
-          className="flex items-center gap-4 mb-3"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-kaika-peach-400 to-kaika-lavender-400 flex items-center justify-center shadow-soft">
-            <FolderOpen className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="page-title">
-              Mes Classeurs
-            </h1>
-          </div>
-        </motion.div>
-        <motion.p
-          className="text-base text-kaika-slate-500 ml-16"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          Organise tes notes par thèmes et projets
-        </motion.p>
-      </div>
+      <PageHeader
+        icon={<FolderOpen className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie9"
+        tone="secondary"
+        title="Mes Classeurs"
+        subtitle="Organise tes notes par thèmes et projets"
+      />
 
-      {/* Stats Bar - Premium design */}
+      {/* Statistiques */}
       {binders.length > 0 && (
-        <motion.div
-          className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          <Card className="border-kaika-slate-100/80">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-lavender-100 to-kaika-lavender-200 flex items-center justify-center">
-                  <Layers className="w-5 h-5 text-kaika-lavender-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-kaika-slate-500">Classeurs</p>
-                  <p className="text-2xl font-bold text-kaika-slate-900">{totalBinders}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-kaika-slate-100/80">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-kaika-mint-100 to-kaika-mint-200 flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-kaika-mint-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-kaika-slate-500">Notes totales</p>
-                  <p className="text-2xl font-bold text-kaika-slate-900">{totalNotes}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        <motion.div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4" {...enterUp(0.1)}>
+          <StatTile
+            icon={<Layers className="h-5 w-5" aria-hidden="true" />}
+            label="Classeurs"
+            value={totalBinders}
+            tone="secondary"
+            shape="cookie6"
+          />
+          <StatTile
+            icon={<FileText className="h-5 w-5" aria-hidden="true" />}
+            label="Notes totales"
+            value={totalNotes}
+            tone="success"
+            shape="clover4"
+          />
         </motion.div>
       )}
 
-      {/* Quick action - Premium design */}
-      <motion.div
-        className="mb-10"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-      >
+      {/* Action rapide : FAB étendu */}
+      <motion.div className="mb-10" {...enterUp(0.16)}>
         <motion.button
+          type="button"
           onClick={() => {
             resetForm();
             setShowCreateDialog(true);
           }}
-          className="group w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-semibold transition-all duration-300 border"
-          style={{ 
-            background: "linear-gradient(135deg, #F5EDE6 0%, #EDE8F5 50%, #E5F0EC 100%)",
-            borderColor: "#D5CCE6",
-            color: "#6B5A8E",
-          }}
-          whileHover={{ scale: 1.02, y: -2, boxShadow: "0 8px 30px -8px rgba(165, 148, 192, 0.3)" }}
-          whileTap={{ scale: 0.98 }}
+          className="m3-fab flex h-16 w-full items-center justify-center gap-3 bg-m3-secondary-container px-7 type-title-m text-m3-on-secondary-container sm:w-auto"
+          initial="rest"
+          animate="rest"
+          whileHover="hover"
+          whileTap="press"
         >
-          <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
+          <motion.span
+            className="flex"
+            variants={{ rest: { rotate: 0 }, hover: { rotate: 90 }, press: { rotate: 180 } }}
+            transition={spatialFast}
+          >
+            <Plus className="h-6 w-6" aria-hidden="true" />
+          </motion.span>
           <span>Nouveau classeur</span>
-          <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
+          <motion.span
+            className="flex"
+            variants={{ rest: { x: 0 }, hover: { x: 4 }, press: { x: 8 } }}
+            transition={spatialFast}
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </motion.span>
         </motion.button>
       </motion.div>
 
-      {/* Binders Grid */}
+      {/* Grille des classeurs */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+        <div
+          className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4"
+          role="status"
+          aria-label="Chargement des classeurs"
+        >
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="aspect-[3/4] rounded-xl bg-gradient-to-br from-kaika-slate-200 to-kaika-slate-100 animate-pulse" />
+            <Skeleton key={i} className="aspect-[3/4] rounded-[28px]" />
           ))}
         </div>
       ) : binders.length === 0 ? (
-        <motion.div
-          className="text-center py-20"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-        >
-          <div className="max-w-md mx-auto">
-            {/* Mini carnet preview */}
+        <motion.div className="py-16 text-center sm:py-20" {...enterUp(0.2)}>
+          <div className="mx-auto max-w-md">
             <motion.div
-              initial={{ scale: 0, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              transition={{ type: "spring", stiffness: 200, delay: 0.5 }}
-              className="w-28 h-36 mx-auto mb-8 relative"
+              className="mx-auto mb-8 w-28"
+              initial="rest"
+              animate="rest"
+              whileHover="hover"
             >
-              <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#EDE8F5] via-[#E5DFF0] to-[#DDD6EB] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)]">
-                <div className="absolute inset-3 border border-[#A594C0]/15 rounded-xl" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-xl bg-white/40 flex items-center justify-center">
-                    <span className="text-2xl">📚</span>
-                  </div>
-                </div>
-              </div>
-              <div className="absolute right-0 top-1 bottom-1 w-2 rounded-r-2xl bg-gradient-to-l from-[#D5CCE6] to-[#C9BED9]" />
+              <BinderCover binder={{ name: "", icon: "📚", color: "lavender" }} iconOnly />
             </motion.div>
-            
-            <h3 className="text-xl font-semibold text-kaika-slate-900 mb-2">
-              Aucun classeur
-            </h3>
-            <p className="text-kaika-slate-500 mb-6">
+            <h2 className="mb-2 type-headline-s text-m3-on-surface">Aucun classeur</h2>
+            <p className="mb-6 type-body-l text-m3-on-surface-variant">
               Crée ton premier classeur pour organiser tes notes par thèmes
             </p>
-            <motion.button
+            <Button
+              variant="secondary"
+              size="lg"
               onClick={() => {
                 resetForm();
                 setShowCreateDialog(true);
               }}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all duration-300 border"
-              style={{ 
-                background: "linear-gradient(135deg, #EDE8F5 0%, #E5DFF0 100%)",
-                borderColor: "#D5CCE6",
-                color: "#6B5A8E",
-              }}
-              whileHover={{ scale: 1.02, y: -2, boxShadow: "0 8px 25px -8px rgba(165, 148, 192, 0.25)" }}
-              whileTap={{ scale: 0.98 }}
             >
-              <Plus className="w-4 h-4" />
+              <Plus aria-hidden="true" />
               Créer mon premier classeur
-            </motion.button>
+            </Button>
           </div>
         </motion.div>
       ) : (
-        <StaggerContainer className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+        <StaggerContainer className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
           {binders.map((binder) => {
             const notesCount = getNotesByBinder(binder.id).length;
-            const colors = bookCoverColors[binder.color || "lavender"] || bookCoverColors.lavender;
-            
+            const menuOpen = menuOpenId === binder.id;
+
             return (
               <StaggerItem key={binder.id}>
-                <div className="relative group" style={{ perspective: "1000px" }}>
-                  {/* Menu button - au dessus du livre */}
-                  <div className="absolute -top-2 -right-2 z-30">
+                <div className={cn("relative", menuOpen && "z-40")}>
+                  {/* Menu du classeur */}
+                  <div className="absolute -right-2 -top-2 z-30">
                     <motion.button
+                      type="button"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         setMenuOpenId(menuOpenId === binder.id ? null : binder.id);
                       }}
-                      className="p-2 rounded-full bg-white shadow-lg text-kaika-slate-400 hover:text-kaika-slate-700 transition-all duration-200"
-                      whileHover={{ scale: 1.1 }}
+                      aria-label={`Options du classeur ${binder.name}`}
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      className={cn(
+                        "state-layer flex h-10 w-10 items-center justify-center rounded-full elev-2 transition-colors",
+                        menuOpen
+                          ? "bg-m3-secondary-container text-m3-on-secondary-container"
+                          : "bg-m3-surface-container-high text-m3-on-surface-variant"
+                      )}
                       whileTap={{ scale: 0.9 }}
+                      transition={spatialFast}
                     >
-                      <MoreVertical className="w-4 h-4" />
+                      <MoreVertical className="h-5 w-5" aria-hidden="true" />
                     </motion.button>
                     <AnimatePresence>
-                      {menuOpenId === binder.id && (
+                      {menuOpen && (
                         <motion.div
-                          initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                          role="menu"
+                          aria-label={`Actions pour ${binder.name}`}
+                          initial={{ opacity: 0, scale: 0.9, y: -8 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                          className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-lg border border-kaika-slate-200/60 overflow-hidden z-40 min-w-[140px]"
+                          exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                          transition={spatialFast}
+                          style={{ transformOrigin: "top right" }}
+                          className="absolute right-0 top-full z-40 mt-2 min-w-[168px] overflow-hidden rounded-[16px] bg-m3-surface-container py-2 elev-2"
                         >
                           <button
+                            type="button"
+                            role="menuitem"
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
                               openEditDialog(binder);
                             }}
-                            className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-kaika-slate-700 hover:bg-kaika-slate-50 transition-colors"
+                            className="state-layer flex h-12 w-full items-center gap-3 px-4 type-label-l text-m3-on-surface"
                           >
-                            <Pencil className="w-4 h-4" />
+                            <Pencil className="h-5 w-5 text-m3-on-surface-variant" aria-hidden="true" />
                             Modifier
                           </button>
                           <button
+                            type="button"
+                            role="menuitem"
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
                               openDeleteDialog(binder);
                             }}
-                            className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                            className="state-layer flex h-12 w-full items-center gap-3 px-4 type-label-l text-m3-error"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="h-5 w-5" aria-hidden="true" />
                             Supprimer
                           </button>
                         </motion.div>
@@ -383,148 +317,13 @@ export default function BindersPage() {
                     </AnimatePresence>
                   </div>
 
-                  <Link href={`/binders/${binder.slug || binder.id}`}>
-                    <motion.div
-                      className="relative cursor-pointer"
-                      whileHover={{ y: -4, scale: 1.01 }}
-                      whileTap={{ scale: 0.98 }}
-                      transition={{ duration: 0.3, ease: "easeOut" }}
-                    >
-                      {/* Couverture du carnet - Design épuré */}
-                      <div 
-                        className={cn(
-                          "relative aspect-[3/4] rounded-2xl overflow-hidden",
-                          "shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)]",
-                          "group-hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.15)] transition-shadow duration-300",
-                          !binder.cover_image && `bg-gradient-to-br ${colors.bg}`
-                        )}
-                      >
-                        {/* Image de couverture personnalisée */}
-                        {binder.cover_image ? (
-                          <img
-                            src={binder.cover_image}
-                            alt={binder.name}
-                            className="absolute inset-0 w-full h-full object-cover"
-                          />
-                        ) : (
-                          <>
-                            {/* Texture de lin subtile */}
-                            <div className="absolute inset-0 opacity-[0.03]" 
-                              style={{
-                                backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
-                              }}
-                            />
-
-                            {/* Bordure décorative élégante */}
-                            <div 
-                              className="absolute inset-3 sm:inset-4 rounded-xl pointer-events-none"
-                              style={{ 
-                                border: `1px solid ${colors.accent}20`,
-                              }}
-                            />
-                            <div 
-                              className="absolute inset-4 sm:inset-5 rounded-lg pointer-events-none"
-                              style={{ 
-                                border: `1px solid ${colors.accent}10`,
-                              }}
-                            />
-                          </>
-                        )}
-
-                        {/* Contenu */}
-                        <div className={cn(
-                          "relative z-10 h-full flex flex-col items-center justify-center p-4 sm:p-6 text-center",
-                          binder.cover_image && "bg-black/20"
-                        )}>
-                          {/* Icône dans un cercle doux */}
-                          <div 
-                            className={cn(
-                              "w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center mb-3 sm:mb-4 shadow-sm overflow-hidden",
-                              binder.cover_image && "bg-white/90 backdrop-blur-sm"
-                            )}
-                            style={!binder.cover_image ? { 
-                              background: `linear-gradient(135deg, ${colors.bgHex}40, ${colors.bgHex}80)`,
-                              border: `1px solid ${colors.accent}15`,
-                            } : undefined}
-                          >
-                            {binder.icon_image ? (
-                              <img 
-                                src={binder.icon_image} 
-                                alt="" 
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-2xl sm:text-3xl">{binder.icon || "📁"}</span>
-                            )}
-                          </div>
-                          
-                          <h3 
-                            className={cn(
-                              "text-sm sm:text-base font-semibold mb-1 sm:mb-2 line-clamp-2 tracking-tight",
-                              binder.cover_image && "text-white drop-shadow-md"
-                            )}
-                            style={!binder.cover_image ? { color: colors.textColor } : undefined}
-                          >
-                            {binder.name}
-                          </h3>
-                          
-                          {binder.description && (
-                            <p 
-                              className={cn(
-                                "text-[10px] sm:text-xs line-clamp-2 font-light italic hidden sm:block opacity-70",
-                                binder.cover_image && "text-white/90"
-                              )}
-                              style={!binder.cover_image ? { color: colors.textColor } : undefined}
-                            >
-                              {binder.description}
-                            </p>
-                          )}
-                          
-                          {/* Ligne décorative */}
-                          <div 
-                            className={cn(
-                              "w-10 sm:w-12 h-px mx-auto mt-3 sm:mt-4 rounded-full",
-                              binder.cover_image && "bg-white/40"
-                            )}
-                            style={!binder.cover_image ? { background: `${colors.accent}30` } : undefined}
-                          />
-                          
-                          {/* Nombre de notes */}
-                          <div 
-                            className={cn(
-                              "absolute bottom-3 sm:bottom-4 left-0 right-0 flex items-center justify-center gap-1.5",
-                              binder.cover_image && "text-white/80"
-                            )}
-                            style={!binder.cover_image ? { color: `${colors.textColor}90` } : undefined}
-                          >
-                            <FileText className="w-3 h-3 opacity-60" />
-                            <span className="text-[10px] sm:text-xs font-medium">
-                              {notesCount} {notesCount === 1 ? "note" : "notes"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Effet brillance au survol */}
-                        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                      </div>
-
-                      {/* Reliure latérale subtile */}
-                      <div className={cn(
-                        "absolute right-0 top-2 bottom-2 w-2 sm:w-3 rounded-r-xl",
-                        "bg-gradient-to-l",
-                        colors.spine
-                      )}>
-                        <div 
-                          className="absolute left-0.5 top-3 bottom-3 w-px rounded-full"
-                          style={{ background: `${colors.accent}20` }}
-                        />
-                      </div>
-
-                      {/* Ombre de profondeur douce */}
-                      <div className="absolute -right-1 top-4 bottom-4 w-2 bg-gradient-to-r from-black/5 to-transparent rounded-r-full blur-sm" />
-                      
-                      {/* Effet de pages */}
-                      <div className="absolute right-2 sm:right-3 top-2 bottom-2 w-px bg-white/60 rounded-sm" />
+                  <Link
+                    href={`/binders/${binder.slug || binder.id}`}
+                    className="block rounded-[28px] focus-visible:outline-offset-4"
+                    aria-label={`${binder.name}, ${notesCount} ${notesCount === 1 ? "note" : "notes"}`}
+                  >
+                    <motion.div initial="rest" animate="rest" whileHover="hover" whileTap="press">
+                      <BinderCover binder={binder} notesCount={notesCount} />
                     </motion.div>
                   </Link>
                 </div>
@@ -534,532 +333,365 @@ export default function BindersPage() {
         </StaggerContainer>
       )}
 
-      {/* Create Dialog - Premium design */}
+      {/* Dialogue de création */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader className="space-y-3">
-            <DialogTitle className="text-2xl font-semibold text-kaika-slate-900">
-              Nouveau classeur
-            </DialogTitle>
-            <DialogDescription className="text-base text-kaika-slate-600 leading-relaxed">
-              Crée un nouveau classeur pour organiser tes notes par thèmes
-            </DialogDescription>
+          <DialogHeader>
+            <DialogTitle>Nouveau classeur</DialogTitle>
+            <DialogDescription>Crée un nouveau classeur pour organiser tes notes par thèmes</DialogDescription>
           </DialogHeader>
           {error && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-red-50/80 border border-red-200/60 text-red-700 px-5 py-4 rounded-xl text-sm"
+              className="rounded-[20px] bg-m3-error-container px-5 py-4 type-body-m text-m3-on-error-container"
+              role="alert"
             >
-              <div className="font-semibold mb-1">Erreur lors de la création</div>
+              <div className="mb-1 type-title-s">Erreur lors de la création</div>
               <div>{error}</div>
               {error.includes("42P01") && (
-                <div className="mt-2 text-xs text-red-600">
-                  💡 Astuce : Exécutez la migration SQL <code className="bg-red-100 px-1.5 py-0.5 rounded">create_binders_tables.sql</code> dans Supabase.
+                <div className="mt-2 type-body-s opacity-90">
+                  💡 Astuce : Exécutez la migration SQL <code className="rounded bg-m3-on-error-container/10 px-1.5 py-0.5">create_binders_tables.sql</code> dans Supabase.
                 </div>
               )}
               {error.includes("42501") && (
-                <div className="mt-2 text-xs text-red-600">
+                <div className="mt-2 type-body-s opacity-90">
                   💡 Astuce : Vérifiez que les politiques RLS (Row Level Security) sont correctement configurées dans Supabase.
                 </div>
               )}
             </motion.div>
           )}
-          <div className="space-y-6 py-6">
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-kaika-slate-700">
-                Nom
-              </label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Mon classeur"
-                className="mt-2"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-kaika-slate-700">
-                Description <span className="text-kaika-slate-400 font-normal">(optionnel)</span>
-              </label>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="À quoi sert ce classeur ?"
-                rows={3}
-                className="mt-2"
-              />
-            </div>
-
-            {/* Section Icône */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block text-sm font-semibold text-kaika-slate-700">
-                  Icône
-                </label>
-                {iconImage && (
-                  <button
-                    onClick={() => setIconImage(null)}
-                    className="text-xs text-zinc-500 hover:text-red-500 flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" />
-                    Utiliser un emoji
-                  </button>
-                )}
-              </div>
-              
-              <AnimatePresence mode="wait">
-                {showImageCropper === "icon" ? (
-                  <motion.div
-                    key="cropper"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                  >
-                    <ImageCropper
-                      aspectRatio={1}
-                      circularCrop={false}
-                      title="Choisir une image pour l'icône"
-                      onImageCropped={(url) => {
-                        setIconImage(url);
-                        setShowImageCropper(null);
-                      }}
-                      onCancel={() => setShowImageCropper(null)}
-                    />
-                  </motion.div>
-                ) : iconImage ? (
-                  <motion.div
-                    key="preview"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex items-center gap-4"
-                  >
-                    <ImagePreview
-                      src={iconImage}
-                      onRemove={() => setIconImage(null)}
-                      shape="square"
-                      className="w-16 h-16"
-                    />
-                    <span className="text-sm text-zinc-500">Image personnalisée</span>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="emojis"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="space-y-3"
-                  >
-                    <div className="flex flex-wrap gap-2">
-                      {BINDER_ICONS.map((emoji) => (
-                        <motion.button
-                          key={emoji}
-                          onClick={() => setIcon(emoji)}
-                          className={cn(
-                            "w-11 h-11 rounded-xl text-xl flex items-center justify-center transition-all duration-200",
-                            icon === emoji
-                              ? "bg-kaika-lavender-100 ring-2 ring-kaika-lavender-400 scale-110"
-                              : "bg-kaika-slate-50 hover:bg-kaika-slate-100 hover:scale-105"
-                          )}
-                          whileHover={{ scale: icon === emoji ? 1.1 : 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                        >
-                          {emoji}
-                        </motion.button>
-                      ))}
-                    </div>
-                    <button
-                      onClick={() => setShowImageCropper("icon")}
-                      className="flex items-center gap-2 text-sm text-kaika-lavender-600 hover:text-kaika-lavender-700 font-medium"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      Utiliser une image personnalisée
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Section Image de couverture */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block text-sm font-semibold text-kaika-slate-700">
-                  Image de couverture <span className="text-kaika-slate-400 font-normal">(optionnel)</span>
-                </label>
-                {coverImage && (
-                  <button
-                    onClick={() => setCoverImage(null)}
-                    className="text-xs text-zinc-500 hover:text-red-500 flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" />
-                    Supprimer
-                  </button>
-                )}
-              </div>
-              
-              <AnimatePresence mode="wait">
-                {showImageCropper === "cover" ? (
-                  <motion.div
-                    key="cropper"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                  >
-                    <ImageCropper
-                      aspectRatio={3/4}
-                      title="Choisir une image de couverture"
-                      onImageCropped={(url) => {
-                        setCoverImage(url);
-                        setShowImageCropper(null);
-                      }}
-                      onCancel={() => setShowImageCropper(null)}
-                    />
-                  </motion.div>
-                ) : coverImage ? (
-                  <motion.div
-                    key="preview"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex items-start gap-4"
-                  >
-                    <ImagePreview
-                      src={coverImage}
-                      onRemove={() => setCoverImage(null)}
-                      shape="book"
-                      className="w-20 h-[106px]"
-                    />
-                    <span className="text-sm text-zinc-500 mt-2">Couverture personnalisée</span>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="button"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                  >
-                    <button
-                      onClick={() => setShowImageCropper("cover")}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-500 hover:border-kaika-lavender-300 hover:text-kaika-lavender-600 hover:bg-kaika-lavender-50/50 transition-all"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      Ajouter une image de couverture
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Section Couleur */}
-            <div className="space-y-3">
-              <label className="block text-sm font-semibold text-kaika-slate-700">
-                Couleur {coverImage && <span className="text-kaika-slate-400 font-normal">(visible si pas d'image)</span>}
-              </label>
-              <div className="flex gap-3">
-                {BINDER_COLORS.map((c) => (
-                  <motion.button
-                    key={c}
-                    onClick={() => setColor(c)}
-                    className={cn(
-                      "w-12 h-12 rounded-xl transition-all duration-200 border",
-                      `bg-gradient-to-br ${colorClasses[c]}`,
-                      color === c 
-                        ? "ring-2 ring-kaika-lavender-400 ring-offset-2 scale-110" 
-                        : "hover:scale-105",
-                      coverImage && "opacity-50"
-                    )}
-                    whileHover={{ scale: color === c ? 1.1 : 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    disabled={!!coverImage}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-          <DialogFooter className="gap-3">
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+          <BinderFormFields
+            idPrefix="create"
+            name={name}
+            setName={setName}
+            description={description}
+            setDescription={setDescription}
+            icon={icon}
+            setIcon={setIcon}
+            color={color}
+            setColor={setColor}
+            coverImage={coverImage}
+            setCoverImage={setCoverImage}
+            iconImage={iconImage}
+            setIconImage={setIconImage}
+            showImageCropper={showImageCropper}
+            setShowImageCropper={setShowImageCropper}
+          />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowCreateDialog(false)}>
               Annuler
             </Button>
             <Button onClick={handleCreate} disabled={!name.trim()}>
-              <Plus className="w-4 h-4 mr-2" />
+              <Plus aria-hidden="true" />
               Créer
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Edit Dialog - Premium design */}
+      {/* Dialogue de modification */}
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader className="space-y-3">
-            <DialogTitle className="text-2xl font-semibold text-kaika-slate-900">
-              Modifier le classeur
-            </DialogTitle>
-            <DialogDescription className="text-base text-kaika-slate-600 leading-relaxed">
-              Modifie les informations de ton classeur
-            </DialogDescription>
+          <DialogHeader>
+            <DialogTitle>Modifier le classeur</DialogTitle>
+            <DialogDescription>Modifie les informations de ton classeur</DialogDescription>
           </DialogHeader>
-          <div className="space-y-6 py-6">
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-kaika-slate-700">
-                Nom
-              </label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Mon classeur"
-                className="mt-2"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-kaika-slate-700">
-                Description <span className="text-kaika-slate-400 font-normal">(optionnel)</span>
-              </label>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="À quoi sert ce classeur ?"
-                rows={3}
-                className="mt-2"
-              />
-            </div>
-
-            {/* Section Icône */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block text-sm font-semibold text-kaika-slate-700">
-                  Icône
-                </label>
-                {iconImage && (
-                  <button
-                    onClick={() => setIconImage(null)}
-                    className="text-xs text-zinc-500 hover:text-red-500 flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" />
-                    Utiliser un emoji
-                  </button>
-                )}
-              </div>
-              
-              <AnimatePresence mode="wait">
-                {showImageCropper === "icon" ? (
-                  <motion.div
-                    key="cropper"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                  >
-                    <ImageCropper
-                      aspectRatio={1}
-                      circularCrop={false}
-                      title="Choisir une image pour l'icône"
-                      onImageCropped={(url) => {
-                        setIconImage(url);
-                        setShowImageCropper(null);
-                      }}
-                      onCancel={() => setShowImageCropper(null)}
-                    />
-                  </motion.div>
-                ) : iconImage ? (
-                  <motion.div
-                    key="preview"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex items-center gap-4"
-                  >
-                    <ImagePreview
-                      src={iconImage}
-                      onRemove={() => setIconImage(null)}
-                      shape="square"
-                      className="w-16 h-16"
-                    />
-                    <span className="text-sm text-zinc-500">Image personnalisée</span>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="emojis"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="space-y-3"
-                  >
-                    <div className="flex flex-wrap gap-2">
-                      {BINDER_ICONS.map((emoji) => (
-                        <motion.button
-                          key={emoji}
-                          onClick={() => setIcon(emoji)}
-                          className={cn(
-                            "w-11 h-11 rounded-xl text-xl flex items-center justify-center transition-all duration-200",
-                            icon === emoji
-                              ? "bg-kaika-lavender-100 ring-2 ring-kaika-lavender-400 scale-110"
-                              : "bg-kaika-slate-50 hover:bg-kaika-slate-100 hover:scale-105"
-                          )}
-                          whileHover={{ scale: icon === emoji ? 1.1 : 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                        >
-                          {emoji}
-                        </motion.button>
-                      ))}
-                    </div>
-                    <button
-                      onClick={() => setShowImageCropper("icon")}
-                      className="flex items-center gap-2 text-sm text-kaika-lavender-600 hover:text-kaika-lavender-700 font-medium"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      Utiliser une image personnalisée
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Section Image de couverture */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block text-sm font-semibold text-kaika-slate-700">
-                  Image de couverture <span className="text-kaika-slate-400 font-normal">(optionnel)</span>
-                </label>
-                {coverImage && (
-                  <button
-                    onClick={() => setCoverImage(null)}
-                    className="text-xs text-zinc-500 hover:text-red-500 flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" />
-                    Supprimer
-                  </button>
-                )}
-              </div>
-              
-              <AnimatePresence mode="wait">
-                {showImageCropper === "cover" ? (
-                  <motion.div
-                    key="cropper"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                  >
-                    <ImageCropper
-                      aspectRatio={3/4}
-                      title="Choisir une image de couverture"
-                      onImageCropped={(url) => {
-                        setCoverImage(url);
-                        setShowImageCropper(null);
-                      }}
-                      onCancel={() => setShowImageCropper(null)}
-                    />
-                  </motion.div>
-                ) : coverImage ? (
-                  <motion.div
-                    key="preview"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex items-start gap-4"
-                  >
-                    <ImagePreview
-                      src={coverImage}
-                      onRemove={() => setCoverImage(null)}
-                      shape="book"
-                      className="w-20 h-[106px]"
-                    />
-                    <span className="text-sm text-zinc-500 mt-2">Couverture personnalisée</span>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="button"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                  >
-                    <button
-                      onClick={() => setShowImageCropper("cover")}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-500 hover:border-kaika-lavender-300 hover:text-kaika-lavender-600 hover:bg-kaika-lavender-50/50 transition-all"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      Ajouter une image de couverture
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Section Couleur */}
-            <div className="space-y-3">
-              <label className="block text-sm font-semibold text-kaika-slate-700">
-                Couleur {coverImage && <span className="text-kaika-slate-400 font-normal">(visible si pas d'image)</span>}
-              </label>
-              <div className="flex gap-3">
-                {BINDER_COLORS.map((c) => (
-                  <motion.button
-                    key={c}
-                    onClick={() => setColor(c)}
-                    className={cn(
-                      "w-12 h-12 rounded-xl transition-all duration-200 border",
-                      `bg-gradient-to-br ${colorClasses[c]}`,
-                      color === c 
-                        ? "ring-2 ring-kaika-lavender-400 ring-offset-2 scale-110" 
-                        : "hover:scale-105",
-                      coverImage && "opacity-50"
-                    )}
-                    whileHover={{ scale: color === c ? 1.1 : 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    disabled={!!coverImage}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-          <DialogFooter className="gap-3">
-            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+          <BinderFormFields
+            idPrefix="edit"
+            name={name}
+            setName={setName}
+            description={description}
+            setDescription={setDescription}
+            icon={icon}
+            setIcon={setIcon}
+            color={color}
+            setColor={setColor}
+            coverImage={coverImage}
+            setCoverImage={setCoverImage}
+            iconImage={iconImage}
+            setIconImage={setIconImage}
+            showImageCropper={showImageCropper}
+            setShowImageCropper={setShowImageCropper}
+          />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowEditDialog(false)}>
               Annuler
             </Button>
             <Button onClick={handleEdit} disabled={!name.trim()}>
-              <Pencil className="w-4 h-4 mr-2" />
+              <Pencil aria-hidden="true" />
               Enregistrer
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Dialog - Premium design */}
+      {/* Dialogue de suppression */}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader className="space-y-3">
-            <DialogTitle className="text-2xl font-semibold text-red-700">
-              Supprimer le classeur ?
-            </DialogTitle>
-            <DialogDescription className="text-base text-kaika-slate-600 leading-relaxed">
-              Cette action est irréversible. Toutes les notes de ce classeur seront également supprimées.
+          <DialogHeader>
+            <DialogTitle className="text-m3-error">Supprimer le classeur ?</DialogTitle>
+            <DialogDescription>
+              Le classeur et ses chapitres disparaissent (sur le web comme sur le mobile). Tes notes ne sont pas
+              supprimées : elles quittent le classeur et restent dans « Mes notes ».
             </DialogDescription>
           </DialogHeader>
           {selectedBinder && (
-            <div className="py-4">
-              <div className="p-4 bg-red-50/60 rounded-xl border border-red-200/60">
-                <p className="text-sm font-medium text-red-700 mb-1">
-                  Classeur à supprimer :
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">{selectedBinder.icon || "📁"}</span>
-                  <span className="font-semibold text-kaika-slate-900">{selectedBinder.name}</span>
-                </div>
+            <div className="rounded-[20px] bg-m3-error-container p-4 text-m3-on-error-container">
+              <p className="mb-1 type-label-l">Classeur à supprimer :</p>
+              <div className="flex items-center gap-2">
+                <span className="text-lg" aria-hidden="true">{selectedBinder.icon || "📁"}</span>
+                <span className="type-title-m">{selectedBinder.name}</span>
               </div>
             </div>
           )}
-          <DialogFooter className="gap-3">
-            <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowDeleteDialog(false)}>
               Annuler
             </Button>
             <Button variant="destructive" onClick={handleDelete}>
-              <Trash2 className="w-4 h-4 mr-2" />
-              Supprimer définitivement
+              <Trash2 aria-hidden="true" />
+              Supprimer le classeur
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Click outside to close menu */}
-      {menuOpenId && (
-        <div
-          className="fixed inset-0 z-0"
-          onClick={() => setMenuOpenId(null)}
-        />
-      )}
+      {/* Clic à l'extérieur : ferme le menu */}
+      {menuOpenId && <div className="fixed inset-0 z-20" onClick={() => setMenuOpenId(null)} aria-hidden="true" />}
     </AnimatedPage>
   );
 }
 
+/* ------------------------------------------------------------------------ */
+/* Champs du formulaire (présentation partagée création / modification)     */
+/* ------------------------------------------------------------------------ */
 
+type CropperTarget = "icon" | "cover" | null;
 
+function BinderFormFields({
+  idPrefix,
+  name,
+  setName,
+  description,
+  setDescription,
+  icon,
+  setIcon,
+  color,
+  setColor,
+  coverImage,
+  setCoverImage,
+  iconImage,
+  setIconImage,
+  showImageCropper,
+  setShowImageCropper,
+}: {
+  idPrefix: string;
+  name: string;
+  setName: (v: string) => void;
+  description: string;
+  setDescription: (v: string) => void;
+  icon: string;
+  setIcon: (v: string) => void;
+  color: string;
+  setColor: (v: string) => void;
+  coverImage: string | null;
+  setCoverImage: (v: string | null) => void;
+  iconImage: string | null;
+  setIconImage: (v: string | null) => void;
+  showImageCropper: CropperTarget;
+  setShowImageCropper: (v: CropperTarget) => void;
+}) {
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: effectsDefault };
+  const reveal = {
+    initial: { opacity: 0, height: 0 },
+    animate: { opacity: 1, height: "auto" },
+    exit: { opacity: 0, height: 0 },
+    transition: { height: spatialFast, opacity: effectsDefault },
+  };
+
+  return (
+    <div className="space-y-6 py-2">
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-binder-name`}>Nom</Label>
+        <Input
+          id={`${idPrefix}-binder-name`}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Mon classeur"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-binder-description`}>
+          Description <span className="opacity-70">(optionnel)</span>
+        </Label>
+        <Textarea
+          id={`${idPrefix}-binder-description`}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="À quoi sert ce classeur ?"
+          rows={3}
+        />
+      </div>
+
+      {/* Icône */}
+      <fieldset className="space-y-3">
+        <div className="flex items-center justify-between">
+          <legend className="type-label-l text-m3-on-surface-variant">Icône</legend>
+          {iconImage && (
+            <Button variant="ghost" size="sm" onClick={() => setIconImage(null)}>
+              <X aria-hidden="true" />
+              Utiliser un emoji
+            </Button>
+          )}
+        </div>
+
+        <AnimatePresence mode="wait">
+          {showImageCropper === "icon" ? (
+            <motion.div key="cropper" className="overflow-hidden" {...reveal}>
+              <ImageCropper
+                aspectRatio={1}
+                circularCrop={false}
+                title="Choisir une image pour l'icône"
+                onImageCropped={(url) => {
+                  setIconImage(url);
+                  setShowImageCropper(null);
+                }}
+                onCancel={() => setShowImageCropper(null)}
+              />
+            </motion.div>
+          ) : iconImage ? (
+            <motion.div key="preview" className="flex items-center gap-4" {...fade}>
+              <ImagePreview src={iconImage} onRemove={() => setIconImage(null)} shape="square" className="h-16 w-16" />
+              <span className="type-body-m text-m3-on-surface-variant">Image personnalisée</span>
+            </motion.div>
+          ) : (
+            <motion.div key="emojis" className="space-y-3" {...fade}>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Choisir un emoji">
+                {BINDER_ICONS.map((emoji) => {
+                  const selected = icon === emoji;
+                  return (
+                    <motion.button
+                      key={emoji}
+                      type="button"
+                      onClick={() => setIcon(emoji)}
+                      aria-pressed={selected}
+                      aria-label={`Emoji ${emoji}`}
+                      className={cn(
+                        "state-layer flex h-12 w-12 items-center justify-center text-xl",
+                        selected
+                          ? "bg-m3-secondary-container text-m3-on-secondary-container"
+                          : "bg-m3-surface-container-highest"
+                      )}
+                      animate={{ borderRadius: selected ? 24 : 14, scale: selected ? 1.06 : 1 }}
+                      whileTap={{ scale: 0.9 }}
+                      transition={spatialFast}
+                    >
+                      {emoji}
+                    </motion.button>
+                  );
+                })}
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setShowImageCropper("icon")}>
+                <ImageIcon aria-hidden="true" />
+                Utiliser une image personnalisée
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </fieldset>
+
+      {/* Image de couverture */}
+      <fieldset className="space-y-3">
+        <div className="flex items-center justify-between">
+          <legend className="type-label-l text-m3-on-surface-variant">
+            Image de couverture <span className="opacity-70">(optionnel)</span>
+          </legend>
+          {coverImage && (
+            <Button variant="ghost" size="sm" className="text-m3-error" onClick={() => setCoverImage(null)}>
+              <X aria-hidden="true" />
+              Supprimer
+            </Button>
+          )}
+        </div>
+
+        <AnimatePresence mode="wait">
+          {showImageCropper === "cover" ? (
+            <motion.div key="cropper" className="overflow-hidden" {...reveal}>
+              <ImageCropper
+                aspectRatio={3 / 4}
+                title="Choisir une image de couverture"
+                onImageCropped={(url) => {
+                  setCoverImage(url);
+                  setShowImageCropper(null);
+                }}
+                onCancel={() => setShowImageCropper(null)}
+              />
+            </motion.div>
+          ) : coverImage ? (
+            <motion.div key="preview" className="flex items-start gap-4" {...fade}>
+              <ImagePreview src={coverImage} onRemove={() => setCoverImage(null)} shape="book" className="h-[106px] w-20" />
+              <span className="mt-2 type-body-m text-m3-on-surface-variant">Couverture personnalisée</span>
+            </motion.div>
+          ) : (
+            <motion.div key="button" {...fade}>
+              <button
+                type="button"
+                onClick={() => setShowImageCropper("cover")}
+                className="state-layer flex h-14 w-full items-center justify-center gap-2 rounded-[16px] border-2 border-dashed border-m3-outline-variant type-label-l text-m3-on-surface-variant transition-[border-color,border-radius] duration-300 hover:rounded-[28px] hover:border-m3-outline"
+              >
+                <ImageIcon className="h-[18px] w-[18px]" aria-hidden="true" />
+                Ajouter une image de couverture
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </fieldset>
+
+      {/* Couleur */}
+      <fieldset className="space-y-3">
+        <legend className="mb-3 type-label-l text-m3-on-surface-variant">
+          Couleur {coverImage && <span className="opacity-70">(visible si pas d&apos;image)</span>}
+        </legend>
+        <div className="flex gap-3" role="radiogroup" aria-label="Couleur du classeur">
+          {BINDER_COLORS.map((c) => {
+            const selected = color === c;
+            const tone = binderTone(c);
+            return (
+              <motion.button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={tone.label}
+                onClick={() => setColor(c)}
+                disabled={!!coverImage}
+                className={cn(
+                  "flex h-12 w-12 items-center justify-center border disabled:opacity-40",
+                  tone.cover,
+                  selected ? "border-transparent ring-2 ring-m3-primary ring-offset-2 ring-offset-m3-surface-container-high" : "border-m3-outline-variant"
+                )}
+                animate={{ borderRadius: selected ? 16 : 24 }}
+                whileTap={{ scale: 0.9 }}
+                transition={spatialFast}
+              >
+                <AnimatePresence>
+                  {selected && (
+                    <motion.span
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0, opacity: 0 }}
+                      transition={spatialFast}
+                    >
+                      <Check className="h-5 w-5" aria-hidden="true" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            );
+          })}
+        </div>
+      </fieldset>
+    </div>
+  );
+}

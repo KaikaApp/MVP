@@ -1,391 +1,268 @@
 "use client";
 
+/**
+ * Échange SOS de 30 minutes, en temps réel (sos_messages, sos_rooms).
+ * Anonyme : aucun prénom n'est affiché.
+ */
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Send,
-  Clock,
-  Flag,
-  Ban,
-  PhoneOff,
-  AlertTriangle,
-  ExternalLink,
-  X,
-  MoreVertical,
-} from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Ban, Clock, Flag, MoreVertical, PhoneOff, Send } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { spatialFast, effectsDefault } from "@/components/m3";
+import { useEscapeKey } from "@/lib/hooks/use-escape-key";
 import { useSOSStore } from "@/lib/stores/sos";
-import { 
-  formatDuration, 
-  SOS_CONFIG, 
-  SOS_MESSAGES,
-  type SOSReportReason,
+import {
+  SOS_MESSAGE_MAX_LENGTH,
+  formatCountdown,
+  intentEmoji,
+  intentLabel,
+  secondsLeft,
 } from "@/lib/sos/types";
-import { createClient } from "@/lib/supabase/client";
+import { BlockAuthorDialog } from "@/components/fables/FableAnswers";
+import { SOSReportDialog } from "./SOSReportDialog";
+import { SOSBreathingButton } from "./SOSSupport";
 
-interface SOSChatProps {
-  onEnd: () => void;
-}
-
-export function SOSChat({ onEnd }: SOSChatProps) {
-  const [message, setMessage] = useState("");
-  const [showActions, setShowActions] = useState(false);
-  const [showReportModal, setShowReportModal] = useState(false);
-  const [reportReason, setReportReason] = useState<SOSReportReason | null>(null);
-  const [reportDescription, setReportDescription] = useState("");
-  const [userId, setUserId] = useState<string | null>(null);
-  
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-
+export function SOSChat() {
   const {
+    room,
+    userId,
     messages,
-    currentConversation,
-    partnerDisplayName,
-    conversationDuration,
-    showResources,
+    busy,
+    error,
     sendMessage,
-    endConversation,
-    reportUser,
-    blockUser,
-    subscribeToMessages,
-    subscribeToConversation,
-    startDurationTimer,
-    loading,
+    closeRoom,
+    expireRoom,
+    reportRoom,
+    blockPartner,
+    subscribeToRoom,
   } = useSOSStore();
+  const [draft, setDraft] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [remaining, setRemaining] = useState(() => (room ? secondsLeft(room) : 0));
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEscapeKey(menuOpen, () => setMenuOpen(false));
 
-  // Récupérer l'ID utilisateur
+  useEffect(() => subscribeToRoom(), [subscribeToRoom, room?.id]);
+
+  // Compte à rebours ; l'échange se ferme seul au bout de 30 minutes.
   useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setUserId(user.id);
-    });
-  }, []);
+    if (!room) return;
+    const t = setInterval(() => {
+      const left = secondsLeft(room);
+      setRemaining(left);
+      if (left === 0) {
+        clearInterval(t);
+        void expireRoom();
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [room, expireRoom]);
 
-  // Subscriptions
   useEffect(() => {
-    const unsubMessages = subscribeToMessages();
-    const unsubConv = subscribeToConversation();
-    const stopTimer = startDurationTimer();
-
-    return () => {
-      unsubMessages();
-      unsubConv();
-      stopTimer();
-    };
-  }, [subscribeToMessages, subscribeToConversation, startDurationTimer]);
-
-  // Auto-scroll
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+
+  if (!room) return null;
+  const isOwner = room.owner_id === userId;
+
   const handleSend = async () => {
-    if (!message.trim()) return;
-    
-    const success = await sendMessage(message.trim());
-    if (success) {
-      setMessage("");
+    if (!draft.trim()) return;
+    if (await sendMessage(draft)) {
+      setDraft("");
       inputRef.current?.focus();
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
-
-  const handleEndConversation = async () => {
-    await endConversation();
-    onEnd();
-  };
-
-  const handleReport = async () => {
-    if (!reportReason) return;
-    
-    await reportUser(reportReason, reportDescription || undefined);
-    setShowReportModal(false);
-    onEnd();
-  };
-
-  const handleBlock = async () => {
-    await blockUser();
-    onEnd();
-  };
-
-  const isOwnMessage = (senderId: string) => senderId === userId;
-
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-cream-50 to-white rounded-2xl overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-cream-200 bg-white/80 backdrop-blur-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-lilas-200 to-dusty/30 flex items-center justify-center">
-            <span className="text-lg">💜</span>
-          </div>
-          <div>
-            <p className="font-medium text-text-primary">
-              {partnerDisplayName || "Oreille bienveillante"}
+    <div className="flex h-full flex-col overflow-hidden rounded-[28px] bg-m3-surface-container-low text-m3-on-surface">
+      <div className="flex items-center justify-between gap-3 border-b border-m3-outline-variant bg-m3-surface-container px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-m3-secondary-container text-lg"
+            aria-hidden="true"
+          >
+            {intentEmoji(room.intent)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate type-title-m">
+              {isOwner ? "Votre écoutant·e" : "La personne que vous écoutez"}
             </p>
-            <div className="flex items-center gap-1 text-xs text-text-muted">
-              <Clock className="w-3 h-3" />
-              <span>{formatDuration(conversationDuration)}</span>
-            </div>
+            <p className="truncate type-body-s text-m3-on-surface-variant">{intentLabel(room.intent)}</p>
           </div>
         </div>
 
-        <div className="relative">
-          <button
-            onClick={() => setShowActions(!showActions)}
-            className="p-2 rounded-lg hover:bg-cream-100 text-text-muted transition-colors"
-          >
-            <MoreVertical className="w-5 h-5" />
-          </button>
-
-          <AnimatePresence>
-            {showActions && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: -10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                className="absolute right-0 top-12 w-56 bg-white rounded-xl shadow-premium border border-cream-200 py-2 z-50"
-              >
-                <button
-                  onClick={handleEndConversation}
-                  className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-text-secondary hover:bg-cream-50 transition-colors"
-                >
-                  <PhoneOff className="w-4 h-4" />
-                  <span>Terminer la conversation</span>
-                </button>
-                <div className="border-t border-cream-200 my-1" />
-                <button
-                  onClick={() => {
-                    setShowActions(false);
-                    setShowReportModal(true);
-                  }}
-                  className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-amber-600 hover:bg-amber-50 transition-colors"
-                >
-                  <Flag className="w-4 h-4" />
-                  <span>Signaler</span>
-                </button>
-                <button
-                  onClick={handleBlock}
-                  className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors"
-                >
-                  <Ban className="w-4 h-4" />
-                  <span>Bloquer et quitter</span>
-                </button>
-              </motion.div>
+        <div className="flex items-center gap-1">
+          <span
+            className={cn(
+              "inline-flex h-8 items-center gap-1 rounded-full px-3 type-label-m tabular-nums",
+              remaining < 300 ? "bg-m3-error-container text-m3-on-error-container" : "bg-m3-surface-container-high"
             )}
-          </AnimatePresence>
-        </div>
-      </div>
-
-      {/* Disclaimer */}
-      <div className="px-4 py-3 bg-amber-50/60 border-b border-amber-100">
-        <p className="text-xs text-amber-700 text-center">
-          {SOS_MESSAGES.charter.disclaimer}
-        </p>
-      </div>
-
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((msg) => (
-          <motion.div
-            key={msg.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`flex ${isOwnMessage(msg.sender_id) ? "justify-end" : "justify-start"}`}
+            aria-label={`Temps restant : ${formatCountdown(remaining)}`}
           >
-            {msg.is_system_message ? (
-              <div className="flex items-center gap-2 text-sm text-text-muted italic px-4 py-2 bg-cream-100/50 rounded-lg">
-                <span>💜</span>
-                <span>{msg.content}</span>
-              </div>
-            ) : (
-              <div
-                className={`max-w-[80%] px-4 py-3 rounded-2xl ${
-                  isOwnMessage(msg.sender_id)
-                    ? "bg-gradient-to-br from-dusty to-plum-400 text-white rounded-br-md"
-                    : "bg-white border border-cream-200 text-text-primary rounded-bl-md"
-                }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                <p className={`text-xs mt-1 ${
-                  isOwnMessage(msg.sender_id) ? "text-white/70" : "text-text-light"
-                }`}>
-                  {new Date(msg.created_at).toLocaleTimeString("fr-FR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </p>
-              </div>
-            )}
-          </motion.div>
-        ))}
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Ressources d'urgence */}
-      <AnimatePresence>
-        {showResources && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="px-4 py-4 bg-rose-50 border-t border-rose-200">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-rose-500 flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-rose-700 mb-2">
-                    {SOS_CONFIG.EMERGENCY_RESOURCES.title}
-                  </p>
-                  <p className="text-xs text-rose-600 mb-3">
-                    {SOS_CONFIG.EMERGENCY_RESOURCES.message}
-                  </p>
-                  <div className="space-y-2">
-                    {SOS_CONFIG.EMERGENCY_RESOURCES.links.map((resource) => (
-                      <a
-                        key={resource.phone}
-                        href={`tel:${resource.phone.replace(/\s/g, "")}`}
-                        className="flex items-center justify-between p-2 bg-white rounded-lg hover:bg-rose-100 transition-colors"
-                      >
-                        <div>
-                          <p className="text-sm font-medium text-rose-700">
-                            {resource.name}
-                          </p>
-                          <p className="text-xs text-rose-500">
-                            {resource.description}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1 text-rose-600">
-                          <span className="text-sm font-mono font-semibold">
-                            {resource.phone}
-                          </span>
-                          <ExternalLink className="w-4 h-4" />
-                        </div>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Input */}
-      <div className="p-4 border-t border-cream-200 bg-white">
-        <div className="flex items-end gap-3">
-          <textarea
-            ref={inputRef}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Écris ton message..."
-            rows={1}
-            className="flex-1 resize-none px-4 py-3 rounded-xl bg-cream-50 border border-cream-200 text-text-primary placeholder:text-text-light focus:outline-none focus:ring-2 focus:ring-dusty/30 focus:border-dusty transition-all"
-            style={{ minHeight: 48, maxHeight: 120 }}
-          />
-          <motion.button
-            onClick={handleSend}
-            disabled={!message.trim() || loading}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="w-12 h-12 rounded-xl bg-gradient-to-br from-dusty to-plum-400 text-white flex items-center justify-center shadow-rose disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Send className="w-5 h-5" />
-          </motion.button>
-        </div>
-      </div>
-
-      {/* Modal de signalement */}
-      <AnimatePresence>
-        {showReportModal && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowReportModal(false)}
-              className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto bg-white rounded-2xl shadow-premium z-50 overflow-hidden"
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            {formatCountdown(remaining)}
+          </span>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Options de l'échange"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="state-layer flex h-12 w-12 items-center justify-center rounded-full text-m3-on-surface-variant"
             >
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-display text-text-primary">
-                    Signaler cette conversation
-                  </h3>
-                  <button
-                    onClick={() => setShowReportModal(false)}
-                    className="p-2 rounded-lg hover:bg-cream-100 text-text-muted"
+              <MoreVertical className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <AnimatePresence>
+              {menuOpen && (
+                <motion.div
+                  role="menu"
+                  initial={{ opacity: 0, scale: 0.95, y: -8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -8 }}
+                  transition={{ scale: spatialFast, y: spatialFast, opacity: effectsDefault }}
+                  style={{ transformOrigin: "top right" }}
+                  className="absolute right-0 top-14 z-50 w-64 overflow-hidden rounded-[16px] bg-m3-surface-container py-2 elev-2"
+                >
+                  <MenuItem
+                    icon={<PhoneOff className="h-5 w-5" aria-hidden="true" />}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void closeRoom();
+                    }}
                   >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <p className="text-sm text-text-muted mb-4">
-                  Choisis le motif du signalement. La conversation sera terminée après le signalement.
-                </p>
-
-                <div className="space-y-2 mb-4">
-                  {(Object.entries(SOS_MESSAGES.reportReasons) as [SOSReportReason, string][]).map(
-                    ([key, label]) => (
-                      <button
-                        key={key}
-                        onClick={() => setReportReason(key)}
-                        className={`w-full text-left px-4 py-3 rounded-xl border transition-all ${
-                          reportReason === key
-                            ? "border-rose-400 bg-rose-50 text-rose-700"
-                            : "border-cream-200 hover:border-cream-300 text-text-secondary"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                <textarea
-                  value={reportDescription}
-                  onChange={(e) => setReportDescription(e.target.value)}
-                  placeholder="Décris brièvement ce qui s'est passé (optionnel)..."
-                  rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-cream-50 border border-cream-200 text-text-primary placeholder:text-text-light focus:outline-none focus:ring-2 focus:ring-rose-200 focus:border-rose-300 resize-none mb-4"
-                />
-
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setShowReportModal(false)}
-                    className="flex-1 px-4 py-3 rounded-full border border-cream-300 text-text-secondary text-sm font-medium hover:bg-cream-100 transition-colors"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    onClick={handleReport}
-                    disabled={!reportReason || loading}
-                    className="flex-1 px-4 py-3 rounded-full bg-rose-500 text-white text-sm font-medium hover:bg-rose-600 transition-colors disabled:opacity-50"
+                    Terminer l&apos;échange
+                  </MenuItem>
+                  <div className="my-1 border-t border-m3-outline-variant" role="separator" />
+                  <MenuItem
+                    icon={<Flag className="h-5 w-5 text-m3-tertiary" aria-hidden="true" />}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setReporting(true);
+                    }}
                   >
                     Signaler
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </>
+                  </MenuItem>
+                  <MenuItem
+                    icon={<Ban className="h-5 w-5 text-m3-error" aria-hidden="true" />}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setBlocking(true);
+                    }}
+                  >
+                    Bloquer et terminer
+                  </MenuItem>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+        <p className="mx-auto max-w-sm rounded-[16px] bg-m3-surface-container px-4 py-3 text-center type-body-s text-m3-on-surface-variant">
+          {isOwner
+            ? "Quelqu'un est là pour vous écouter. Prenez votre temps."
+            : "Écoutez sans juger. En cas de danger, orientez vers le 3114 ou le 15."}
+        </p>
+        {messages.map((m) => {
+          const mine = m.owner_id === userId;
+          return (
+            <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+              <p
+                className={cn(
+                  "max-w-[80%] whitespace-pre-wrap rounded-[20px] px-4 py-2.5 type-body-l",
+                  mine
+                    ? "rounded-br-[6px] bg-m3-primary text-m3-on-primary"
+                    : "rounded-bl-[6px] bg-m3-surface-container-high text-m3-on-surface"
+                )}
+              >
+                {m.content}
+              </p>
+            </div>
+          );
+        })}
+        <div ref={endRef} />
+      </div>
+
+      <div className="border-t border-m3-outline-variant bg-m3-surface-container px-3 py-3">
+        <div className="mb-2 flex justify-center">
+          <SOSBreathingButton variant="ghost" />
+        </div>
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+            rows={1}
+            maxLength={SOS_MESSAGE_MAX_LENGTH}
+            placeholder="Écrivez votre message…"
+            aria-label="Votre message"
+            className="max-h-32 min-h-12 flex-1 resize-none rounded-[24px] bg-m3-surface-container-high px-4 py-3 type-body-l text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none focus-visible:outline-2 focus-visible:outline-m3-primary"
+          />
+          <button
+            type="button"
+            onClick={() => void handleSend()}
+            disabled={!draft.trim() || busy}
+            aria-label="Envoyer"
+            className="state-layer flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-m3-primary text-m3-on-primary disabled:opacity-40"
+          >
+            <Send className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {reporting && <SOSReportDialog onClose={() => setReporting(false)} onSubmit={reportRoom} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {blocking && (
+          <BlockAuthorDialog
+            labelledBy="sos-block-title"
+            onCancel={() => setBlocking(false)}
+            onConfirm={async () => {
+              await blockPartner();
+              setBlocking(false);
+            }}
+          />
         )}
       </AnimatePresence>
     </div>
   );
 }
 
-
-
-
+function MenuItem({
+  icon,
+  onClick,
+  children,
+}: {
+  icon: React.ReactNode;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="state-layer flex h-12 w-full items-center gap-3 px-4 type-label-l text-m3-on-surface"
+    >
+      {icon}
+      <span>{children}</span>
+    </button>
+  );
+}

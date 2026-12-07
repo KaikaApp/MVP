@@ -3,9 +3,10 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, Calendar } from "lucide-react";
+import { Calendar, CalendarDays } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
-import { WeeklyRecapList, ExportButton } from "@/components/complice";
+import { PageHeader, ShapeBadge, enterUp } from "@/components/m3";
+import { WeeklyRecapList, ExportButton, CompliceHistory } from "@/components/complice";
 import { useCompliceData } from "@/lib/stores/complice";
 
 export default function CompliceRecapPage() {
@@ -20,72 +21,50 @@ export default function CompliceRecapPage() {
   }, [uiState, router]);
 
   return (
-    <AnimatedPage className="px-4 py-8 sm:px-6 lg:px-8 max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <motion.button
-            onClick={() => router.push("/complice")}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="w-10 h-10 rounded-full bg-white/60 border border-cream-200/50 flex items-center justify-center text-text-muted hover:text-text-secondary transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </motion.button>
-          <div>
-            <h1 className="page-title">
-              Récapitulatifs
-            </h1>
-            <p className="text-sm text-text-muted">
-              Votre historique hebdomadaire
-            </p>
-          </div>
-        </div>
+    <AnimatedPage className="mx-auto max-w-2xl">
+      <PageHeader
+        onBack={() => router.push("/complice")}
+        backLabel="Retour à Complice"
+        icon={<CalendarDays className="h-6 w-6" aria-hidden="true" />}
+        shape="clover4"
+        tone="tertiary"
+        title="Récapitulatifs"
+        subtitle="Votre historique hebdomadaire"
+        actions={<ExportButton />}
+      />
 
-        <motion.div
-          initial={{ opacity: 0, x: 10 }}
-          animate={{ opacity: 1, x: 0 }}
-        >
-          <ExportButton />
-        </motion.div>
-      </div>
+      {/* Historique jour par jour */}
+      <motion.div {...enterUp(0.05)}>
+        <CompliceHistory />
+      </motion.div>
 
       {/* Liste des récaps */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
+      <motion.div {...enterUp(0.1)}>
         <WeeklyRecapList />
       </motion.div>
 
       {/* Info */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="mt-8 p-4 rounded-xl bg-cream-100/50 border border-cream-200/50"
+      <motion.aside
+        {...enterUp(0.3)}
+        className="mt-8 rounded-[24px] bg-m3-surface-container p-5"
+        aria-label="À propos des récaps"
       >
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-gold-100 to-gold-200 flex items-center justify-center flex-shrink-0">
-            <Calendar className="w-4 h-4 text-gold-500" />
-          </div>
+        <div className="flex items-start gap-4">
+          <ShapeBadge shape="cookie6" tone="tertiary" className="h-10 w-10">
+            <Calendar className="h-5 w-5" aria-hidden="true" />
+          </ShapeBadge>
           <div>
-            <p className="text-sm text-text-secondary font-medium mb-1">
+            <p className="mb-1 type-title-s text-m3-on-surface">
               À propos des récaps
             </p>
-            <p className="text-xs text-text-muted leading-relaxed">
+            <p className="type-body-m text-m3-on-surface-variant">
               Chaque dimanche, vous recevez un récap de votre semaine d&apos;écriture.
-              Les statistiques sont partagées, mais le contenu de vos écrits reste
-              strictement privé.
+              Les statistiques sont partagées ; le texte de chacun ne se dévoile à
+              l&apos;autre que les jours où vous avez écrit tous les deux.
             </p>
           </div>
         </div>
-      </motion.div>
+      </motion.aside>
     </AnimatedPage>
   );
 }
-
-
-
-

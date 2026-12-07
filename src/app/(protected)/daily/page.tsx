@@ -4,9 +4,13 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useDailyJournalStore } from "@/lib/stores/daily-journal";
+import { useNotesStore } from "@/lib/stores/notes";
+import { localDayKey } from "@/lib/notes/model";
+import { streaksFromDays } from "@/lib/notes/stats";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { Calendar } from "@/components/app/calendar";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/m3/ui/card";
+import { PageHeader, StatTile, enterUp, spatialFast, spatialSlow } from "@/components/m3";
 import { 
   CalendarDays, 
   PenLine, 
@@ -22,14 +26,22 @@ export default function DailyJournalPage() {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   });
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split("T")[0]
-  );
+  const [selectedDate, setSelectedDate] = useState<string>(() => localDayKey());
 
   const loading = useDailyJournalStore((state) => state.loading);
+  const notesLoaded = useNotesStore((state) => state.loaded);
+  // Jour local courant, fixé au montage (pas d'horloge lue pendant le rendu).
+  const [selectedToday] = useState(() => localDayKey());
   const entries = useDailyJournalStore((state) => state.entries);
   const fetchEntriesByMonth = useDailyJournalStore((state) => state.fetchEntriesByMonth);
   const getDaysWithEntries = useDailyJournalStore((state) => state.getDaysWithEntries);
+
+  const fetchEntries = useDailyJournalStore((state) => state.fetchEntries);
+
+  // Données fraîches à l'ouverture (écritures faites sur le mobile entre-temps).
+  useEffect(() => {
+    void fetchEntries();
+  }, [fetchEntries]);
 
   useEffect(() => {
     fetchEntriesByMonth(currentDate.year, currentDate.month);
@@ -37,57 +49,22 @@ export default function DailyJournalPage() {
 
   const daysWithEntries = getDaysWithEntries(currentDate.year, currentDate.month);
 
-  // Calculer les stats
+  // Statistiques des jours de journal (une note par jour), en jours locaux.
   const stats = useMemo(() => {
-    const today = new Date().toISOString().split("T")[0];
     const currentMonthEntries = daysWithEntries.length;
     const totalEntries = entries.length;
-    
-    // Calculer la série actuelle (jours consécutifs)
-    let currentStreak = 0;
-    const sortedDates = [...daysWithEntries].sort().reverse();
-    const checkDate = new Date(today);
-    
-    for (const entryDate of sortedDates) {
-      const checkDateString = checkDate.toISOString().split("T")[0];
-      if (entryDate === checkDateString) {
-        currentStreak++;
-        checkDate.setDate(checkDate.getDate() - 1);
-      } else if (entryDate < checkDateString) {
-        break;
-      }
-    }
-    
-    // Meilleure série
-    let bestStreak = 0;
-    let tempStreak = 0;
-    const uniqueDates = Array.from(new Set(entries.map(e => e.date)));
-    const allDates = uniqueDates.sort();
-    
-    for (let i = 0; i < allDates.length; i++) {
-      if (i === 0) {
-        tempStreak = 1;
-      } else {
-        const prevDate = new Date(allDates[i - 1]);
-        prevDate.setDate(prevDate.getDate() + 1);
-        
-        if (prevDate.toISOString().split("T")[0] === allDates[i]) {
-          tempStreak++;
-        } else {
-          bestStreak = Math.max(bestStreak, tempStreak);
-          tempStreak = 1;
-        }
-      }
-    }
-    bestStreak = Math.max(bestStreak, tempStreak);
-    
+    // Même calcul de série que l'accueil, appliqué aux jours du journal.
+    const streaks = streaksFromDays(
+      entries.map((e) => e.date),
+      selectedToday
+    );
     return {
       currentMonth: currentMonthEntries,
       total: totalEntries,
-      currentStreak,
-      bestStreak,
+      currentStreak: streaks.currentStreak,
+      bestStreak: streaks.bestStreak,
     };
-  }, [daysWithEntries, entries]);
+  }, [daysWithEntries, entries, selectedToday]);
 
   const handlePrevMonth = useCallback(() => {
     setCurrentDate((prev) => {
@@ -117,7 +94,7 @@ export default function DailyJournalPage() {
 
   const handleTodayClick = useCallback(() => {
     const today = new Date();
-    const todayString = today.toISOString().split("T")[0];
+    const todayString = localDayKey(today);
     setCurrentDate({ year: today.getFullYear(), month: today.getMonth() + 1 });
     setSelectedDate(todayString);
     router.push(`/daily/${todayString}`);
@@ -125,67 +102,53 @@ export default function DailyJournalPage() {
 
   return (
     <AnimatedPage>
-      {/* Header - Monochrome dusty-rose */}
-      <div className="mb-10">
-        <motion.div
-          className="flex items-center gap-4 mb-3"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-dusty-light to-dusty flex items-center justify-center shadow-soft">
-            <CalendarDays className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="page-title">
-              Journal Quotidien
-            </h1>
-          </div>
-        </motion.div>
-        <motion.p
-          className="text-base text-kaika-slate-500 ml-16"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          Une entrée par jour, chaque jour compte
-        </motion.p>
-      </div>
+      {/* En-tête */}
+      <PageHeader
+        icon={<CalendarDays className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie9"
+        tone="primary"
+        title="Journal Quotidien"
+        subtitle="Une entrée par jour, chaque jour compte"
+      />
 
-      {/* Quick action - Monochrome dusty-rose */}
-      <motion.div
-        className="mb-10"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-      >
+      {/* Action rapide : FAB étendu M3 */}
+      <motion.div className="mb-10" {...enterUp(0.12)}>
         <motion.button
+          type="button"
           onClick={handleTodayClick}
-          className="group w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl text-white font-semibold shadow-rose transition-all duration-300"
-          style={{ background: "linear-gradient(135deg, #c9a3ab 0%, #b38b94 50%, #8f6d75 100%)" }}
-          whileHover={{ scale: 1.02, y: -2 }}
-          whileTap={{ scale: 0.98 }}
+          className="m3-fab group flex h-16 w-full items-center justify-center gap-3 bg-m3-primary-container px-7 type-title-m text-m3-on-primary-container sm:w-auto"
+          initial="rest"
+          animate="rest"
+          whileHover="hover"
+          whileTap="press"
         >
-          <PenLine className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" />
+          <motion.span
+            className="flex"
+            variants={{ rest: { rotate: 0 }, hover: { rotate: -14 }, press: { rotate: 0 } }}
+            transition={spatialFast}
+          >
+            <PenLine className="h-6 w-6" aria-hidden="true" />
+          </motion.span>
           <span>Écrire pour aujourd&apos;hui</span>
-          <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
+          <motion.span
+            className="flex"
+            variants={{ rest: { x: 0 }, hover: { x: 4 }, press: { x: 8 } }}
+            transition={spatialFast}
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </motion.span>
         </motion.button>
       </motion.div>
 
-      {/* Main Layout - Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Calendar - Left column */}
-        <motion.div
-          className="lg:col-span-2"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          {loading ? (
-            <Card className="h-[500px] flex items-center justify-center">
+      {/* Grille principale */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+        {/* Calendrier */}
+        <motion.div className="lg:col-span-2" {...enterUp(0.2)}>
+          {loading && !notesLoaded ? (
+            <Card className="flex h-[500px] items-center justify-center" role="status">
               <div className="flex flex-col items-center gap-3">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-dusty"></div>
-                <p className="text-sm text-kaika-slate-500">Chargement du calendrier...</p>
+                <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-m3-secondary-container border-t-m3-primary" aria-hidden="true"></div>
+                <p className="type-body-m text-m3-on-surface-variant">Chargement du calendrier...</p>
               </div>
             </Card>
           ) : (
@@ -201,119 +164,98 @@ export default function DailyJournalPage() {
           )}
         </motion.div>
 
-        {/* Stats - Right column - Monochrome dusty-rose */}
+        {/* Statistiques */}
         <motion.div
-          className="space-y-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
+          className="space-y-3"
+          initial="hidden"
+          animate="show"
+          variants={{ show: { transition: { staggerChildren: 0.07, delayChildren: 0.28 } } }}
         >
-          {/* Current Streak */}
-          <Card className="border-dusty-light/30">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-dusty-dark/10 flex items-center justify-center">
-                  <Flame className="w-5 h-5 text-dusty-dark" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-medium text-kaika-slate-500">Série actuelle</h3>
-                  <p className="text-2xl font-bold text-kaika-slate-800">
-                    {stats.currentStreak}
-                    <span className="text-base font-normal text-kaika-slate-500 ml-1">
-                      {stats.currentStreak === 1 ? "jour" : "jours"}
-                    </span>
-                  </p>
-                </div>
-              </div>
+          {/* Série actuelle */}
+          <motion.div variants={statItem}>
+            <StatTile
+              icon={<Flame className="h-5 w-5" aria-hidden="true" />}
+              shape="cookie9"
+              tone="tertiary"
+              label="Série actuelle"
+              value={stats.currentStreak}
+              unit={stats.currentStreak === 1 ? "jour" : "jours"}
+            >
               {stats.currentStreak > 0 && (
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  className="text-xs text-dusty-dark font-medium"
+                <motion.span
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={spatialFast}
+                  className="inline-flex rounded-full bg-m3-tertiary-container px-3 py-1 type-label-m text-m3-on-tertiary-container"
                 >
                   Continue comme ça !
-                </motion.div>
+                </motion.span>
               )}
-            </CardContent>
-          </Card>
+            </StatTile>
+          </motion.div>
 
-          {/* This Month */}
-          <Card className="border-dusty-light/30">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-dusty/10 flex items-center justify-center">
-                  <CalendarDays className="w-5 h-5 text-dusty" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-medium text-kaika-slate-500">Ce mois-ci</h3>
-                  <p className="text-2xl font-bold text-kaika-slate-800">
-                    {stats.currentMonth}
-                    <span className="text-base font-normal text-kaika-slate-500 ml-1">
-                      {stats.currentMonth === 1 ? "entrée" : "entrées"}
-                    </span>
-                  </p>
-                </div>
-              </div>
-              <div className="w-full bg-kaika-slate-100 rounded-full h-2 overflow-hidden">
+          {/* Ce mois-ci */}
+          <motion.div variants={statItem}>
+            <StatTile
+              icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />}
+              shape="clover4"
+              tone="primary"
+              label="Ce mois-ci"
+              value={stats.currentMonth}
+              unit={stats.currentMonth === 1 ? "entrée" : "entrées"}
+            >
+              <div
+                className="h-2 w-full overflow-hidden rounded-full bg-m3-secondary-container"
+                role="progressbar"
+                aria-label="Entrées ce mois-ci"
+                aria-valuemin={0}
+                aria-valuemax={31}
+                aria-valuenow={stats.currentMonth}
+              >
                 <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${(stats.currentMonth / 31) * 100}%` }}
-                  transition={{ delay: 0.7, duration: 0.8 }}
-                  className="h-full bg-gradient-to-r from-dusty-light to-dusty-dark rounded-full"
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: Math.min(1, stats.currentMonth / 31) }}
+                  transition={{ ...spatialSlow, delay: 0.5 }}
+                  className="h-full origin-left rounded-full bg-m3-primary"
                 />
               </div>
-            </CardContent>
-          </Card>
+            </StatTile>
+          </motion.div>
 
-          {/* Total Entries */}
-          <Card className="border-dusty-light/30">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-dusty-light/20 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-dusty-light" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-medium text-kaika-slate-500">Total</h3>
-                  <p className="text-2xl font-bold text-kaika-slate-800">
-                    {stats.total}
-                    <span className="text-base font-normal text-kaika-slate-500 ml-1">
-                      {stats.total === 1 ? "entrée" : "entrées"}
-                    </span>
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Total */}
+          <motion.div variants={statItem}>
+            <StatTile
+              icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+              shape="puffy"
+              tone="secondary"
+              label="Total"
+              value={stats.total}
+              unit={stats.total === 1 ? "entrée" : "entrées"}
+            />
+          </motion.div>
 
-          {/* Best Streak */}
+          {/* Meilleure série */}
           {stats.bestStreak > 0 && (
-            <Card className="border-dusty-light/30">
-              <CardContent className="p-5">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-dusty-dark/10 flex items-center justify-center">
-                    <Target className="w-5 h-5 text-dusty-dark" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-kaika-slate-500">Meilleure série</h3>
-                    <p className="text-2xl font-bold text-kaika-slate-800">
-                      {stats.bestStreak}
-                      <span className="text-base font-normal text-kaika-slate-500 ml-1">
-                        {stats.bestStreak === 1 ? "jour" : "jours"}
-                      </span>
-                    </p>
-                  </div>
-                </div>
+            <motion.div variants={statItem}>
+              <StatTile
+                icon={<Target className="h-5 w-5" aria-hidden="true" />}
+                shape="cookie6"
+                tone="success"
+                label="Meilleure série"
+                value={stats.bestStreak}
+                unit={stats.bestStreak === 1 ? "jour" : "jours"}
+              >
                 {stats.currentStreak === stats.bestStreak && stats.currentStreak > 0 && (
-                  <motion.div
+                  <motion.span
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="text-xs text-dusty-dark font-medium"
+                    className="inline-flex rounded-full bg-m3-success-container px-3 py-1 type-label-m text-m3-on-success-container"
                   >
                     Record personnel !
-                  </motion.div>
+                  </motion.span>
                 )}
-              </CardContent>
-            </Card>
+              </StatTile>
+            </motion.div>
           )}
         </motion.div>
       </div>
@@ -321,5 +263,8 @@ export default function DailyJournalPage() {
   );
 }
 
-
-
+/** Entrée en cascade des tuiles de statistiques. */
+const statItem = {
+  hidden: { opacity: 0, y: 20, scale: 0.97 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { y: spatialSlow, scale: spatialSlow, opacity: { duration: 0.3 } } },
+};

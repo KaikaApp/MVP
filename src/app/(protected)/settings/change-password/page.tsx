@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/m3/ui/button";
+import { Input } from "@/components/m3/ui/input";
+import { Label } from "@/components/m3/ui/label";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/m3/ui/card";
 import { AnimatedPage } from "@/components/app/animated-page";
-import { ArrowLeft, Check, Lock, Eye, EyeOff } from "lucide-react";
+import { IconButton, PageHeader, ShapeBadge, enterUp, spatialFast } from "@/components/m3";
+import { Check, Lock, Eye, EyeOff, KeyRound } from "lucide-react";
 import { translateAuthError } from "@/lib/auth-error-fr";
 
 export default function ChangePasswordPage() {
@@ -101,155 +102,166 @@ export default function ChangePasswordPage() {
 
   if (success) {
     return (
-      <AnimatedPage className="w-full max-w-md mx-auto">
-        <Card className="shadow-premium border-white/30">
-          <CardContent className="pt-8 pb-8 text-center">
-            <motion.div
-              className="mx-auto w-16 h-16 rounded-full bg-kaika-mint-100 flex items-center justify-center mb-4"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 300 }}
-            >
-              <Check className="w-8 h-8 text-kaika-mint-600" />
-            </motion.div>
-            <h2 className="text-xl font-semibold text-kaika-slate-800 mb-2">
-              Mot de passe modifié !
-            </h2>
-            <p className="text-kaika-slate-500 mb-6">
-              Ton mot de passe a été modifié avec succès. Tu vas être redirigé vers les paramètres.
-            </p>
-          </CardContent>
-        </Card>
+      <AnimatedPage className="mx-auto w-full max-w-md">
+        <motion.div {...enterUp(0.05)}>
+          <Card>
+            <CardContent className="py-10 text-center" role="status">
+              <motion.div
+                className="mx-auto mb-5 flex h-20 w-20 items-center justify-center"
+                initial={{ scale: 0, rotate: -90 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={spatialFast}
+              >
+                <ShapeBadge shape="cookie9" tone="success" className="h-20 w-20">
+                  <Check className="h-9 w-9" aria-hidden="true" />
+                </ShapeBadge>
+              </motion.div>
+              <h2 className="mb-2 type-headline-s text-m3-on-surface">
+                Mot de passe modifié !
+              </h2>
+              <p className="type-body-l text-m3-on-surface-variant">
+                Ton mot de passe a été modifié avec succès. Tu vas être redirigé vers les paramètres.
+              </p>
+            </CardContent>
+          </Card>
+        </motion.div>
       </AnimatedPage>
     );
   }
 
+  const fields = [
+    {
+      id: "currentPassword",
+      label: "Mot de passe actuel",
+      value: currentPassword,
+      set: setCurrentPassword,
+      shown: showCurrentPassword,
+      toggle: () => setShowCurrentPassword(!showCurrentPassword),
+      autoComplete: "current-password",
+    },
+    {
+      id: "newPassword",
+      label: "Nouveau mot de passe",
+      value: newPassword,
+      set: setNewPassword,
+      shown: showNewPassword,
+      toggle: () => setShowNewPassword(!showNewPassword),
+      autoComplete: "new-password",
+      help: "Minimum 6 caractères",
+    },
+    {
+      id: "confirmPassword",
+      label: "Confirmer le nouveau mot de passe",
+      value: confirmPassword,
+      set: setConfirmPassword,
+      shown: showConfirmPassword,
+      toggle: () => setShowConfirmPassword(!showConfirmPassword),
+      autoComplete: "new-password",
+    },
+  ];
+
   return (
-    <AnimatedPage className="w-full max-w-md mx-auto">
-      <Card className="shadow-premium border-white/30">
-        <CardHeader className="text-center pb-2">
-          <CardTitle className="text-2xl">Changer mon mot de passe</CardTitle>
-          <CardDescription>
-            Entre ton mot de passe actuel et ton nouveau mot de passe
-          </CardDescription>
-        </CardHeader>
-        
-        <form onSubmit={handleChangePassword}>
-          <CardContent className="space-y-4">
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm"
+    <AnimatedPage className="mx-auto w-full max-w-md">
+      <PageHeader
+        backHref="/settings"
+        backLabel="Retour aux paramètres"
+        title="Mot de passe"
+        className="mb-6"
+      />
+
+      <motion.div {...enterUp(0.12)}>
+        <Card>
+          <CardHeader className="items-center pb-2 text-center">
+            <motion.div initial="rest" animate="rest" whileHover="hover" className="mb-2">
+              <ShapeBadge shape="clover4" tone="success" className="h-14 w-14">
+                <KeyRound className="h-6 w-6" aria-hidden="true" />
+              </ShapeBadge>
+            </motion.div>
+            <CardTitle className="type-headline-s">Changer mon mot de passe</CardTitle>
+            <CardDescription>
+              Entre ton mot de passe actuel et ton nouveau mot de passe
+            </CardDescription>
+          </CardHeader>
+
+          <form onSubmit={handleChangePassword}>
+            <CardContent className="space-y-5 pt-4">
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-[20px] bg-m3-error-container px-4 py-3 type-body-m text-m3-on-error-container"
+                  role="alert"
+                >
+                  {error}
+                </motion.div>
+              )}
+
+              {fields.map((f) => (
+                <div key={f.id} className="space-y-2">
+                  <Label htmlFor={f.id}>{f.label}</Label>
+                  <div className="relative">
+                    <Input
+                      id={f.id}
+                      type={f.shown ? "text" : "password"}
+                      placeholder="••••••••"
+                      value={f.value}
+                      onChange={(e) => f.set(e.target.value)}
+                      icon={<Lock className="h-[18px] w-[18px]" aria-hidden="true" />}
+                      autoComplete={f.autoComplete}
+                      aria-describedby={f.help ? `${f.id}-help` : undefined}
+                      className="pr-14"
+                      required
+                    />
+                    <div className="absolute inset-y-0 right-2 flex items-center">
+                      <IconButton
+                        label={f.shown ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                        aria-pressed={f.shown}
+                        onClick={f.toggle}
+                      >
+                        {f.shown ? <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" /> : <Eye className="h-[18px] w-[18px]" aria-hidden="true" />}
+                      </IconButton>
+                    </div>
+                  </div>
+                  {f.help && (
+                    <p id={`${f.id}-help`} className="px-4 type-body-s text-m3-on-surface-variant">
+                      {f.help}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+
+            <CardFooter className="flex flex-col gap-3">
+              <Button
+                type="submit"
+                variant="default"
+                size="lg"
+                className="w-full"
+                loading={loading}
               >
-                {error}
-              </motion.div>
-            )}
+                Modifier le mot de passe
+              </Button>
 
-            <div className="space-y-2">
-              <Label htmlFor="currentPassword">Mot de passe actuel</Label>
-              <div className="relative">
-                <Input
-                  id="currentPassword"
-                  type={showCurrentPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  icon={<Lock className="w-4 h-4" />}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-kaika-slate-400 hover:text-kaika-slate-600"
-                >
-                  {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="newPassword">Nouveau mot de passe</Label>
-              <div className="relative">
-                <Input
-                  id="newPassword"
-                  type={showNewPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  icon={<Lock className="w-4 h-4" />}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-kaika-slate-400 hover:text-kaika-slate-600"
-                >
-                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              <p className="text-xs text-kaika-slate-400">
-                Minimum 6 caractères
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirmer le nouveau mot de passe</Label>
-              <div className="relative">
-                <Input
-                  id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  icon={<Lock className="w-4 h-4" />}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-kaika-slate-400 hover:text-kaika-slate-600"
-                >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-          </CardContent>
-
-          <CardFooter className="flex flex-col gap-4">
-            <Button
-              type="submit"
-              variant="default"
-              size="lg"
-              className="w-full"
-              loading={loading}
-            >
-              Modifier le mot de passe
-            </Button>
-
-            <Link
-              href="/settings"
-              className="flex items-center justify-center gap-2 text-sm text-kaika-slate-500 hover:text-kaika-slate-700 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Retour aux paramètres
-            </Link>
-          </CardFooter>
-        </form>
-      </Card>
+              <Button asChild variant="ghost" className="w-full">
+                <Link href="/settings">Retour aux paramètres</Link>
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
+      </motion.div>
 
       {/* Lien vers la réinitialisation si l'utilisateur a oublié son mot de passe actuel */}
-      <div className="mt-6 text-center">
-        <p className="text-sm text-kaika-slate-500">
+      <motion.div className="mt-6 text-center" {...enterUp(0.2, 12)}>
+        <p className="type-body-m text-m3-on-surface-variant">
           Tu as oublié ton mot de passe actuel ?{" "}
-          <Link 
-            href="/auth/reset-password" 
-            className="text-kaika-lavender-600 hover:text-kaika-lavender-700 font-medium"
+          <Link
+            href="/auth/reset-password"
+            className="rounded-sm font-medium text-m3-primary underline-offset-4 hover:underline"
           >
             Réinitialise-le par email
           </Link>
         </p>
-      </div>
+      </motion.div>
     </AnimatedPage>
   );
 }

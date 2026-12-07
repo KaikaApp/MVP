@@ -3,15 +3,20 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { ArrowLeft, Check, KeyRound, Loader2, Lock, Mail } from "lucide-react";
 import { useAuthStore } from "@/lib/stores/auth";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { AnimatedPage } from "@/components/app/animated-page";
-import { Mail, ArrowLeft, Check, Lock } from "lucide-react";
+import { Button } from "@/components/landing/m3/Button";
+import {
+  AuthErrorBanner,
+  AuthHeader,
+  AuthInfoBanner,
+  M3TextField,
+  SubmitButton,
+} from "@/components/landing/site/auth/AuthKit";
+
+const backLinkClass =
+  "state-layer mx-auto flex h-10 w-fit items-center justify-center gap-2 rounded-full px-4 type-label-l text-m3-on-surface-variant hover:text-m3-on-surface";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -153,208 +158,137 @@ function ResetPasswordContent() {
 
   if (success) {
     return (
-      <AnimatedPage className="w-full max-w-md">
-        <Card className="shadow-premium border-white/30">
-          <CardContent className="pt-8 pb-8 text-center">
-            <motion.div
-              className="mx-auto w-16 h-16 rounded-full bg-kaika-mint-100 flex items-center justify-center mb-4"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 300 }}
-            >
-              <Check className="w-8 h-8 text-kaika-mint-600" />
-            </motion.div>
-            <h2 className="text-xl font-semibold text-kaika-slate-800 mb-2">
-              {isResetting ? "Mot de passe modifié !" : "Email envoyé !"}
-            </h2>
-            <p className="text-kaika-slate-500 mb-6">
-              {isResetting 
-                ? "Ton mot de passe a été modifié avec succès. Tu vas être redirigé vers la page de connexion."
-                : "Vérifie ta boîte mail pour réinitialiser ton mot de passe."
-              }
-            </p>
-            {!isResetting && (
-              <Link href="/auth/login">
-                <Button variant="outline" className="w-full">
-                  Retour à la connexion
-                </Button>
-              </Link>
-            )}
-          </CardContent>
-        </Card>
-      </AnimatedPage>
+      <div className="text-center">
+        <AuthHeader
+          icon={Check}
+          tone="success"
+          title={isResetting ? "Mot de passe modifié !" : "Email envoyé !"}
+        />
+        <p className="type-body-l mb-8 text-m3-on-surface-variant">
+          {isResetting
+            ? "Ton mot de passe a été modifié avec succès. Tu vas être redirigé vers la page de connexion."
+            : "Vérifie ta boîte mail pour réinitialiser ton mot de passe."
+          }
+        </p>
+        {!isResetting && (
+          <Button href="/auth/login" variant="outlined" size="m" className="w-full">
+            Retour à la connexion
+          </Button>
+        )}
+      </div>
     );
   }
 
   // Formulaire de réinitialisation du mot de passe (avec token)
   if (isResetting) {
     return (
-      <AnimatedPage className="w-full max-w-md">
-        <Card className="shadow-premium border-white/30">
-          <CardHeader className="text-center pb-2">
-            <CardTitle className="text-2xl">Nouveau mot de passe</CardTitle>
-            <CardDescription>
-              Entre ton nouveau mot de passe
-            </CardDescription>
-          </CardHeader>
-          
-          <form onSubmit={handleUpdatePassword}>
-            <CardContent className="space-y-4">
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm"
-                >
-                  {error}
-                </motion.div>
-              )}
+      <>
+        <AuthHeader icon={KeyRound} title="Nouveau mot de passe" description="Entre ton nouveau mot de passe" />
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Nouveau mot de passe</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  icon={<Lock className="w-4 h-4" />}
-                  required
-                />
-                <p className="text-xs text-kaika-slate-400">
-                  Minimum 6 caractères
-                </p>
-              </div>
+        <form onSubmit={handleUpdatePassword} className="space-y-5">
+          <AuthErrorBanner message={error} />
 
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  icon={<Lock className="w-4 h-4" />}
-                  required
-                />
-              </div>
-            </CardContent>
+          <M3TextField
+            id="password"
+            label="Nouveau mot de passe"
+            type="password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            icon={Lock}
+            autoComplete="new-password"
+            supportingText="Minimum 6 caractères"
+            invalid={error === "Le mot de passe doit contenir au moins 6 caractères"}
+            disabled={loading}
+            required
+          />
 
-            <CardFooter className="flex flex-col gap-4">
-              <Button
-                type="submit"
-                variant="default"
-                size="lg"
-                className="w-full"
-                loading={loading}
-              >
-                Modifier le mot de passe
-              </Button>
+          <M3TextField
+            id="confirmPassword"
+            label="Confirmer le mot de passe"
+            type="password"
+            placeholder="••••••••"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            icon={Lock}
+            autoComplete="new-password"
+            invalid={error === "Les mots de passe ne correspondent pas"}
+            disabled={loading}
+            required
+          />
 
-              <Link
-                href="/auth/login"
-                className="flex items-center justify-center gap-2 text-sm text-kaika-slate-500 hover:text-kaika-slate-700 transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Retour à la connexion
-              </Link>
-            </CardFooter>
-          </form>
-        </Card>
-      </AnimatedPage>
+          <SubmitButton loading={loading} loadingLabel="Modifier le mot de passe">
+            Modifier le mot de passe
+          </SubmitButton>
+
+          <Link href="/auth/login" className={backLinkClass}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Retour à la connexion
+          </Link>
+        </form>
+      </>
     );
   }
 
   return (
-    <AnimatedPage className="w-full max-w-md">
-      <Card className="shadow-premium border-white/30">
-        <CardHeader className="text-center pb-2">
-          <CardTitle className="text-2xl">Mot de passe oublié ?</CardTitle>
-          <CardDescription>
-            Entre ton email pour recevoir un lien de réinitialisation
-          </CardDescription>
-        </CardHeader>
-        
-        <form onSubmit={handleRequestReset}>
-          <CardContent className="space-y-4">
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm"
-              >
-                {error}
-              </motion.div>
-            )}
+    <>
+      <AuthHeader
+        icon={KeyRound}
+        title="Mot de passe oublié ?"
+        description="Entre ton email pour recevoir un lien de réinitialisation"
+      />
 
-            {/* Message d'aide si l'utilisateur arrive depuis un lien de réinitialisation */}
-            {hasHash && !isResetting && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-kaika-lavender-50 border border-kaika-lavender-200 text-kaika-lavender-700 px-4 py-3 rounded-xl text-sm"
-              >
-                <p className="font-semibold mb-1">💡 Tu arrives depuis un lien de réinitialisation ?</p>
-                <p className="text-xs">
-                  Si tu as cliqué sur le lien dans ton email, le formulaire de réinitialisation devrait apparaître automatiquement. 
-                  Si ce n'est pas le cas, rafraîchis la page ou contacte le support.
-                </p>
-              </motion.div>
-            )}
+      <form onSubmit={handleRequestReset} className="space-y-5">
+        <AuthErrorBanner message={error} />
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="ton@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                icon={<Mail className="w-4 h-4" />}
-                required
-              />
-            </div>
-          </CardContent>
+        {/* Message d'aide si l'utilisateur arrive depuis un lien de réinitialisation */}
+        {hasHash && !isResetting && (
+          <AuthInfoBanner>
+            <p className="type-title-s mb-1">💡 Tu arrives depuis un lien de réinitialisation ?</p>
+            <p className="type-body-s">
+              Si tu as cliqué sur le lien dans ton email, le formulaire de réinitialisation devrait apparaître automatiquement.
+              Si ce n&apos;est pas le cas, rafraîchis la page ou contacte le support.
+            </p>
+          </AuthInfoBanner>
+        )}
 
-          <CardFooter className="flex flex-col gap-4">
-            <Button
-              type="submit"
-              variant="default"
-              size="lg"
-              className="w-full"
-              loading={loading}
-            >
-              Envoyer le lien
-            </Button>
+        <M3TextField
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="ton@email.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          icon={Mail}
+          autoComplete="email"
+          disabled={loading}
+          required
+        />
 
-            <Link
-              href="/auth/login"
-              className="flex items-center justify-center gap-2 text-sm text-kaika-slate-500 hover:text-kaika-slate-700 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Retour à la connexion
-            </Link>
-          </CardFooter>
-        </form>
-      </Card>
-    </AnimatedPage>
+        <SubmitButton loading={loading} loadingLabel="Envoyer le lien">
+          Envoyer le lien
+        </SubmitButton>
+
+        <Link href="/auth/login" className={backLinkClass}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Retour à la connexion
+        </Link>
+      </form>
+    </>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={
-      <AnimatedPage className="w-full max-w-md">
-        <Card className="shadow-premium border-white/30">
-          <CardContent className="pt-8 pb-8 text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-kaika-lavender-500 mx-auto"></div>
-            <p className="mt-4 text-kaika-slate-500">Chargement...</p>
-          </CardContent>
-        </Card>
-      </AnimatedPage>
-    }>
+    <Suspense
+      fallback={
+        <div className="flex flex-col items-center gap-3 py-10 text-m3-on-surface-variant">
+          <Loader2 className="h-8 w-8 animate-spin text-m3-primary" aria-hidden="true" />
+          <p className="type-body-m">Chargement...</p>
+        </div>
+      }
+    >
       <ResetPasswordContent />
     </Suspense>
   );
 }
-

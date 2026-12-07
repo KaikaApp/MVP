@@ -25,15 +25,12 @@ export function FloatingBlobs({ variant = "section", className = "" }: FloatingB
 
   const currentBlobs = blobs[variant];
 
-  const motionClass = ["animate-float", "animate-float-slow", "animate-float", "animate-float-slow"];
-  const delays = ["delay-0", "delay-700", "delay-300", "delay-1000"];
-
   return (
     <div className={`absolute inset-0 overflow-hidden pointer-events-none ${className}`}>
       {currentBlobs.map((blob, index) => (
         <div
           key={index}
-          className={`absolute rounded-full blur-3xl will-change-transform opacity-90 ${motionClass[index % motionClass.length]} ${delays[index % delays.length]} ${blob.size} ${blob.color} ${blob.position}`}
+          className={`absolute rounded-full blur-3xl ${blob.size} ${blob.color} ${blob.position}`}
         />
       ))}
     </div>

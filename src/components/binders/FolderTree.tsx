@@ -4,22 +4,23 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight, Feather, Leaf, FileText, GripVertical, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { spatialFast, effectsDefault } from "@/components/m3";
 import { BinderFolder, BinderNote } from "@/lib/types";
 
 // Palette de couleurs par profondeur d'imbrication
 const depthColors = [
-  "bg-white dark:bg-zinc-900 border-zinc-200/80 dark:border-zinc-700/60",
-  "bg-zinc-50/90 dark:bg-zinc-800/70 border-zinc-200/60 dark:border-zinc-700/40",
-  "bg-zinc-100/70 dark:bg-zinc-800/50 border-zinc-200/40 dark:border-zinc-700/30",
-  "bg-zinc-100/50 dark:bg-zinc-800/30 border-zinc-200/30 dark:border-zinc-700/20",
+  "bg-m3-surface-container",
+  "bg-m3-surface-container-high",
+  "bg-m3-surface-container-highest",
+  "bg-m3-surface-container-highest",
 ];
 
 // Couleurs d'accent pour les icônes par profondeur
 const iconColors = [
-  "text-kaika-lavender-500",
-  "text-kaika-peach-500",
-  "text-kaika-mint-500",
-  "text-kaika-slate-400",
+  "text-m3-secondary",
+  "text-m3-tertiary",
+  "text-m3-success",
+  "text-m3-on-surface-variant",
 ];
 
 interface FolderTreeProps {
@@ -88,9 +89,10 @@ export function FolderTree({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 40, opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="rounded-xl bg-kaika-lavender-100/60 dark:bg-kaika-lavender-900/30 border-2 border-dashed border-kaika-lavender-300 dark:border-kaika-lavender-600 flex items-center justify-center overflow-hidden"
+            transition={{ height: spatialFast, opacity: effectsDefault }}
+            className="flex items-center justify-center overflow-hidden rounded-[16px] border-2 border-dashed border-m3-primary bg-m3-primary-container/60"
           >
-            <span className="text-xs font-medium text-kaika-lavender-600 dark:text-kaika-lavender-400">
+            <span className="type-label-m text-m3-on-primary-container">
               Déplacer à la racine
             </span>
           </motion.div>
@@ -124,8 +126,8 @@ export function FolderTree({
       
       {/* Notes à la racine (sans chapitre) */}
       {notes.filter(n => !n.folder_id).length > 0 && (
-        <div className="pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800">
-          <p className="text-[10px] uppercase tracking-widest text-zinc-400 mb-2 px-1">
+        <div className="mt-3 border-t border-m3-outline-variant pt-3">
+          <p className="mb-2 px-1 type-label-s uppercase tracking-widest text-m3-on-surface-variant">
             Notes libres
           </p>
           <div className="space-y-1">
@@ -161,15 +163,18 @@ function NoteItem({
   
   return (
     <motion.button
+      type="button"
       onClick={() => onSelectNote(note)}
+      aria-current={isActive || undefined}
       className={cn(
-        "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all text-left",
-        isActive 
-          ? "bg-kaika-lavender-50 dark:bg-kaika-lavender-900/30 text-kaika-lavender-700 dark:text-kaika-lavender-300"
-          : "text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 hover:text-zinc-700 dark:hover:text-zinc-300"
+        "state-layer flex h-10 w-full items-center gap-2.5 rounded-full px-3 text-left",
+        isActive
+          ? "bg-m3-secondary-container text-m3-on-secondary-container"
+          : "text-m3-on-surface-variant"
       )}
       whileHover={{ x: 2 }}
       whileTap={{ scale: 0.98 }}
+      transition={spatialFast}
     >
       <motion.div
         animate={{ 
@@ -177,12 +182,9 @@ function NoteItem({
         }}
         transition={{ duration: 0.3 }}
       >
-        <FileText className={cn(
-          "w-3.5 h-3.5",
-          isActive ? "text-kaika-lavender-500" : "text-zinc-300 dark:text-zinc-600"
-        )} />
+        <FileText className={cn("h-4 w-4", isActive ? "" : "opacity-60")} aria-hidden="true" />
       </motion.div>
-      <span className="truncate text-sm">{note.title || "Sans titre"}</span>
+      <span className="truncate type-label-l">{note.title || "Sans titre"}</span>
     </motion.button>
   );
 }
@@ -265,15 +267,14 @@ function ChapterCard({
   return (
     <motion.div 
       className={cn(
-        "rounded-xl border transition-all overflow-hidden",
-        bgColor,
-        isDragging && "opacity-40 scale-95",
-        isDropTarget && !isDragging && "ring-2 ring-kaika-lavender-400 ring-offset-2 dark:ring-offset-zinc-900",
-        isActive && "ring-2 ring-kaika-lavender-400/50"
+        "relative overflow-hidden transition-[opacity,box-shadow,background-color,color] duration-300",
+        isActive ? "bg-m3-secondary-container text-m3-on-secondary-container" : cn(bgColor, "text-m3-on-surface"),
+        isDragging && "scale-95 opacity-40",
+        isDropTarget && !isDragging && "ring-2 ring-m3-primary ring-offset-2 ring-offset-m3-surface-container-low"
       )}
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
+      initial={{ opacity: 0, y: -10, borderRadius: 16 }}
+      animate={{ opacity: 1, y: 0, borderRadius: isActive ? 24 : 16 }}
+      transition={{ y: spatialFast, borderRadius: spatialFast, opacity: effectsDefault }}
       draggable={!showConfirmDelete}
       onDragStart={(e) => {
         e.stopPropagation();
@@ -288,30 +289,31 @@ function ChapterCard({
     >
       {/* Header de la carte */}
       <div
-        className={cn(
-          "group flex items-center gap-2 px-3 py-2.5 transition-all cursor-pointer",
-          isActive && "bg-kaika-lavender-50/50 dark:bg-kaika-lavender-900/20"
-        )}
+        className="group flex min-h-12 cursor-pointer items-center gap-1.5 py-1.5 pl-2 pr-1.5"
       >
         {/* Poignée de drag */}
         <motion.div 
-          className="cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-60 hover:!opacity-100 p-0.5 -ml-1"
+          className="-ml-1 cursor-grab p-0.5 opacity-0 hover:!opacity-100 active:cursor-grabbing group-hover:opacity-60"
           whileHover={{ scale: 1.1 }}
+          aria-hidden="true"
         >
-          <GripVertical className="w-3.5 h-3.5 text-zinc-400" />
+          <GripVertical className="h-4 w-4" />
         </motion.div>
 
         {/* Chevron d'ouverture */}
-        <motion.button 
+        <motion.button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             setIsOpen(!isOpen);
           }}
-          className="p-1 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700/50 transition-colors"
+          aria-label={isOpen ? `Replier ${folder.title}` : `Déplier ${folder.title}`}
+          aria-expanded={isOpen}
+          className="state-layer flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-70"
           animate={{ rotate: isOpen ? 90 : 0 }}
-          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          transition={spatialFast}
         >
-          <ChevronRight className="w-3.5 h-3.5 text-zinc-400" />
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </motion.button>
         
         {/* Icône organique */}
@@ -322,20 +324,17 @@ function ChapterCard({
           }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
-          <IconComponent className={cn("w-4 h-4", isActive ? "text-kaika-lavender-500" : iconColor)} />
+          <IconComponent className={cn("h-4 w-4", isActive ? "" : iconColor)} aria-hidden="true" />
         </motion.div>
 
         {/* Titre du chapitre */}
-        <button 
+        <button
+          type="button"
           onClick={() => onSelectFolder(folder)}
-          className="flex-1 text-left min-w-0"
+          aria-current={isActive || undefined}
+          className="min-w-0 flex-1 rounded-full px-1 py-1 text-left"
         >
-          <span className={cn(
-            "text-sm truncate block",
-            isActive 
-              ? "font-semibold text-kaika-lavender-700 dark:text-kaika-lavender-300" 
-              : "font-medium text-zinc-700 dark:text-zinc-300"
-          )}>
+          <span className={cn("block truncate", isActive ? "type-title-s" : "type-label-l")}>
             {folder.title}
           </span>
         </button>
@@ -343,10 +342,10 @@ function ChapterCard({
         {/* Badge de comptage */}
         {hasContent && !isOpen && (
           <motion.span 
-            className="text-[10px] font-medium text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded-full"
+            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-m3-surface/70 px-1.5 type-label-s text-m3-on-surface-variant"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 400 }}
+            transition={spatialFast}
           >
             {childFolders.length + childNotes.length}
           </motion.span>
@@ -360,31 +359,38 @@ function ChapterCard({
                 initial={{ opacity: 0, x: 10 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 10 }}
+                transition={{ x: spatialFast, opacity: effectsDefault }}
                 className="flex items-center gap-1"
+                role="group"
+                aria-label={`Supprimer ${folder.title} ?`}
               >
                 <button
+                  type="button"
                   onClick={handleCancelDelete}
-                  className="px-2 py-1 text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="state-layer h-8 rounded-full px-3 type-label-m"
                 >
                   Non
                 </button>
                 <button
+                  type="button"
                   onClick={handleDelete}
                   disabled={isDeleting}
-                  className="px-2 py-1 text-xs bg-red-500 text-white rounded-md hover:bg-red-600 disabled:opacity-50 flex items-center gap-1"
+                  className="state-layer flex h-8 items-center gap-1 rounded-full bg-m3-error px-3 type-label-m text-m3-on-error disabled:opacity-50"
                 >
                   {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : "Oui"}
                 </button>
               </motion.div>
             ) : (
-              <motion.button 
+              <motion.button
+                type="button"
                 onClick={handleDelete}
-                className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-all"
+                className="state-layer flex h-8 w-8 items-center justify-center rounded-full opacity-0 transition-[opacity,color] hover:text-m3-error focus-visible:opacity-100 group-hover:opacity-100"
                 title="Supprimer ce chapitre"
-                whileHover={{ scale: 1.1 }}
+                aria-label={`Supprimer le chapitre ${folder.title}`}
                 whileTap={{ scale: 0.9 }}
+                transition={spatialFast}
               >
-                <Trash2 className="w-3.5 h-3.5 text-zinc-400 hover:text-red-500 transition-colors" />
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
               </motion.button>
             )}
           </AnimatePresence>
@@ -398,9 +404,10 @@ function ChapterCard({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 32, opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="mx-3 mb-2 flex items-center justify-center rounded-lg bg-kaika-lavender-100/80 dark:bg-kaika-lavender-900/40 border border-dashed border-kaika-lavender-300 dark:border-kaika-lavender-600 overflow-hidden"
+            transition={{ height: spatialFast, opacity: effectsDefault }}
+            className="mx-3 mb-2 flex items-center justify-center overflow-hidden rounded-[12px] border border-dashed border-m3-primary bg-m3-primary-container/70"
           >
-            <span className="text-xs font-medium text-kaika-lavender-600 dark:text-kaika-lavender-400">
+            <span className="type-label-m text-m3-on-primary-container">
               Déplacer ici
             </span>
           </motion.div>
@@ -416,21 +423,21 @@ function ChapterCard({
               height: "auto", 
               opacity: 1,
               transition: {
-                height: { type: "spring", stiffness: 300, damping: 30 },
-                opacity: { duration: 0.2, delay: 0.1 }
+                height: spatialFast,
+                opacity: { ...effectsDefault, delay: 0.05 }
               }
             }}
             exit={{ 
               height: 0, 
               opacity: 0,
               transition: {
-                height: { type: "spring", stiffness: 300, damping: 30 },
-                opacity: { duration: 0.1 }
+                height: spatialFast,
+                opacity: effectsDefault
               }
             }}
             className="overflow-hidden"
           >
-            <div className="px-3 pb-3 space-y-2">
+            <div className="space-y-2 px-2 pb-2">
               {/* Sous-chapitres (cartes imbriquées) */}
               {childFolders.map((child, index) => (
                 <motion.div
@@ -464,7 +471,7 @@ function ChapterCard({
               {childNotes.length > 0 && (
                 <div className="space-y-1 pt-1">
                   {childFolders.length > 0 && (
-                    <div className="h-px bg-zinc-100 dark:bg-zinc-800 mx-1 my-2" />
+                    <div className="mx-1 my-2 h-px bg-m3-outline-variant" aria-hidden="true" />
                   )}
                   {childNotes.map((note, index) => (
                     <motion.div
@@ -492,10 +499,10 @@ function ChapterCard({
       {isActive && (
         <motion.div
           layoutId="activeChapterIndicator"
-          className="absolute left-0 top-0 bottom-0 w-1 bg-kaika-lavender-500 rounded-l-xl"
+          className="absolute bottom-3 left-0 top-3 w-1 rounded-r-full bg-m3-secondary"
           initial={{ scaleY: 0 }}
           animate={{ scaleY: 1 }}
-          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          transition={spatialFast}
         />
       )}
     </motion.div>

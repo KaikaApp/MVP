@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Copy, Check, Share2, Heart } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/m3/ui/button";
+import { MorphShape, enterUp, spatialFast, spatialDefault, effectsDefault } from "@/components/m3";
 
 interface DuoCodeGeneratorProps {
   code: string;
@@ -53,134 +54,109 @@ export function DuoCodeGenerator({ code, onShare }: DuoCodeGeneratorProps) {
   };
 
   return (
-    <Card className="border-0 shadow-premium bg-gradient-to-br from-white via-rose-50/30 to-lilas-50/30 overflow-hidden">
-      <CardContent className="p-8">
-        {/* Animation de particules subtiles */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {[...Array(5)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-1 h-1 rounded-full bg-dusty/20"
-              initial={{ opacity: 0, y: 100 }}
-              animate={{
-                opacity: [0, 0.6, 0],
-                y: [-20, -100],
-                x: [0, Math.random() * 40 - 20],
-              }}
-              transition={{
-                duration: 4,
-                delay: i * 0.8,
-                repeat: Infinity,
-                ease: "easeOut",
-              }}
-              style={{ left: `${20 + i * 15}%` }}
-            />
-          ))}
-        </div>
+    <section
+      className="relative overflow-hidden rounded-[28px] bg-m3-surface-container-low p-6 text-m3-on-surface elev-1 sm:p-8"
+      aria-labelledby="complice-code-title"
+    >
+      {/* Forme d'ambiance discrète */}
+      <div className="pointer-events-none absolute -bottom-12 -left-12 h-40 w-40 opacity-50" aria-hidden="true">
+        <MorphShape cycle={["cookie12", "circle"]} interval={6000} spin={10} className="h-full w-full" pathClassName="fill-m3-primary-container" />
+      </div>
 
-        <div className="relative text-center">
-          {/* Titre */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6"
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-dusty/10 to-lilas-200/30 mb-3">
-              <Heart className="w-4 h-4 text-dusty" />
-              <span className="text-sm font-medium text-dusty">
-                Ton code complice
-              </span>
-            </div>
-            <p className="text-sm text-text-muted">
-              Partage ce code avec la personne de confiance
-            </p>
-          </motion.div>
+      <div className="relative text-center">
+        {/* Titre */}
+        <motion.div {...enterUp(0.05, 10)} className="mb-6">
+          <div className="mb-3 inline-flex h-8 items-center gap-2 rounded-full bg-m3-primary-container px-4 text-m3-on-primary-container">
+            <Heart className="h-4 w-4" aria-hidden="true" />
+            <h2 id="complice-code-title" className="type-label-l">
+              Ton code complice
+            </h2>
+          </div>
+          <p className="type-body-m text-m3-on-surface-variant">
+            Partage ce code avec la personne de confiance
+          </p>
+        </motion.div>
 
-          {/* Code */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-            className="mb-6"
-          >
-            <div className="inline-flex items-center gap-1 px-6 py-4 rounded-2xl bg-white shadow-soft border border-cream-200">
-              {code.split("").map((char, i) => (
+        {/* Code */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ scale: { ...spatialDefault, delay: 0.15 }, opacity: { ...effectsDefault, delay: 0.15 } }}
+          className="mb-6 flex justify-center"
+        >
+          <p className="flex flex-wrap justify-center gap-1.5 sm:gap-2" aria-label={`Code : ${code.split("").join(" ")}`}>
+            {code.split("").map((char, i) => (
+              <motion.span
+                key={i}
+                aria-hidden="true"
+                initial={{ opacity: 0, y: 10, borderRadius: 24 }}
+                animate={{ opacity: 1, y: 0, borderRadius: 14 }}
+                transition={{ y: { ...spatialFast, delay: 0.25 + i * 0.05 }, borderRadius: { ...spatialDefault, delay: 0.25 + i * 0.05 }, opacity: { ...effectsDefault, delay: 0.25 + i * 0.05 } }}
+                className="flex h-14 w-11 items-center justify-center bg-m3-surface-container-highest font-mono text-3xl font-bold text-m3-on-surface sm:h-16 sm:w-12"
+              >
+                {char}
+              </motion.span>
+            ))}
+          </p>
+        </motion.div>
+
+        {/* Actions */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ ...effectsDefault, delay: 0.45 }}
+          className="flex flex-wrap items-center justify-center gap-3"
+        >
+          <Button variant="outline" size="lg" onClick={handleCopy}>
+            <AnimatePresence mode="wait" initial={false}>
+              {copied ? (
                 <motion.span
-                  key={i}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 + i * 0.05 }}
-                  className="font-mono text-3xl font-bold text-text-primary tracking-wider"
+                  key="check"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  exit={{ scale: 0 }}
+                  transition={spatialFast}
+                  className="flex items-center gap-2 text-m3-success"
                 >
-                  {char}
+                  <Check aria-hidden="true" />
+                  <span>Copié !</span>
                 </motion.span>
-              ))}
-            </div>
-          </motion.div>
+              ) : (
+                <motion.span
+                  key="copy"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  exit={{ scale: 0 }}
+                  transition={spatialFast}
+                  className="flex items-center gap-2"
+                >
+                  <Copy aria-hidden="true" />
+                  <span>Copier</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </Button>
 
-          {/* Actions */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="flex items-center justify-center gap-3"
-          >
-            <motion.button
-              onClick={handleCopy}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white shadow-soft border border-cream-200 text-sm font-medium text-text-secondary hover:border-dusty/30 transition-colors"
-            >
-              <AnimatePresence mode="wait">
-                {copied ? (
-                  <motion.div
-                    key="check"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                    className="flex items-center gap-2 text-emerald-500"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>Copié !</span>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="copy"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                    className="flex items-center gap-2"
-                  >
-                    <Copy className="w-4 h-4" />
-                    <span>Copier</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.button>
+          <span className="sr-only" aria-live="polite">
+            {copied ? "Code copié" : ""}
+          </span>
 
-            <motion.button
-              onClick={handleShare}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-dusty to-plum-400 text-white text-sm font-medium shadow-rose"
-            >
-              <Share2 className="w-4 h-4" />
-              <span>Partager</span>
-            </motion.button>
-          </motion.div>
+          <Button size="lg" onClick={handleShare}>
+            <Share2 aria-hidden="true" />
+            <span>Partager</span>
+          </Button>
+        </motion.div>
 
-          {/* Info expiration */}
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.7 }}
-            className="mt-6 text-xs text-text-light"
-          >
-            Ce code expire dans 72 heures
-          </motion.p>
-        </div>
-      </CardContent>
-    </Card>
+        {/* Validité : comme sur mobile, le code vaut jusqu'à ce que le duo soit complet. */}
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ ...effectsDefault, delay: 0.6 }}
+          className="mt-6 type-body-s text-m3-on-surface-variant"
+        >
+          Ce code reste valable jusqu&apos;à ce que ton complice te rejoigne
+        </motion.p>
+      </div>
+    </section>
   );
 }
-

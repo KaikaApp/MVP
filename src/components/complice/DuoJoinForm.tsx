@@ -3,9 +3,11 @@
 import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Heart, Loader2, AlertCircle, ArrowRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { useCompliceActions } from "@/lib/stores/complice";
-import { isValidDuoCode } from "@/lib/complice/encryption";
+import { Button } from "@/components/m3/ui/button";
+import { ShapeBadge, spatialFast, spatialDefault, effectsDefault } from "@/components/m3";
+import { cn } from "@/lib/utils";
+import { useCompliceActions, useCompliceStore } from "@/lib/stores/complice";
+import { isValidDuoCode } from "@/lib/complice/utils";
 
 interface DuoJoinFormProps {
   initialCode?: string;
@@ -95,7 +97,7 @@ export function DuoJoinForm({ initialCode, onSuccess, onCancel }: DuoJoinFormPro
       if (success) {
         onSuccess?.();
       } else {
-        setError("Code invalide ou expiré");
+        setError(useCompliceStore.getState().error ?? "Code invalide ou expiré");
       }
     } catch {
       setError("Une erreur est survenue");
@@ -107,93 +109,95 @@ export function DuoJoinForm({ initialCode, onSuccess, onCancel }: DuoJoinFormPro
   const isComplete = code.length === 6 && isValidDuoCode(code);
 
   return (
-    <Card className="border-0 shadow-premium bg-gradient-to-br from-white via-lilas-50/30 to-rose-50/30 overflow-hidden">
-      <CardContent className="p-8">
-        <form onSubmit={handleSubmit}>
-          <div className="text-center mb-8">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-lilas-200 to-dusty/30 mb-4"
-            >
-              <Heart className="w-7 h-7 text-dusty" />
-            </motion.div>
-            <h2 className="text-xl font-display text-text-primary mb-2">
-              Rejoindre un duo
-            </h2>
-            <p className="text-sm text-text-muted">
-              Entre le code partagé par ton complice
-            </p>
-          </div>
+    <section className="rounded-[28px] bg-m3-surface-container-low p-6 text-m3-on-surface elev-1 sm:p-8">
+      <form onSubmit={handleSubmit} aria-labelledby="duo-join-title">
+        <div className="mb-8 text-center">
+          <motion.div
+            initial={{ scale: 0, rotate: -30 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={spatialDefault}
+            className="mx-auto mb-4 w-fit"
+          >
+            <ShapeBadge shape="clover4" tone="secondary" className="h-14 w-14">
+              <Heart className="h-7 w-7" aria-hidden="true" />
+            </ShapeBadge>
+          </motion.div>
+          <h2 id="duo-join-title" className="mb-2 type-headline-s text-m3-on-surface">
+            Rejoindre un duo
+          </h2>
+          <p id="duo-join-help" className="type-body-m text-m3-on-surface-variant">
+            Entre le code partagé par ton complice
+          </p>
+        </div>
 
-          {/* Inputs du code */}
-          <div className="flex justify-center gap-2 mb-6">
-            {[0, 1, 2, 3, 4, 5].map((index) => (
-              <motion.input
-                key={index}
-                ref={(el) => { inputRefs.current[index] = el; }}
-                type="text"
-                maxLength={1}
-                value={code[index] || ""}
-                onChange={(e) => handleInputChange(index, e.target.value)}
-                onKeyDown={(e) => handleKeyDown(index, e)}
-                onPaste={handlePaste}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className="w-12 h-14 text-center text-2xl font-mono font-bold rounded-xl border-2 border-cream-200 bg-white focus:border-dusty focus:outline-none focus:ring-4 focus:ring-dusty/10 transition-all text-text-primary uppercase"
-                disabled={isJoining}
-              />
-            ))}
-          </div>
-
-          {/* Erreur */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
+        {/* Inputs du code */}
+        <div className="mb-6 flex justify-center gap-1.5 sm:gap-2" role="group" aria-labelledby="duo-join-title" aria-describedby="duo-join-help">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <motion.input
+              key={index}
+              ref={(el) => { inputRefs.current[index] = el; }}
+              type="text"
+              maxLength={1}
+              value={code[index] || ""}
+              onChange={(e) => handleInputChange(index, e.target.value)}
+              onKeyDown={(e) => handleKeyDown(index, e)}
+              onPaste={handlePaste}
+              aria-label={`Caractère ${index + 1} sur 6`}
+              aria-invalid={error ? true : undefined}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center justify-center gap-2 mb-6 text-sm text-red-500"
-            >
-              <AlertCircle className="w-4 h-4" />
-              <span>{error}</span>
-            </motion.div>
-          )}
-
-          {/* Boutons */}
-          <div className="flex flex-col gap-3">
-            <motion.button
-              type="submit"
-              disabled={!isComplete || isJoining}
-              whileHover={isComplete && !isJoining ? { scale: 1.02 } : {}}
-              whileTap={isComplete && !isJoining ? { scale: 0.98 } : {}}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-dusty to-plum-400 text-white font-medium shadow-rose disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              {isJoining ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Connexion...</span>
-                </>
-              ) : (
-                <>
-                  <span>Rejoindre</span>
-                  <ArrowRight className="w-5 h-5" />
-                </>
+              transition={{ y: { ...spatialFast, delay: index * 0.05 }, opacity: { ...effectsDefault, delay: index * 0.05 } }}
+              className={cn(
+                "h-14 w-11 rounded-[14px] border-2 bg-m3-surface-container-lowest text-center font-mono text-2xl font-bold uppercase text-m3-on-surface transition-[border-color,border-radius,box-shadow] duration-300 sm:h-16 sm:w-12",
+                "focus:rounded-[22px] focus:border-m3-primary focus:outline-none focus:ring-4 focus:ring-m3-primary/15",
+                "disabled:opacity-50",
+                error ? "border-m3-error" : code[index] ? "border-m3-outline" : "border-m3-outline-variant"
               )}
-            </motion.button>
+              disabled={isJoining}
+            />
+          ))}
+        </div>
 
-            {onCancel && (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="text-sm text-text-muted hover:text-text-secondary transition-colors"
-              >
-                Annuler
-              </button>
+        {/* Erreur */}
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ y: spatialFast, opacity: effectsDefault }}
+            role="alert"
+            className="mb-6 flex items-center justify-center gap-2 rounded-[16px] bg-m3-error-container px-4 py-3 type-body-m text-m3-on-error-container"
+          >
+            <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </motion.div>
+        )}
+
+        {/* Boutons */}
+        <div className="flex flex-col gap-2">
+          <Button type="submit" size="xl" className="w-full" disabled={!isComplete || isJoining}>
+            {isJoining ? (
+              <>
+                <Loader2 className="animate-spin" aria-hidden="true" />
+                <span>Connexion...</span>
+              </>
+            ) : (
+              <>
+                <span>Rejoindre</span>
+                <ArrowRight aria-hidden="true" />
+              </>
             )}
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+          </Button>
+
+          {onCancel && (
+            <Button type="button" variant="ghost" size="lg" className="w-full" onClick={onCancel}>
+              Annuler
+            </Button>
+          )}
+        </div>
+      </form>
+    </section>
   );
 }
-

@@ -1,27 +1,48 @@
 "use client";
 
-import { Shield, Lock, Eye, EyeOff, Server, Heart, CheckCircle } from "lucide-react";
+import { motion } from "framer-motion";
+import { Shield, Lock, Eye, EyeOff, Server, Heart, Check } from "lucide-react";
+import {
+  Card,
+  MorphShape,
+  SectionHeader,
+  ShapeIcon,
+  effectsDefault,
+  inViewOnce,
+  spatialDefault,
+  spatialFast,
+  spatialSlow,
+  type ShapeName,
+} from "./m3";
 
-const values = [
+const values: { icon: typeof Lock; title: string; description: string; shape: ShapeName }[] = [
   {
     icon: Lock,
     title: "Chiffrement de bout en bout",
-    description: "Vos écrits sont chiffrés avant même de quitter votre appareil. Personne ne peut les lire, pas même nous.",
+    description:
+      "Vos écrits sont chiffrés avant même de quitter votre appareil. Personne ne peut les lire, pas même nous.",
+    shape: "square",
   },
   {
     icon: EyeOff,
     title: "Rien de public par défaut",
-    description: "Tout ce que vous écrivez reste privé. Vous choisissez explicitement ce que vous souhaitez partager.",
+    description:
+      "Tout ce que vous écrivez reste privé. Vous choisissez explicitement ce que vous souhaitez partager.",
+    shape: "cookie6",
   },
   {
     icon: Server,
     title: "Données en Europe",
-    description: "Vos données sont hébergées en France, protégées par le RGPD et les lois européennes.",
+    description:
+      "Vos données sont hébergées en France, protégées par le RGPD et les lois européennes.",
+    shape: "pentagon",
   },
   {
     icon: Eye,
     title: "Contrôle total",
-    description: "Exportez ou supprimez toutes vos données à tout moment. Votre journal vous appartient.",
+    description:
+      "Exportez ou supprimez toutes vos données à tout moment. Votre journal vous appartient.",
+    shape: "gem",
   },
 ];
 
@@ -34,84 +55,110 @@ const commitments = [
 
 export function SecuritySection() {
   return (
-    <section
-      id="security"
-      className="py-24 md:py-32 relative overflow-hidden"
-    >
-      {/* Background */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: "linear-gradient(160deg, #fef2f4 0%, #fefdfb 30%, #f8f5ff 60%, #fef0f2 100%)",
-        }}
-      />
+    <section id="security" className="scroll-mt-nav relative px-2 py-6 sm:px-4">
+      <div className="relative overflow-hidden rounded-m3-xxl bg-m3-surface-container-low py-20 md:py-28">
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+          <SectionHeader
+            eyebrow="Sécurité & Valeurs"
+            tone="success"
+            title="Votre intimité est sacrée"
+            description="Nous croyons profondément au respect de votre vie privée"
+            className="mb-10"
+          />
 
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-green-100 text-green-600 text-xs uppercase tracking-[0.15em] font-medium mb-4">
-            Sécurité & Valeurs
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-display text-text-primary mb-5">
-            Votre intimité est sacrée
-          </h2>
-          <p className="text-lg text-text-secondary max-w-lg mx-auto">
-            Nous croyons profondément au respect de votre vie privée
-          </p>
-        </div>
+          {/* Bouclier */}
+          <motion.div
+            className="mb-12 flex justify-center"
+            initial={{ scale: 0.3, rotate: -60, opacity: 0 }}
+            whileInView={{ scale: 1, rotate: 0, opacity: 1 }}
+            viewport={inViewOnce}
+            transition={{ ...spatialSlow, opacity: effectsDefault }}
+          >
+            <MorphShape
+              cycle={["cookie12", "gem", "cookie9", "square"]}
+              interval={2400}
+              spin={45}
+              className="h-28 w-28 text-m3-success-container"
+            >
+              <Shield className="h-12 w-12 text-m3-on-success-container" aria-hidden="true" />
+            </MorphShape>
+          </motion.div>
 
-        {/* Shield illustration */}
-        <div className="flex justify-center mb-12">
-          <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-green-100 to-green-200 flex items-center justify-center shadow-lg">
-            <Shield className="w-12 h-12 text-green-600" />
-          </div>
-        </div>
-
-        {/* Values grid */}
-        <div className="grid sm:grid-cols-2 gap-6 mb-12">
-          {values.map((value) => {
-            const IconComponent = value.icon;
-            return (
-              <div key={value.title}>
-                <div className="card-feminine h-full transition-transform duration-300 hover:-translate-y-1">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center shrink-0">
-                      <IconComponent className="w-5 h-5 text-green-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-text-primary mb-2">
-                        {value.title}
-                      </h3>
-                      <p className="text-sm text-text-secondary leading-relaxed">
-                        {value.description}
-                      </p>
-                    </div>
+          <div className="mb-6 grid gap-4 sm:grid-cols-2">
+            {values.map((value, i) => (
+              <Card
+                key={value.title}
+                as="article"
+                index={i}
+                className="card-hover h-full rounded-m3-xl bg-m3-surface-container-lowest p-6 elev-1"
+              >
+                <div className="flex items-start gap-4">
+                  <ShapeIcon
+                    icon={value.icon}
+                    shape={value.shape}
+                    hoverShape="cookie9"
+                    fillClassName="fill-m3-success-container"
+                    iconClassName="text-m3-on-success-container"
+                    className="h-12 w-12"
+                    iconSize="h-5 w-5"
+                  />
+                  <div>
+                    <h3 className="type-title-m mb-1.5 text-m3-on-surface">{value.title}</h3>
+                    <p className="type-body-m text-m3-on-surface-variant">{value.description}</p>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Our commitments */}
-        <div className="max-w-xl mx-auto">
-          <div className="p-6 rounded-2xl bg-white/70 backdrop-blur-sm border border-rose-100/50 shadow-soft">
-            <div className="flex items-center gap-3 mb-4">
-              <Heart className="w-5 h-5 text-dusty" />
-              <h3 className="font-display text-text-primary">Nos engagements</h3>
-            </div>
-            <div className="space-y-3">
-              {commitments.map((commitment, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3"
-                >
-                  <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
-                  <span className="text-sm text-text-secondary">{commitment}</span>
-                </div>
-              ))}
-            </div>
+              </Card>
+            ))}
           </div>
+
+          {/* Engagements */}
+          <motion.div
+            className="mx-auto max-w-xl rounded-m3-xxl bg-m3-primary-container p-6 text-m3-on-primary-container sm:p-8"
+            initial={{ opacity: 0, y: 40, scale: 0.94 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={inViewOnce}
+            transition={{ ...spatialSlow, opacity: effectsDefault }}
+          >
+            <div className="mb-5 flex items-center gap-3">
+              <motion.span
+                className="flex"
+                animate={{ scale: [1, 1.18, 1] }}
+                transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 1.2 }}
+              >
+                <Heart className="h-6 w-6 fill-current" aria-hidden="true" />
+              </motion.span>
+              <h3 className="type-headline-s">Nos engagements</h3>
+            </div>
+            <motion.ul
+              className="space-y-2"
+              initial="hidden"
+              whileInView="show"
+              viewport={inViewOnce}
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1, delayChildren: 0.25 } } }}
+            >
+              {commitments.map((c) => (
+                <motion.li
+                  key={c}
+                  className="flex items-center gap-3 rounded-m3-l bg-m3-surface-container-lowest/60 px-4 py-3"
+                  variants={{
+                    hidden: { opacity: 0, x: -20 },
+                    show: { opacity: 1, x: 0, transition: { x: spatialDefault, opacity: effectsDefault } },
+                  }}
+                >
+                  <motion.span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-m3-success text-m3-on-success"
+                    variants={{
+                      hidden: { scale: 0, rotate: -90 },
+                      show: { scale: 1, rotate: 0, transition: { ...spatialFast, delay: 0.1 } },
+                    }}
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                  </motion.span>
+                  <span className="type-body-m text-m3-on-surface">{c}</span>
+                </motion.li>
+              ))}
+            </motion.ul>
+          </motion.div>
         </div>
       </div>
     </section>

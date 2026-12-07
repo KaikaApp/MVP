@@ -1,27 +1,36 @@
 // Types pour la fonctionnalité Complice
 
-export type DuoStatus = 'pending' | 'active' | 'dissolved' | 'dormant';
+// Modèle commun web / mobile : duos, duo_members, duo_entries (+ mood),
+// duo_signals ; RPC create_duo / join_duo. Plus aucun chiffrement local :
+// la RLS ne révèle l'entrée du complice qu'une fois qu'on a écrit le même jour.
+
+export type DuoStatus = 'pending' | 'active';
 
 export interface CompliceDuo {
   id: string;
-  code: string;
+  /** Code d'invitation (null une fois le duo complet). */
+  code: string | null;
+  /** Créateur du duo (duos.created_by) ; sert de « user1 » pour les récaps. */
   user1_id: string | null;
+  /** Le complice, une fois qu'il a rejoint. */
   user2_id: string | null;
   status: DuoStatus;
-  week_start_day: number; // 0=dimanche, 1=lundi, etc.
+  week_start_day: number; // 1 = lundi (fixe : comme le mobile)
   created_at: string;
+  /** Arrivée du second membre. */
   activated_at: string | null;
-  dissolved_at: string | null;
-  last_activity_at: string;
+  /** Prénom public du complice. */
+  partnerName: string | null;
 }
 
 export interface CompliceEntry {
   id: string;
   duo_id: string;
+  /** Auteur (duo_entries.owner_id). */
   user_id: string;
-  date: string; // Format YYYY-MM-DD
-  encrypted_content: string;
-  encryption_iv: string;
+  /** Jour local `yyyy-MM-dd` (duo_entries.day). */
+  date: string;
+  content: string;
   word_count: number;
   writing_duration_seconds: number;
   mood?: string;
@@ -29,18 +38,22 @@ export interface CompliceEntry {
   updated_at: string;
 }
 
-export interface CompliceEntryDecrypted extends Omit<CompliceEntry, 'encrypted_content' | 'encryption_iv'> {
-  content: string;
-}
+/** Conservé pour compatibilité : les entrées ne sont plus chiffrées. */
+export type CompliceEntryDecrypted = CompliceEntry;
 
+/** Signal envoyé au complice (duo_signals). */
 export interface CompliceSOSRequest {
   id: string;
   duo_id: string;
   sender_id: string;
+  kind: 'sos' | 'thinking_of_you';
+  message: string | null;
+  /** Lu sur cet appareil (duo_signals n'a pas de colonne de lecture). */
   acknowledged_at: string | null;
   created_at: string;
 }
 
+/** Récap d'une semaine, calculé depuis duo_entries (plus de table dédiée). */
 export interface CompliceWeeklyStats {
   id: string;
   duo_id: string;
@@ -66,22 +79,10 @@ export interface CompliceNotificationPreferences {
   updated_at: string;
 }
 
-export interface CompliceEncryptionKey {
-  user_id: string;
-  encrypted_key: string;
-  key_hash: string;
-  created_at: string;
-  rotated_at: string | null;
-}
-
-// Vue pour la présence du partenaire
+// Jours d'écriture du complice (RPC duo_partner_days, sans contenu)
 export interface PartnerPresence {
-  duo_id: string;
   date: string;
-  user_id: string;
-  mood: string | null;
   has_written: boolean;
-  created_at: string;
 }
 
 // États UI
@@ -134,13 +135,7 @@ export interface CurrentWeekStats {
   weekEndDate: string;
 }
 
-// Résultat de la recherche de duo par code
-export interface DuoCodeSearchResult {
-  id: string;
-  status: DuoStatus;
-  user1_id: string;
-  created_at: string;
-}
+
 
 
 

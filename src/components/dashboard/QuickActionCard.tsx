@@ -4,7 +4,8 @@ import { memo, ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ShapeBadge, enterUp, spatialFast, type ShapeTone, type ShapeName } from "@/components/m3";
 
 interface QuickActionCardProps {
   href: string;
@@ -16,51 +17,28 @@ interface QuickActionCardProps {
   disabled?: boolean;
   badge?: string;
   className?: string;
+  /** Rang dans la grille, pour l'entrée en cascade. */
+  index?: number;
 }
 
-const colorConfig = {
-  rose: {
-    bg: "bg-gradient-to-br from-rose-100 to-rose-50",
-    iconBg: "bg-rose-200",
-    iconColor: "text-rose-500",
-    border: "border-rose-200",
-    hoverBorder: "hover:border-rose-300",
-  },
-  lilas: {
-    bg: "bg-gradient-to-br from-lilas-100 to-lilas-50",
-    iconBg: "bg-lilas-200",
-    iconColor: "text-lilas-500",
-    border: "border-lilas-200",
-    hoverBorder: "hover:border-lilas-300",
-  },
-  peach: {
-    bg: "bg-gradient-to-br from-peach-100 to-peach-200/30",
-    iconBg: "bg-peach-200",
-    iconColor: "text-coral-400",
-    border: "border-peach-200",
-    hoverBorder: "hover:border-peach-300",
-  },
-  gold: {
-    bg: "bg-gradient-to-br from-gold-200/50 to-cream-100",
-    iconBg: "bg-gold-200",
-    iconColor: "text-gold-500",
-    border: "border-gold-200",
-    hoverBorder: "hover:border-gold-300",
-  },
-  mint: {
-    bg: "bg-gradient-to-br from-kaika-mint-100 to-kaika-mint-50",
-    iconBg: "bg-kaika-mint-200",
-    iconColor: "text-kaika-mint-600",
-    border: "border-kaika-mint-200",
-    hoverBorder: "hover:border-kaika-mint-300",
-  },
-  lavender: {
-    bg: "bg-gradient-to-br from-lavender-100 to-lavender-200/30",
-    iconBg: "bg-lavender-200",
-    iconColor: "text-lavender-400",
-    border: "border-lavender-200",
-    hoverBorder: "hover:border-lavender-300",
-  },
+/** Couleurs historiques → rôle tonal M3 + forme de la shape library. */
+const colorConfig: Record<
+  NonNullable<QuickActionCardProps["color"]>,
+  { tone: ShapeTone; shape: ShapeName; hoverShape: ShapeName }
+> = {
+  rose: { tone: "primary", shape: "flower", hoverShape: "cookie12" },
+  lilas: { tone: "secondary", shape: "cookie9", hoverShape: "flower" },
+  lavender: { tone: "secondary", shape: "clover4", hoverShape: "cookie9" },
+  peach: { tone: "tertiary", shape: "puffy", hoverShape: "cookie7" },
+  gold: { tone: "tertiary", shape: "cookie6", hoverShape: "pentagon" },
+  mint: { tone: "success", shape: "gem", hoverShape: "cookie6" },
+};
+
+/** Le container de la carte : rayon large au repos, resserré à l'appui. */
+const surfaceVariants = {
+  rest: { y: 0, scale: 1, borderRadius: 28, transition: spatialFast },
+  hover: { y: -4, scale: 1, borderRadius: 32, transition: spatialFast },
+  press: { y: 0, scale: 0.97, borderRadius: 18, transition: spatialFast },
 };
 
 export const QuickActionCard = memo(function QuickActionCard({
@@ -73,111 +51,144 @@ export const QuickActionCard = memo(function QuickActionCard({
   disabled = false,
   badge,
   className,
+  index = 0,
 }: QuickActionCardProps) {
   const colors = colorConfig[color];
+  const interactive = disabled ? {} : { whileHover: "hover", whileTap: "press" };
 
   // Variante primaire (carte d'écriture mise en avant)
   if (variant === "primary") {
     return (
-      <Link 
-        href={disabled ? "#" : href} 
-        className={cn(disabled && "pointer-events-none", className)}
-      >
-        <motion.div
-          className={cn(
-            "group relative overflow-hidden rounded-2xl p-6 text-white shadow-rose cursor-pointer",
-            "bg-gradient-to-br from-dusty via-dusty-dark to-plum-400",
-            disabled && "opacity-60 grayscale"
-          )}
-          whileHover={disabled ? {} : { scale: 1.02, y: -4 }}
-          whileTap={disabled ? {} : { scale: 0.98 }}
+      <motion.div className={cn("h-full", className)} {...enterUp(0.05 + index * 0.06)}>
+        <Link
+          href={disabled ? "#" : href}
+          className={cn("block h-full rounded-[28px]", disabled && "pointer-events-none")}
+          aria-disabled={disabled || undefined}
         >
-          {/* Décorations de fond */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
-          
-          {/* Badge optionnel */}
-          {badge && (
-            <div className="absolute top-4 right-4 px-2 py-1 rounded-full bg-white/20 text-xs font-medium backdrop-blur-sm">
-              {badge}
-            </div>
-          )}
+          <motion.div
+            className={cn(
+              "relative isolate flex h-full min-h-[12.5rem] flex-col overflow-hidden bg-m3-primary p-6 text-m3-on-primary elev-2",
+              disabled && "opacity-60 grayscale"
+            )}
+            style={{ borderRadius: 28 }}
+            initial="rest"
+            animate="rest"
+            {...interactive}
+            variants={surfaceVariants}
+          >
+            {/* Formes décoratives : morphent et pivotent au survol */}
+            <ShapeBadge
+              shape="cookie9"
+              hoverShape="flower"
+              tone="on-primary"
+              rotateOnHover={50}
+              className="pointer-events-none absolute -right-10 -top-12 -z-10 h-44 w-44"
+            />
+            <ShapeBadge
+              shape="circle"
+              hoverShape="cookie6"
+              tone="on-primary"
+              rotateOnHover={-40}
+              className="pointer-events-none absolute -bottom-14 -left-8 -z-10 h-32 w-32 opacity-60"
+            />
 
-          <div className="relative">
-            {/* Icône */}
-            <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center mb-4">
+            {/* Badge optionnel */}
+            {badge && (
+              <span className="absolute right-4 top-4 rounded-full bg-m3-on-primary/20 px-2.5 py-1 type-label-m">
+                {badge}
+              </span>
+            )}
+
+            <ShapeBadge shape="cookie4" hoverShape="cookie12" tone="on-primary" className="mb-5 h-14 w-14">
               {icon}
-            </div>
+            </ShapeBadge>
 
             {/* Titre */}
-            <h3 className="text-lg font-semibold mb-1">{title}</h3>
+            <h3 className="type-headline-m mb-1 text-m3-on-primary">{title}</h3>
 
             {/* Description */}
-            <p className="text-sm text-white/80 mb-4">{description}</p>
+            <p className="type-body-m mb-5 text-m3-on-primary/85">{description}</p>
 
             {/* CTA */}
-            <div className="flex items-center gap-2 text-sm font-medium group-hover:gap-3 transition-all">
+            <div className="mt-auto inline-flex items-center gap-2 type-label-l">
               <span>Commencer</span>
-              <ArrowRight className="w-4 h-4" />
+              <motion.span
+                className="flex"
+                variants={{ rest: { x: 0 }, hover: { x: 6 }, press: { x: 10 } }}
+                transition={spatialFast}
+              >
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </motion.span>
             </div>
-          </div>
-        </motion.div>
-      </Link>
+          </motion.div>
+        </Link>
+      </motion.div>
     );
   }
 
   // Variante secondaire (autres actions)
   return (
-    <Link 
-      href={disabled ? "#" : href}
-      className={cn(disabled && "pointer-events-none", className)}
-    >
-      <motion.div
-        className={cn(
-          "group relative overflow-hidden rounded-2xl p-5 cursor-pointer transition-all",
-          "bg-white border shadow-soft",
-          colors.border,
-          colors.hoverBorder,
-          "hover:shadow-card-hover",
-          disabled && "opacity-60 grayscale"
-        )}
-        whileHover={disabled ? {} : { scale: 1.02, y: -4 }}
-        whileTap={disabled ? {} : { scale: 0.98 }}
+    <motion.div className={cn("h-full", className)} {...enterUp(0.05 + index * 0.06)}>
+      <Link
+        href={disabled ? "#" : href}
+        className={cn("group block h-full rounded-[28px]", disabled && "pointer-events-none")}
+        aria-disabled={disabled || undefined}
       >
-        {/* Badge optionnel */}
-        {badge && (
-          <div className={cn(
-            "absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs font-medium",
-            colors.iconBg,
-            colors.iconColor
-          )}>
-            {badge}
-          </div>
-        )}
+        <motion.div
+          className={cn(
+            "relative flex h-full flex-col overflow-hidden bg-m3-surface-container-low p-5 text-m3-on-surface transition-colors duration-200 group-hover:bg-m3-surface-container",
+            disabled && "opacity-60 grayscale"
+          )}
+          style={{ borderRadius: 28 }}
+          initial="rest"
+          animate="rest"
+          {...interactive}
+          variants={surfaceVariants}
+        >
+          {/* Badge optionnel */}
+          {badge && (
+            <span className="absolute right-4 top-4 rounded-full bg-m3-secondary-container px-2.5 py-0.5 type-label-m text-m3-on-secondary-container">
+              {badge}
+            </span>
+          )}
 
-        {/* Icône */}
-        <div className={cn(
-          "w-11 h-11 rounded-xl flex items-center justify-center mb-3",
-          colors.iconBg
-        )}>
-          <div className={colors.iconColor}>{icon}</div>
-        </div>
+          {/* Flèche qui apparaît au survol */}
+          {!badge && (
+            <motion.span
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-m3-surface-container-highest text-m3-on-surface-variant"
+              variants={{
+                rest: { opacity: 0, scale: 0.6, rotate: -45 },
+                hover: { opacity: 1, scale: 1, rotate: 0 },
+                press: { opacity: 1, scale: 0.9, rotate: 0 },
+              }}
+              transition={spatialFast}
+              aria-hidden="true"
+            >
+              <ArrowUpRight className="h-4 w-4" />
+            </motion.span>
+          )}
 
-        {/* Titre */}
-        <h3 className="text-base font-semibold text-text-primary mb-0.5">
-          {title}
-        </h3>
+          {/* Icône */}
+          <ShapeBadge
+            shape={colors.shape}
+            hoverShape={colors.hoverShape}
+            tone={colors.tone}
+            className="mb-4 h-12 w-12"
+          >
+            {icon}
+          </ShapeBadge>
 
-        {/* Description */}
-        <p className="text-sm text-text-muted line-clamp-2">
-          {description}
-        </p>
-      </motion.div>
-    </Link>
+          {/* Titre */}
+          <h3 className="mb-1 font-[family-name:var(--font-serif-display)] text-[1.3rem] leading-tight text-m3-on-surface">
+            {title}
+          </h3>
+
+          {/* Description */}
+          <p className="type-body-m line-clamp-2 text-m3-on-surface-variant">{description}</p>
+        </motion.div>
+      </Link>
+    </motion.div>
   );
 });
 
 export default QuickActionCard;
-
-
-

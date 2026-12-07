@@ -5,6 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Crown, MoreVertical, UserMinus, Check } from "lucide-react";
 import { useCoeditionStore } from "@/lib/stores/coedition";
 import { getDisplayName, getInitials, getUserColor } from "@/lib/coedition/utils";
+import { spatialFast, effectsDefault } from "@/components/m3";
+import { cn } from "@/lib/utils";
+import { menuItemClass, menuSurfaceClass } from "./m3-ui";
 import { ROLE_LABELS, type MemberRole, type CoeditionMemberWithUser } from "@/lib/coedition/types";
 
 interface MemberListProps {
@@ -14,10 +17,10 @@ interface MemberListProps {
 }
 
 const roleColors: Record<MemberRole, { bg: string; text: string; dot: string }> = {
-  owner: { bg: "bg-amber-100", text: "text-amber-700", dot: "bg-amber-500" },
-  editor: { bg: "bg-emerald-100", text: "text-emerald-700", dot: "bg-emerald-500" },
-  commenter: { bg: "bg-sky-100", text: "text-sky-700", dot: "bg-sky-500" },
-  viewer: { bg: "bg-slate-100", text: "text-slate-600", dot: "bg-slate-400" },
+  owner: { bg: "bg-m3-tertiary-container", text: "text-m3-tertiary", dot: "bg-m3-tertiary" },
+  editor: { bg: "bg-m3-success-container", text: "text-m3-success", dot: "bg-m3-success" },
+  commenter: { bg: "bg-m3-secondary-container", text: "text-m3-secondary", dot: "bg-m3-secondary" },
+  viewer: { bg: "bg-m3-surface-container-highest", text: "text-m3-on-surface-variant", dot: "bg-m3-outline" },
 };
 
 export function MemberList({ members, isOwner, projectId }: MemberListProps) {
@@ -36,53 +39,59 @@ export function MemberList({ members, isOwner, projectId }: MemberListProps) {
   };
 
   return (
-    <div className="bg-white/80 backdrop-blur-xl rounded-2xl border border-slate-200/50 shadow-xl shadow-slate-200/30 overflow-hidden">
-      <div className="divide-y divide-slate-100">
+    <div className="text-m3-on-surface">
+      <ul className="flex flex-col gap-0.5" aria-label="Membres du projet">
         {members.map((member, index) => {
           const displayName = getDisplayName(member.user);
           const initials = getInitials(displayName);
           const color = getUserColor(member.user_id);
           const isCurrentMemberOwner = member.role === "owner";
           const roleStyle = roleColors[member.role];
+          const menuOpen = selectedMember === member.id;
 
           return (
-            <motion.div 
+            <motion.li 
               key={member.id} 
-              className="p-4 hover:bg-slate-50/50 transition-colors"
+              className={cn(
+                "m3-segment relative bg-m3-surface-container-low p-4",
+                menuOpen && "z-20"
+              )}
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.05 }}
+              transition={{ x: { ...spatialFast, delay: index * 0.05 }, opacity: { ...effectsDefault, delay: index * 0.05 } }}
             >
               <div className="flex items-center gap-3">
                 {/* Avatar */}
                 {member.user.user_metadata?.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={member.user.user_metadata.avatar_url}
-                    alt={displayName}
-                    className="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-md"
+                    alt=""
+                    className="h-11 w-11 rounded-full object-cover"
                   />
                 ) : (
                   <div
-                    className="w-11 h-11 rounded-full flex items-center justify-center text-white font-semibold text-sm ring-2 ring-white shadow-md"
+                    className="flex h-11 w-11 items-center justify-center rounded-full type-label-l text-white"
                     style={{ backgroundColor: color }}
+                    aria-hidden="true"
                   >
                     {initials}
                   </div>
                 )}
 
                 {/* Infos */}
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-800 truncate">
+                    <span className="truncate type-title-s text-m3-on-surface">
                       {displayName}
                     </span>
                     {isCurrentMemberOwner && (
-                      <Crown className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                      <Crown className="h-4 w-4 flex-shrink-0 text-m3-tertiary" aria-label="Propriétaire" />
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className={`w-1.5 h-1.5 rounded-full ${roleStyle.dot}`} />
-                    <span className={`text-xs font-medium ${roleStyle.text}`}>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span className={`h-1.5 w-1.5 rounded-full ${roleStyle.dot}`} aria-hidden="true" />
+                    <span className={`type-label-m ${roleStyle.text}`}>
                       {ROLE_LABELS[member.role]}
                     </span>
                   </div>
@@ -92,23 +101,36 @@ export function MemberList({ members, isOwner, projectId }: MemberListProps) {
                 {isOwner && !isCurrentMemberOwner && (
                   <div className="relative">
                     <button
+                      type="button"
                       onClick={() => setSelectedMember(
                         selectedMember === member.id ? null : member.id
                       )}
-                      className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                      aria-label={`Options pour ${displayName}`}
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      className={cn(
+                        "state-layer flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+                        menuOpen
+                          ? "bg-m3-secondary-container text-m3-on-secondary-container"
+                          : "text-m3-on-surface-variant"
+                      )}
                     >
-                      <MoreVertical className="w-4 h-4 text-slate-400" />
+                      <MoreVertical className="h-5 w-5" aria-hidden="true" />
                     </button>
 
                     <AnimatePresence>
-                      {selectedMember === member.id && (
+                      {menuOpen && (
                         <motion.div
-                          initial={{ opacity: 0, y: 5, scale: 0.95 }}
+                          role="menu"
+                          aria-label={`Rôle de ${displayName}`}
+                          initial={{ opacity: 0, y: -8, scale: 0.9 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                          className="absolute right-0 mt-1 w-52 bg-white rounded-xl shadow-2xl border border-slate-200 py-2 z-20"
+                          exit={{ opacity: 0, y: -4, scale: 0.95 }}
+                          transition={spatialFast}
+                          style={{ transformOrigin: "top right" }}
+                          className={cn(menuSurfaceClass, "w-56")}
                         >
-                          <div className="px-4 py-2 text-xs text-slate-500 font-medium uppercase tracking-wider">
+                          <div className="px-4 pb-1 pt-2 type-label-m uppercase tracking-wider text-m3-on-surface-variant">
                             Changer le rôle
                           </div>
                           {(["editor", "commenter", "viewer"] as MemberRole[]).map((role) => {
@@ -117,29 +139,34 @@ export function MemberList({ members, isOwner, projectId }: MemberListProps) {
                             return (
                               <button
                                 key={role}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={isSelected}
                                 onClick={() => handleRoleChange(member.id, role)}
-                                className={`w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50 transition-colors flex items-center justify-between ${
-                                  isSelected ? "bg-violet-50" : ""
-                                }`}
+                                className={cn(
+                                  menuItemClass,
+                                  "justify-between",
+                                  isSelected && "bg-m3-secondary-container text-m3-on-secondary-container"
+                                )}
                               >
-                                <div className="flex items-center gap-2">
-                                  <span className={`w-2 h-2 rounded-full ${style.dot}`} />
-                                  <span className={isSelected ? "text-violet-700 font-medium" : "text-slate-700"}>
-                                    {ROLE_LABELS[role]}
-                                  </span>
-                                </div>
+                                <span className="flex items-center gap-3">
+                                  <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
+                                  <span>{ROLE_LABELS[role]}</span>
+                                </span>
                                 {isSelected && (
-                                  <Check className="w-4 h-4 text-violet-600" />
+                                  <Check className="h-4 w-4" aria-hidden="true" />
                                 )}
                               </button>
                             );
                           })}
-                          <div className="h-px bg-slate-100 my-2" />
+                          <div className="my-2 h-px bg-m3-outline-variant" role="separator" />
                           <button
+                            type="button"
+                            role="menuitem"
                             onClick={() => handleRemove(member.id)}
-                            className="w-full px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50 transition-colors flex items-center gap-2"
+                            className={cn(menuItemClass, "text-m3-error")}
                           >
-                            <UserMinus className="w-4 h-4" />
+                            <UserMinus className="h-5 w-5" aria-hidden="true" />
                             Retirer du projet
                           </button>
                         </motion.div>
@@ -148,17 +175,17 @@ export function MemberList({ members, isOwner, projectId }: MemberListProps) {
                   </div>
                 )}
               </div>
-            </motion.div>
+            </motion.li>
           );
         })}
-      </div>
+      </ul>
 
       {members.length === 0 && (
-        <div className="p-10 text-center">
-          <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
-            <UserMinus className="w-6 h-6 text-slate-400" />
+        <div className="rounded-[24px] bg-m3-surface-container-low p-10 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-m3-surface-container-highest">
+            <UserMinus className="h-6 w-6 text-m3-on-surface-variant" aria-hidden="true" />
           </div>
-          <p className="text-slate-500">Aucun membre</p>
+          <p className="type-body-m text-m3-on-surface-variant">Aucun membre</p>
         </div>
       )}
     </div>

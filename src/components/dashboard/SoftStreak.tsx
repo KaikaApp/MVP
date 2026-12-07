@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { UserActivityState } from "@/lib/types";
 import { Flame, Target, Clock, Award } from "lucide-react";
+import { enterUp, spatialFast } from "@/components/m3";
 
 interface SoftStreakProps {
   streak: number;
@@ -102,67 +103,73 @@ export const SoftStreak = memo(function SoftStreak({
   return (
     <motion.div
       className={cn(
-        "flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6",
-        "p-4 rounded-xl",
-        "bg-gradient-to-r from-cream-50 to-cream-100/50",
-        "border border-cream-200",
+        "flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5",
+        "rounded-[28px] bg-m3-surface-container-low px-5 py-4",
         className
       )}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.4 }}
+      {...enterUp(0.2)}
     >
       {/* Streak */}
       {streak > 0 && (
-        <div className="flex items-center gap-2">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", delay: 0.5 }}
+        <div className="flex items-center gap-2.5">
+          <motion.span
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-full",
+              streak >= 7
+                ? "bg-m3-tertiary-container text-m3-on-tertiary-container"
+                : "bg-m3-primary-container text-m3-on-primary-container"
+            )}
+            initial={{ scale: 0, rotate: -45 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ ...spatialFast, delay: 0.45 }}
           >
-            <Flame
-              className={cn(
-                "w-5 h-5",
-                streak >= 7 ? "text-coral-400" : "text-gold-400"
-              )}
-            />
-          </motion.div>
-          <span className="text-sm text-text-secondary font-medium">
+            <Flame className="h-[18px] w-[18px]" aria-hidden="true" />
+          </motion.span>
+          <span className="type-title-s text-m3-on-surface">
             {streakMessage}
           </span>
         </div>
       )}
 
       {/* Jours cette semaine */}
-      <div className="flex items-center gap-2">
-        <div className="flex gap-1">
+      <div className="flex items-center gap-2.5">
+        <div
+          className="flex items-center gap-1"
+          role="img"
+          aria-label={`${daysWrittenThisWeek} jours sur 7 cette semaine`}
+        >
           {[...Array(7)].map((_, i) => (
-            <motion.div
+            <motion.span
               key={i}
               className={cn(
-                "w-2 h-2 rounded-full",
+                "block h-2.5 w-2.5",
                 i < daysWrittenThisWeek
-                  ? "bg-dusty"
-                  : "bg-cream-300"
+                  ? "bg-m3-primary"
+                  : "bg-m3-outline-variant"
               )}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.6 + i * 0.05 }}
+              initial={{ scale: 0, borderRadius: 999 }}
+              animate={{
+                scale: 1,
+                // Les jours écrits prennent une forme de losange arrondi.
+                borderRadius: i < daysWrittenThisWeek ? 3 : 999,
+                rotate: i < daysWrittenThisWeek ? 45 : 0,
+              }}
+              transition={{ ...spatialFast, delay: 0.5 + i * 0.04 }}
             />
           ))}
         </div>
-        <span className="text-xs text-text-muted">
+        <span className="type-label-m text-m3-on-surface-variant">
           {daysWrittenThisWeek}/7 cette semaine
         </span>
       </div>
 
       {/* Séparateur vertical sur desktop */}
-      <div className="hidden sm:block w-px h-6 bg-cream-300" />
+      <div className="hidden h-6 w-px bg-m3-outline-variant sm:block" aria-hidden="true" />
 
       {/* Micro-objectif */}
       <div className="flex items-center gap-2">
-        <objective.icon className="w-4 h-4 text-lilas-400" />
-        <span className="text-sm text-text-muted">
+        <objective.icon className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+        <span className="type-body-m text-m3-on-surface-variant">
           {objective.text}
         </span>
       </div>
@@ -171,6 +178,3 @@ export const SoftStreak = memo(function SoftStreak({
 });
 
 export default SoftStreak;
-
-
-

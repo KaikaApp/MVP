@@ -5,6 +5,10 @@ import { motion } from "framer-motion";
 import { X, History, RotateCcw, Plus, Loader2 } from "lucide-react";
 import { useCoeditionStore, useCoeditionPermissions } from "@/lib/stores/coedition";
 import { formatDateTime, formatRelativeTime } from "@/lib/coedition/utils";
+import { IconButton, enterUp } from "@/components/m3";
+import { Button } from "@/components/m3/ui/button";
+import { Input } from "@/components/m3/ui/input";
+import { cn } from "@/lib/utils";
 import type { CoeditionVersion } from "@/lib/coedition/types";
 
 interface VersionPanelProps {
@@ -44,66 +48,67 @@ export function VersionPanel({ documentId, onClose }: VersionPanelProps) {
   };
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-cream-200">
-        <h3 className="font-display font-semibold text-text-primary flex items-center gap-2">
-          <History className="w-5 h-5 text-indigo-500" />
+    <div className="flex h-full flex-col text-m3-on-surface">
+      {/* En-tête */}
+      <div className="flex items-center justify-between gap-2 py-3 pl-5 pr-3">
+        <h3 className="flex items-center gap-2 type-title-l text-m3-on-surface">
+          <History className="h-5 w-5 text-m3-primary" aria-hidden="true" />
           Historique
         </h3>
-        <button
-          onClick={onClose}
-          className="p-1.5 hover:bg-cream-100 rounded-lg transition-colors"
-        >
-          <X className="w-4 h-4 text-text-muted" />
-        </button>
+        <IconButton label="Fermer l'historique" onClick={onClose}>
+          <X className="h-5 w-5" aria-hidden="true" />
+        </IconButton>
       </div>
 
       {/* Contenu */}
       <div className="flex-1 overflow-y-auto">
         {/* Créer une version */}
         {canEdit && (
-          <div className="p-4 border-b border-cream-200">
+          <div className="border-b border-m3-outline-variant/60 px-4 pb-4">
             {showCreateForm ? (
-              <div className="space-y-2">
-                <input
+              <div className="space-y-3">
+                <Input
                   type="text"
                   value={versionTitle}
                   onChange={(e) => setVersionTitle(e.target.value)}
                   placeholder="Nom de la version (optionnel)"
-                  className="w-full px-3 py-2 bg-cream-50 border border-cream-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                  aria-label="Nom de la version"
+                  className="h-12 type-body-m"
                   autoFocus
                 />
                 <div className="flex gap-2">
-                  <button
+                  <Button
+                    type="button"
                     onClick={handleCreate}
                     disabled={isCreating}
-                    className="flex-1 py-2 bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 text-white rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                    className="flex-1"
                   >
                     {isCreating ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="animate-spin" aria-hidden="true" />
                     ) : (
-                      <Plus className="w-4 h-4" />
+                      <Plus aria-hidden="true" />
                     )}
                     Créer
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
                     onClick={() => {
                       setShowCreateForm(false);
                       setVersionTitle("");
                     }}
-                    className="px-4 py-2 text-text-muted hover:text-text-primary transition-colors text-sm"
                   >
                     Annuler
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => setShowCreateForm(true)}
-                className="w-full py-2 border-2 border-dashed border-cream-300 hover:border-indigo-300 rounded-xl text-sm text-text-muted hover:text-indigo-500 transition-colors flex items-center justify-center gap-2"
+                className="state-layer flex h-12 w-full items-center justify-center gap-2 rounded-full border border-dashed border-m3-outline type-label-l text-m3-primary"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Créer un point de sauvegarde
               </button>
             )}
@@ -111,12 +116,14 @@ export function VersionPanel({ documentId, onClose }: VersionPanelProps) {
         )}
 
         {/* Liste des versions */}
-        <div className="p-4 space-y-3">
+        <div className="space-y-2 p-4">
           {versions.length === 0 ? (
-            <div className="text-center py-8 text-text-muted">
-              <History className="w-12 h-12 mx-auto mb-3 opacity-30" />
-              <p>Aucune version sauvegardée</p>
-              <p className="text-xs mt-1">
+            <div className="py-10 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-m3-surface-container-highest">
+                <History className="h-6 w-6 text-m3-on-surface-variant" aria-hidden="true" />
+              </div>
+              <p className="type-title-s text-m3-on-surface">Aucune version sauvegardée</p>
+              <p className="mt-1 type-body-s text-m3-on-surface-variant">
                 Les versions sont créées automatiquement
               </p>
             </div>
@@ -149,51 +156,50 @@ interface VersionItemProps {
 function VersionItem({ version, isLatest, canRestore, isRestoring, onRestore }: VersionItemProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`p-3 rounded-xl border ${
+      {...enterUp(0, 10)}
+      className={cn(
+        "rounded-[20px] p-4",
         isLatest 
-          ? "border-indigo-200 bg-indigo-50" 
-          : "border-cream-200 bg-white"
-      }`}
+          ? "bg-m3-secondary-container text-m3-on-secondary-container" 
+          : "bg-m3-surface-container-high text-m3-on-surface"
+      )}
     >
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-sm text-text-primary">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="type-title-s">
               {version.title || `Version ${version.version_number}`}
             </span>
             {isLatest && (
-              <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs rounded-full font-medium">
+              <span className="rounded-full bg-m3-primary px-2 py-0.5 type-label-s text-m3-on-primary">
                 Dernière
               </span>
             )}
           </div>
-          <p className="text-xs text-text-muted mt-1">
+          <p className={cn("mt-1 type-body-s", isLatest ? "opacity-80" : "text-m3-on-surface-variant")}>
             {formatDateTime(version.created_at)}
           </p>
-          <p className="text-xs text-text-light mt-0.5">
+          <p className={cn("mt-0.5 type-body-s", isLatest ? "opacity-70" : "text-m3-on-surface-variant/80")}>
             {version.word_count} mots
           </p>
         </div>
 
         {canRestore && !isLatest && (
-          <button
+          <IconButton
+            label="Restaurer cette version"
             onClick={onRestore}
             disabled={isRestoring}
-            className="p-1.5 hover:bg-cream-100 rounded-lg transition-colors text-text-muted hover:text-indigo-500"
-            title="Restaurer cette version"
+            aria-busy={isRestoring || undefined}
+            className="-mr-1 -mt-1 disabled:opacity-60"
           >
             {isRestoring ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             ) : (
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="h-5 w-5" aria-hidden="true" />
             )}
-          </button>
+          </IconButton>
         )}
       </div>
     </motion.div>
   );
 }
-
-

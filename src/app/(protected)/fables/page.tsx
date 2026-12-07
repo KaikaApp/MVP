@@ -5,59 +5,55 @@ import Link from "next/link";
 import { PenLine, BookOpen, Bookmark, User } from "lucide-react";
 import { FableFeed } from "@/components/fables/FableFeed";
 import { WeeklyQuestionSection } from "@/components/fables/WeeklyQuestion";
+import { PageHeader, spatialFast } from "@/components/m3";
 
 export default function FablesPage() {
   return (
     <div className="space-y-8">
       {/* En-tête */}
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <motion.h1
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="page-title mb-2"
-          >
-            Fables
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-text-muted"
-          >
-            Découvrez des histoires inspirantes et partagez les vôtres
-          </motion.p>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2 }}
-          className="flex items-center gap-2"
-        >
-          <Link
-            href="/fables/saved"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-cream-100 text-text-secondary hover:bg-cream-200 transition-colors text-sm font-medium"
-          >
-            <Bookmark className="w-4 h-4" />
-            <span className="hidden sm:inline">Favoris</span>
-          </Link>
-          <Link
-            href="/fables/mine"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-cream-100 text-text-secondary hover:bg-cream-200 transition-colors text-sm font-medium"
-          >
-            <User className="w-4 h-4" />
-            <span className="hidden sm:inline">Mes fables</span>
-          </Link>
-          <Link
-            href="/fables/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-dusty to-dusty-dark text-white text-sm font-medium shadow-rose hover:shadow-lg transition-all"
-          >
-            <PenLine className="w-4 h-4" />
-            Écrire
-          </Link>
-        </motion.div>
-      </header>
+      <PageHeader
+        className="mb-0"
+        icon={<BookOpen className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie9"
+        tone="tertiary"
+        title="Fables"
+        subtitle="Découvrez des histoires inspirantes et partagez les vôtres"
+        actions={
+          <>
+            <Link
+              href="/fables/saved"
+              aria-label="Favoris"
+              className="m3-btn state-layer inline-flex h-10 items-center gap-2 rounded-full bg-m3-surface-container-high px-4 type-label-l text-m3-on-surface-variant"
+            >
+              <Bookmark className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span className="hidden sm:inline" aria-hidden="true">Favoris</span>
+            </Link>
+            <Link
+              href="/fables/mine"
+              aria-label="Mes fables"
+              className="m3-btn state-layer inline-flex h-10 items-center gap-2 rounded-full bg-m3-surface-container-high px-4 type-label-l text-m3-on-surface-variant"
+            >
+              <User className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span className="hidden sm:inline" aria-hidden="true">Mes fables</span>
+            </Link>
+            <motion.div initial="rest" animate="rest" whileHover="hover" whileTap="press">
+              <Link
+                href="/fables/new"
+                className="m3-fab flex h-14 items-center gap-2 bg-m3-primary-container px-5 type-title-s text-m3-on-primary-container"
+              >
+                <motion.span
+                  className="flex"
+                  variants={{ rest: { rotate: 0 }, hover: { rotate: -12 }, press: { rotate: -20 } }}
+                  transition={spatialFast}
+                >
+                  <PenLine className="h-5 w-5" aria-hidden="true" />
+                </motion.span>
+                Écrire
+              </Link>
+            </motion.div>
+          </>
+        }
+      />
 
       {/* Question de la semaine */}
       <WeeklyQuestionSection />
@@ -67,7 +63,3 @@ export default function FablesPage() {
     </div>
   );
 }
-
-
-
-

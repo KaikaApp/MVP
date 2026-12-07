@@ -4,6 +4,18 @@ import type { User } from "@supabase/supabase-js";
 import { useShallow } from "zustand/react/shallow";
 import { translateAuthError } from "@/lib/auth-error-fr";
 
+/**
+ * Origine utilisée pour les redirections d'auth (OAuth, reset password).
+ * En dev, on revient toujours sur l'origine courante (http://localhost:3000)
+ * pour ne jamais être renvoyé vers la prod. En prod, on garde NEXT_PUBLIC_SITE_URL.
+ */
+function getAuthRedirectOrigin(): string {
+  if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
+    return window.location.origin;
+  }
+  return process.env.NEXT_PUBLIC_SITE_URL || "https://kaika.fr";
+}
+
 interface AuthState {
   user: User | null;
   loading: boolean;
@@ -203,7 +215,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const supabase = createClient();
     set({ oauthLoading: 'google', error: null });
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
+    const siteUrl = getAuthRedirectOrigin();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -224,7 +236,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const supabase = createClient();
     set({ oauthLoading: 'apple', error: null });
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
+    const siteUrl = getAuthRedirectOrigin();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'apple',
       options: {
@@ -253,7 +265,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const supabase = createClient();
     set({ loading: true, error: null });
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kaika.fr';
+    const siteUrl = getAuthRedirectOrigin();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${siteUrl}/auth/reset-password`,
     });

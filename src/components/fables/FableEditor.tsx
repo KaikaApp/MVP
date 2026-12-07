@@ -16,16 +16,33 @@ import {
   Send,
   Check,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 import { cn } from "@/lib/utils";
-import { useFablesActions } from "@/lib/stores/fables";
+import { Button } from "@/components/m3/ui/button";
+import { Input } from "@/components/m3/ui/input";
+import { Textarea } from "@/components/m3/ui/textarea";
+import { Label } from "@/components/m3/ui/label";
+import { IconButton, spatialDefault, spatialFast, effectsDefault } from "@/components/m3";
+import { useFablesActions, useFablesStore } from "@/lib/stores/fables";
 import { 
   FABLE_CATEGORIES, 
+  FABLE_THEMES,
+  EMOTIONS,
+  type EmotionKey,
   type FableCategory,
+  type FableTheme,
   type Fable,
   type FableChapter,
 } from "@/lib/fables/types";
+import { UNTITLED_CHAPTER, composeBody, toPlainText } from "@/lib/fables/content";
+import { detectCrisis } from "@/lib/shared/crisis";
+import { CrisisWarningDialog } from "@/components/moderation/CrisisWarningDialog";
+import { useCommunityGate } from "@/components/moderation/use-community-gate";
+
+/** Longueur maximale de la question aux lecteurs (comme le mobile). */
+const READER_QUESTION_MAX = 140;
 
 interface FableEditorProps {
   initialFable?: Fable;
@@ -42,6 +59,9 @@ interface EditorState {
     is_anonymous: boolean;
     cover_image?: string;
     excerpt?: string;
+    theme: FableTheme | null;
+    emotion: EmotionKey | null;
+    reader_question: string;
   };
   chapters: {
     id: string;
@@ -67,17 +87,28 @@ export function FableEditor({
       is_anonymous: initialFable?.is_anonymous ?? false,
       cover_image: initialFable?.cover_image,
       excerpt: initialFable?.excerpt,
+      theme: initialFable?.theme ?? null,
+      emotion: initialFable?.emotion ?? null,
+      reader_question: initialFable?.reader_question ?? "",
     },
-    chapters: initialChapters?.map(c => ({
-      id: c.id,
-      title: c.title,
-      content: c.content,
-    })) || [{ id: "temp-1", title: "Chapitre 1", content: "" }],
+    chapters: initialChapters && initialChapters.length > 0
+      ? initialChapters.map(c => ({
+          id: c.id,
+          title: c.title,
+          content: toPlainText(c.content),
+        }))
+      : initialFable?.body?.trim()
+        // Fable écrite sur le mobile : un seul texte, sans chapitre. On
+        // l'ouvre comme un chapitre sans titre (exclu du corps recomposé).
+        ? [{ id: "temp-1", title: UNTITLED_CHAPTER, content: initialFable.body }]
+        : [{ id: "temp-1", title: "Chapitre 1", content: "" }],
     errors: {},
   });
   
   const [saving, setSaving] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
+  const [crisisOpen, setCrisisOpen] = useState(false);
+  const { ensureRulesAccepted, resetRules, rulesDialog } = useCommunityGate();
 
   // Validation étape 1
   const validateStep1 = useCallback(() => {
@@ -155,41 +186,67 @@ export function FableEditor({
     setState(s => ({ ...s, chapters: newOrder }));
   };
 
-  // Sauvegarde
-  const handleSave = async (publish: boolean) => {
+  // Sauvegarde : charte (toute création), avertissement de détresse
+  // (publication), puis écriture.
+  const handleSave = async (publish: boolean, crisisAcknowledged = false) => {
     if (!validateStep1() || !validateStep2()) {
       setState(s => ({ ...s, step: 1 }));
       return;
+    }
+
+    if (!initialFable && !(await ensureRulesAccepted())) return;
+
+    if (publish && !crisisAcknowledged) {
+      const text = [
+        state.fable.title,
+        state.fable.reader_question,
+        ...state.chapters.map(c => `${c.title}\n${c.content}`),
+      ].join("\n");
+      if (detectCrisis(text)) {
+        setCrisisOpen(true);
+        return;
+      }
     }
     
     setSaving(true);
     
     try {
+      const question = state.fable.reader_question.trim();
       const fableData = {
         ...state.fable,
+        reader_question: question || null,
+        // Toujours renseigné : c'est le texte que lit le mobile.
+        body: composeBody(state.chapters.map((c, order) => ({ ...c, order }))),
         is_published: publish,
-        published_at: publish ? new Date().toISOString() : undefined,
+        published_at: publish
+          ? initialFable?.published_at ?? new Date().toISOString()
+          : undefined,
       };
       
       if (initialFable) {
         // Mode édition
-        await updateFable(initialFable.id, fableData);
+        const updatedFable = await updateFable(initialFable.id, fableData);
+        if (!updatedFable) {
+          throw new Error("La mise à jour de la fable a échoué");
+        }
         
         // Mettre à jour les chapitres
         for (const chapter of state.chapters) {
           if (chapter.id.startsWith("temp-")) {
-            await createChapter({
+            const created = await createChapter({
               fable_id: initialFable.id,
               title: chapter.title,
               content: chapter.content,
               order: state.chapters.indexOf(chapter),
             });
+            if (!created) throw new Error("La création d'un chapitre a échoué");
           } else {
-            await updateChapter(chapter.id, {
+            const updated = await updateChapter(chapter.id, {
               title: chapter.title,
               content: chapter.content,
               order: state.chapters.indexOf(chapter),
             });
+            if (!updated) throw new Error("La mise à jour d'un chapitre a échoué");
           }
         }
         
@@ -197,89 +254,124 @@ export function FableEditor({
         const currentIds = state.chapters.map(c => c.id);
         const removedChapters = initialChapters?.filter(c => !currentIds.includes(c.id)) || [];
         for (const chapter of removedChapters) {
-          await deleteChapter(chapter.id);
+          const deleted = await deleteChapter(chapter.id);
+          if (!deleted) throw new Error("La suppression d'un chapitre a échoué");
         }
+
+        onSave?.(updatedFable);
       } else {
         // Création
         const newFable = await createFable(fableData, state.chapters);
-        if (newFable && onSave) {
-          onSave(newFable);
+        if (!newFable) {
+          throw new Error("La création de la fable a échoué");
         }
+        onSave?.(newFable);
       }
     } catch (error) {
       console.error("Erreur lors de la sauvegarde:", error);
-      setState(s => ({ ...s, errors: { save: "Erreur lors de la sauvegarde" } }));
+      // Le store traduit les refus des garde-fous (charte, termes refusés).
+      const storeError = useFablesStore.getState().error;
+      // La charte sera revérifiée au prochain essai (refus P0010 possible).
+      resetRules();
+      setState(s => ({ ...s, errors: { save: storeError || "Erreur lors de la sauvegarde" } }));
     } finally {
       setSaving(false);
     }
   };
 
+  const stepTransition = { x: spatialDefault, opacity: effectsDefault };
+  const category = FABLE_CATEGORIES.find(c => c.value === state.fable.category);
+
   return (
-    <div className="max-w-3xl mx-auto">
-      {/* Progress Steps */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          {[1, 2, 3].map((step) => (
-            <button
-              key={step}
-              onClick={() => goToStep(step as 1 | 2 | 3)}
-              className="flex items-center gap-2"
-            >
-              <div className={cn(
-                "w-10 h-10 rounded-full flex items-center justify-center font-medium text-sm transition-all",
-                state.step === step
-                  ? "bg-dusty text-white shadow-rose"
-                  : state.step > step
-                    ? "bg-green-100 text-green-600"
-                    : "bg-cream-100 text-text-muted"
-              )}>
-                {state.step > step ? <Check className="w-5 h-5" /> : step}
-              </div>
-              <span className={cn(
-                "hidden sm:inline text-sm font-medium",
-                state.step === step ? "text-dusty" : "text-text-muted"
-              )}>
-                {step === 1 && "Informations"}
-                {step === 2 && "Contenu"}
-                {step === 3 && "Prévisualisation"}
-              </span>
-            </button>
-          ))}
-        </div>
+    <div className="mx-auto max-w-3xl">
+      {/* Étapes */}
+      <nav className="mb-8" aria-label="Étapes de l'éditeur">
+        <ol className="flex items-center justify-between gap-2">
+          {[1, 2, 3].map((step) => {
+            const current = state.step === step;
+            const done = state.step > step;
+            return (
+              <li key={step}>
+                <motion.button
+                  type="button"
+                  onClick={() => goToStep(step as 1 | 2 | 3)}
+                  aria-current={current ? "step" : undefined}
+                  className="state-layer flex items-center gap-2 rounded-full py-1 pl-1 pr-1 sm:pr-4"
+                  whileTap={{ scale: 0.96 }}
+                  transition={spatialFast}
+                >
+                  <motion.span
+                    className={cn(
+                      "flex h-10 w-10 items-center justify-center type-label-l transition-colors",
+                      current
+                        ? "bg-m3-primary text-m3-on-primary"
+                        : done
+                          ? "bg-m3-success-container text-m3-on-success-container"
+                          : "bg-m3-surface-container-highest text-m3-on-surface-variant"
+                    )}
+                    initial={false}
+                    animate={{ borderRadius: current ? 14 : 20 }}
+                    transition={spatialFast}
+                  >
+                    {done ? <Check className="h-5 w-5" aria-hidden="true" /> : step}
+                  </motion.span>
+                  <span className={cn(
+                    "hidden type-label-l sm:inline",
+                    current ? "text-m3-on-surface" : "text-m3-on-surface-variant"
+                  )}>
+                    {step === 1 && "Informations"}
+                    {step === 2 && "Contenu"}
+                    {step === 3 && "Prévisualisation"}
+                  </span>
+                  {done && <span className="sr-only">(terminée)</span>}
+                </motion.button>
+              </li>
+            );
+          })}
+        </ol>
         
-        {/* Progress bar */}
-        <div className="mt-4 h-1 bg-cream-100 rounded-full overflow-hidden">
+        {/* Barre de progression */}
+        <div
+          className="mt-4 h-1 overflow-hidden rounded-full bg-m3-secondary-container"
+          role="progressbar"
+          aria-label="Progression"
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-valuenow={state.step}
+        >
           <motion.div
-            className="h-full bg-dusty"
+            className="h-full rounded-full bg-m3-primary"
             initial={{ width: "0%" }}
             animate={{ width: `${((state.step - 1) / 2) * 100}%` }}
-            transition={{ duration: 0.3 }}
+            transition={spatialDefault}
           />
         </div>
-      </div>
+      </nav>
 
       {/* Contenu des étapes */}
       <AnimatePresence mode="wait">
-        {/* Étape 1: Informations */}
+        {/* Étape 1 : Informations */}
         {state.step === 1 && (
           <motion.div
             key="step1"
-            initial={{ opacity: 0, x: 20 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={stepTransition}
             className="space-y-6"
           >
-            <div className="glass rounded-2xl p-6 space-y-6">
-              <h2 className="font-serif text-2xl text-text-primary">
+            <div className="space-y-7 rounded-[28px] bg-m3-surface-container-low p-6 sm:p-8">
+              <h2 className="type-headline-s text-m3-on-surface">
                 Informations générales
               </h2>
               
               {/* Titre */}
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
-                  Titre de la fable *
-                </label>
-                <input
+              <div className="space-y-2">
+                <Label htmlFor="fable-title-input">
+                  Titre de la fable <span aria-hidden="true">*</span>
+                </Label>
+                <Input
+                  id="fable-title-input"
                   type="text"
                   value={state.fable.title}
                   onChange={(e) => setState(s => ({
@@ -288,90 +380,120 @@ export function FableEditor({
                     errors: { ...s.errors, title: "" },
                   }))}
                   placeholder="Il était une fois..."
-                  className={cn(
-                    "w-full px-4 py-3 rounded-xl border bg-white/80 text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-dusty/20 transition-all",
-                    state.errors.title ? "border-rose-400" : "border-cream-200 focus:border-dusty"
-                  )}
+                  required
+                  error={!!state.errors.title}
+                  aria-describedby={state.errors.title ? "fable-title-error" : undefined}
                 />
                 {state.errors.title && (
-                  <p className="mt-2 text-sm text-rose-500 flex items-center gap-1">
-                    <AlertCircle className="w-4 h-4" />
+                  <p id="fable-title-error" role="alert" className="flex items-center gap-1.5 type-body-s text-m3-error">
+                    <AlertCircle className="h-4 w-4" aria-hidden="true" />
                     {state.errors.title}
                   </p>
                 )}
               </div>
 
               {/* Catégorie */}
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
+              <fieldset>
+                <legend className="mb-3 type-label-l text-m3-on-surface-variant">
                   Catégorie
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                </legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {FABLE_CATEGORIES.map((cat) => (
-                    <button
+                    <OptionTile
                       key={cat.value}
+                      selected={state.fable.category === cat.value}
                       onClick={() => setState(s => ({
                         ...s,
                         fable: { ...s.fable, category: cat.value },
                       }))}
-                      className={cn(
-                        "flex items-center gap-2 px-4 py-3 rounded-xl border transition-all",
-                        state.fable.category === cat.value
-                          ? "bg-dusty/10 border-dusty text-dusty"
-                          : "bg-white/80 border-cream-200 text-text-secondary hover:border-dusty"
-                      )}
                     >
-                      <span className="text-lg">{cat.emoji}</span>
-                      <span className="text-sm font-medium">{cat.label}</span>
-                    </button>
+                      <span className="text-lg" aria-hidden="true">{cat.emoji}</span>
+                      <span>{cat.label}</span>
+                    </OptionTile>
                   ))}
                 </div>
-              </div>
+              </fieldset>
+
+              {/* Thème (commun avec le mobile) */}
+              <fieldset>
+                <legend className="mb-3 type-label-l text-m3-on-surface-variant">
+                  Thème <span className="opacity-70">(optionnel)</span>
+                </legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {FABLE_THEMES.map((t) => (
+                    <OptionTile
+                      key={t.key}
+                      selected={state.fable.theme === t.key}
+                      onClick={() => setState(s => ({
+                        ...s,
+                        fable: { ...s.fable, theme: s.fable.theme === t.key ? null : t.key },
+                      }))}
+                    >
+                      <span className="text-lg" aria-hidden="true">{t.emoji}</span>
+                      <span>{t.label}</span>
+                    </OptionTile>
+                  ))}
+                </div>
+              </fieldset>
+
+              {/* Émotion */}
+              <fieldset>
+                <legend className="mb-3 type-label-l text-m3-on-surface-variant">
+                  Émotion <span className="opacity-70">(optionnel)</span>
+                </legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {EMOTIONS.map((e) => (
+                    <OptionTile
+                      key={e.key}
+                      selected={state.fable.emotion === e.key}
+                      onClick={() => setState(s => ({
+                        ...s,
+                        fable: { ...s.fable, emotion: s.fable.emotion === e.key ? null : e.key },
+                      }))}
+                    >
+                      <span className="text-lg" aria-hidden="true">{e.emoji}</span>
+                      <span>{e.label}</span>
+                    </OptionTile>
+                  ))}
+                </div>
+              </fieldset>
 
               {/* Anonymat */}
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
+              <fieldset>
+                <legend className="mb-3 type-label-l text-m3-on-surface-variant">
                   Auteur
-                </label>
-                <div className="flex gap-3">
-                  <button
+                </legend>
+                <div className="flex gap-2">
+                  <OptionTile
+                    className="flex-1 justify-center"
+                    selected={!state.fable.is_anonymous}
                     onClick={() => setState(s => ({
                       ...s,
                       fable: { ...s.fable, is_anonymous: false },
                     }))}
-                    className={cn(
-                      "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border transition-all",
-                      !state.fable.is_anonymous
-                        ? "bg-dusty/10 border-dusty text-dusty"
-                        : "bg-white/80 border-cream-200 text-text-secondary hover:border-dusty"
-                    )}
                   >
-                    <User className="w-5 h-5" />
-                    <span className="text-sm font-medium">Auteur visible</span>
-                  </button>
-                  <button
+                    <User className="h-5 w-5" aria-hidden="true" />
+                    <span>Auteur visible</span>
+                  </OptionTile>
+                  <OptionTile
+                    className="flex-1 justify-center"
+                    selected={state.fable.is_anonymous}
                     onClick={() => setState(s => ({
                       ...s,
                       fable: { ...s.fable, is_anonymous: true },
                     }))}
-                    className={cn(
-                      "flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border transition-all",
-                      state.fable.is_anonymous
-                        ? "bg-dusty/10 border-dusty text-dusty"
-                        : "bg-white/80 border-cream-200 text-text-secondary hover:border-dusty"
-                    )}
                   >
-                    <UserX className="w-5 h-5" />
-                    <span className="text-sm font-medium">Anonyme</span>
-                  </button>
+                    <UserX className="h-5 w-5" aria-hidden="true" />
+                    <span>Anonyme</span>
+                  </OptionTile>
                 </div>
-              </div>
+              </fieldset>
 
               {/* Image de couverture */}
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
-                  Image de couverture (optionnel)
-                </label>
+              <div className="space-y-3">
+                <p className="type-label-l text-m3-on-surface-variant">
+                  Image de couverture <span className="opacity-70">(optionnel)</span>
+                </p>
                 <ImageUpload
                   value={state.fable.cover_image}
                   onChange={(url) => setState(s => ({
@@ -381,12 +503,35 @@ export function FableEditor({
                 />
               </div>
 
+              {/* Question aux lecteurs */}
+              <div className="space-y-2">
+                <Label htmlFor="fable-question-input">
+                  Une question pour vos lecteurs <span className="opacity-70">(optionnel)</span>
+                </Label>
+                <Input
+                  id="fable-question-input"
+                  type="text"
+                  value={state.fable.reader_question}
+                  maxLength={READER_QUESTION_MAX}
+                  onChange={(e) => setState(s => ({
+                    ...s,
+                    fable: { ...s.fable, reader_question: e.target.value },
+                  }))}
+                  placeholder="Et vous, qu'auriez-vous fait ?"
+                  aria-describedby="fable-question-help"
+                />
+                <p id="fable-question-help" className="type-body-s text-m3-on-surface-variant">
+                  Les lecteurs pourront y répondre sous votre fable.
+                </p>
+              </div>
+
               {/* Extrait */}
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">
-                  Extrait personnalisé (optionnel)
-                </label>
-                <textarea
+              <div className="space-y-2">
+                <Label htmlFor="fable-excerpt-input">
+                  Extrait personnalisé <span className="opacity-70">(optionnel)</span>
+                </Label>
+                <Textarea
+                  id="fable-excerpt-input"
                   value={state.fable.excerpt || ""}
                   onChange={(e) => setState(s => ({
                     ...s,
@@ -394,59 +539,55 @@ export function FableEditor({
                   }))}
                   placeholder="Un court extrait qui donnera envie de lire..."
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl border border-cream-200 bg-white/80 text-text-primary placeholder:text-text-muted focus:border-dusty focus:ring-2 focus:ring-dusty/20 transition-all resize-none"
+                  className="min-h-[96px]"
+                  aria-describedby="fable-excerpt-help"
                 />
-                <p className="mt-1 text-xs text-text-muted">
+                <p id="fable-excerpt-help" className="type-body-s text-m3-on-surface-variant">
                   Si laissé vide, le début du premier chapitre sera utilisé.
                 </p>
               </div>
             </div>
 
             {/* Navigation */}
-            <div className="flex justify-between">
-              <button
-                onClick={onCancel}
-                className="px-5 py-2.5 rounded-full text-text-secondary hover:text-text-primary transition-colors"
-              >
+            <div className="flex justify-between gap-3">
+              <Button type="button" variant="ghost" onClick={onCancel}>
                 Annuler
-              </button>
-              <button
-                onClick={() => goToStep(2)}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-dusty text-white font-medium shadow-rose hover:shadow-lg transition-all"
-              >
+              </Button>
+              <Button type="button" size="lg" onClick={() => goToStep(2)}>
                 Continuer
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                <ArrowRight aria-hidden="true" />
+              </Button>
             </div>
           </motion.div>
         )}
 
-        {/* Étape 2: Contenu */}
+        {/* Étape 2 : Contenu */}
         {state.step === 2 && (
           <motion.div
             key="step2"
-            initial={{ opacity: 0, x: 20 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={stepTransition}
             className="space-y-6"
           >
-            <div className="glass rounded-2xl p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="font-serif text-2xl text-text-primary">
+            <div className="rounded-[28px] bg-m3-surface-container-low p-4 sm:p-6">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 px-2 pt-2 sm:px-0 sm:pt-0">
+                <h2 className="type-headline-s text-m3-on-surface">
                   Chapitres
                 </h2>
-                <button
-                  onClick={addChapter}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cream-100 text-text-secondary hover:bg-cream-200 transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
+                <Button type="button" variant="secondary" onClick={addChapter}>
+                  <Plus aria-hidden="true" />
                   Ajouter un chapitre
-                </button>
+                </Button>
               </div>
 
               {state.errors.content && (
-                <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-sm flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
+                <div
+                  role="alert"
+                  className="mb-4 flex items-center gap-2 rounded-[20px] bg-m3-error-container px-4 py-3 type-body-m text-m3-on-error-container"
+                >
+                  <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
                   {state.errors.content}
                 </div>
               )}
@@ -455,38 +596,45 @@ export function FableEditor({
                 axis="y"
                 values={state.chapters}
                 onReorder={reorderChapters}
-                className="space-y-4"
+                className="space-y-3"
               >
                 {state.chapters.map((chapter, index) => (
                   <Reorder.Item
                     key={chapter.id}
                     value={chapter}
-                    className="bg-white rounded-xl border border-cream-200 overflow-hidden"
+                    className="overflow-hidden rounded-[24px] bg-m3-surface-container-lowest text-m3-on-surface transition-shadow focus-within:shadow-[inset_0_0_0_2px_rgb(var(--m3-primary))]"
+                    whileDrag={{ scale: 1.02 }}
                   >
-                    <div className="flex items-center gap-3 px-4 py-3 border-b border-cream-100">
-                      <GripVertical className="w-5 h-5 text-text-light cursor-grab active:cursor-grabbing" />
+                    <div className="flex items-center gap-2 border-b border-m3-outline-variant py-2 pl-3 pr-2">
+                      <GripVertical
+                        className="h-5 w-5 shrink-0 cursor-grab text-m3-on-surface-variant active:cursor-grabbing"
+                        aria-hidden="true"
+                      />
                       <input
                         type="text"
                         value={chapter.title}
                         onChange={(e) => updateChapterLocal(chapter.id, { title: e.target.value })}
-                        className="flex-1 bg-transparent font-medium text-text-primary focus:outline-none"
+                        className="h-10 min-w-0 flex-1 bg-transparent type-title-m text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none"
                         placeholder={`Chapitre ${index + 1}`}
+                        aria-label={`Titre du chapitre ${index + 1}`}
                       />
                       {state.chapters.length > 1 && (
-                        <button
+                        <IconButton
+                          label={`Supprimer le chapitre ${index + 1}`}
                           onClick={() => removeChapter(chapter.id)}
-                          className="p-2 rounded-lg text-text-muted hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                          className="hover:text-m3-error"
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                          <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                        </IconButton>
                       )}
                     </div>
                     <textarea
                       value={chapter.content}
                       onChange={(e) => updateChapterLocal(chapter.id, { content: e.target.value })}
                       placeholder="Il était une fois, dans un royaume lointain..."
+                      aria-label={`Contenu du chapitre ${index + 1}`}
                       rows={8}
-                      className="w-full px-4 py-3 bg-transparent text-text-primary placeholder:text-text-muted focus:outline-none resize-none"
+                      className="w-full resize-none bg-transparent px-4 py-3 font-serif text-[1.0625rem] leading-relaxed text-m3-on-surface placeholder:text-m3-on-surface-variant/70 focus:outline-none"
                     />
                   </Reorder.Item>
                 ))}
@@ -494,88 +642,80 @@ export function FableEditor({
             </div>
 
             {/* Navigation */}
-            <div className="flex justify-between">
-              <button
-                onClick={() => goToStep(1)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-text-secondary hover:text-text-primary transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
+            <div className="flex justify-between gap-3">
+              <Button type="button" variant="ghost" onClick={() => goToStep(1)}>
+                <ArrowLeft aria-hidden="true" />
                 Retour
-              </button>
-              <button
-                onClick={() => goToStep(3)}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-dusty text-white font-medium shadow-rose hover:shadow-lg transition-all"
-              >
+              </Button>
+              <Button type="button" size="lg" onClick={() => goToStep(3)}>
                 Prévisualiser
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                <ArrowRight aria-hidden="true" />
+              </Button>
             </div>
           </motion.div>
         )}
 
-        {/* Étape 3: Prévisualisation */}
+        {/* Étape 3 : Prévisualisation */}
         {state.step === 3 && (
           <motion.div
             key="step3"
-            initial={{ opacity: 0, x: 20 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={stepTransition}
             className="space-y-6"
           >
-            {/* Toggle prévisualisation */}
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-2xl text-text-primary">
+            {/* Bascule prévisualisation */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="type-headline-s text-m3-on-surface">
                 Prévisualisation
               </h2>
-              <button
+              <Button
+                type="button"
+                variant={isPreview ? "secondary" : "outline"}
                 onClick={() => setIsPreview(!isPreview)}
-                className={cn(
-                  "inline-flex items-center gap-2 px-4 py-2 rounded-full transition-all",
-                  isPreview
-                    ? "bg-dusty/10 text-dusty"
-                    : "bg-cream-100 text-text-secondary hover:bg-cream-200"
-                )}
+                aria-pressed={isPreview}
               >
-                {isPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {isPreview ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 {isPreview ? "Masquer" : "Aperçu lecteur"}
-              </button>
+              </Button>
             </div>
 
             {/* Contenu prévisualisé */}
-            <div className="glass rounded-2xl p-6 sm:p-8">
+            <div className="rounded-[28px] bg-m3-surface-container-lowest p-6 text-m3-on-surface sm:p-10">
               {state.fable.cover_image && (
                 <img
                   src={state.fable.cover_image}
                   alt="Couverture"
-                  className="w-full h-48 sm:h-64 object-cover rounded-xl mb-6"
+                  className="mb-6 h-48 w-full rounded-[20px] object-cover sm:h-64"
                 />
               )}
 
               <div className="mb-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-cream-100 text-text-secondary">
-                  {FABLE_CATEGORIES.find(c => c.value === state.fable.category)?.emoji}
-                  {FABLE_CATEGORIES.find(c => c.value === state.fable.category)?.label}
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-m3-secondary-container px-3 type-label-m text-m3-on-secondary-container">
+                  <span aria-hidden="true">{category?.emoji}</span>
+                  {category?.label}
                 </span>
               </div>
 
-              <h1 className="font-serif text-3xl sm:text-4xl text-text-primary mb-4">
+              <h1 className="mb-4 type-display-m text-m3-on-surface">
                 {state.fable.title || "Sans titre"}
               </h1>
 
-              <p className="text-text-muted mb-8">
+              <p className="mb-8 type-body-l text-m3-on-surface-variant">
                 par {state.fable.is_anonymous ? "Anonyme" : "Vous"}
               </p>
 
-              <div className="prose prose-lg max-w-none">
-                {state.chapters.map((chapter, index) => (
+              <div className="max-w-none">
+                {state.chapters.map((chapter) => (
                   <div key={chapter.id} className="mb-8">
-                    {state.chapters.length > 1 && (
-                      <h2 className="font-serif text-xl text-text-primary mb-4">
+                    {state.chapters.length > 1 && chapter.title !== UNTITLED_CHAPTER && (
+                      <h2 className="mb-4 type-headline-s text-m3-on-surface">
                         {chapter.title}
                       </h2>
                     )}
-                    <div className="text-text-secondary whitespace-pre-wrap leading-relaxed">
-                      {chapter.content || <span className="italic text-text-muted">Contenu vide</span>}
+                    <div className="whitespace-pre-wrap font-serif text-[1.1875rem] leading-[1.8] text-m3-on-surface">
+                      {chapter.content || <span className="italic text-m3-on-surface-variant">Contenu vide</span>}
                     </div>
                   </div>
                 ))}
@@ -584,49 +724,95 @@ export function FableEditor({
 
             {/* Erreur de sauvegarde */}
             {state.errors.save && (
-              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-sm flex items-center gap-2">
-                <AlertCircle className="w-5 h-5" />
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-[20px] bg-m3-error-container px-5 py-4 type-body-m text-m3-on-error-container"
+              >
+                <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {state.errors.save}
               </div>
             )}
 
             {/* Actions */}
-            <div className="flex flex-col sm:flex-row justify-between gap-4">
-              <button
-                onClick={() => goToStep(2)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-text-secondary hover:text-text-primary transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
+            <div className="flex flex-col justify-between gap-4 sm:flex-row">
+              <Button type="button" variant="ghost" onClick={() => goToStep(2)}>
+                <ArrowLeft aria-hidden="true" />
                 Retour
-              </button>
+              </Button>
               
-              <div className="flex gap-3">
-                <button
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
                   onClick={() => handleSave(false)}
                   disabled={saving}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full border border-cream-200 text-text-secondary hover:border-dusty hover:text-dusty transition-all disabled:opacity-50"
                 >
-                  <Save className="w-4 h-4" />
+                  <Save aria-hidden="true" />
                   Enregistrer en brouillon
-                </button>
-                <button
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
                   onClick={() => handleSave(true)}
                   disabled={saving}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-dusty to-dusty-dark text-white font-medium shadow-rose hover:shadow-lg transition-all disabled:opacity-50"
+                  aria-busy={saving || undefined}
                 >
                   {saving ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <Loader2 className="animate-spin" aria-hidden="true" />
                   ) : (
-                    <Send className="w-4 h-4" />
+                    <Send aria-hidden="true" />
                   )}
                   Publier
-                </button>
+                </Button>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {rulesDialog}
+      <CrisisWarningDialog
+        open={crisisOpen}
+        onBack={() => setCrisisOpen(false)}
+        onContinue={() => {
+          setCrisisOpen(false);
+          void handleSave(true, true);
+        }}
+      />
     </div>
   );
 }
 
+/** Option sélectionnable (catégorie, anonymat) : coin 16 → 24 px une fois choisie. */
+function OptionTile({
+  selected,
+  onClick,
+  className,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      whileTap={{ scale: 0.97 }}
+      animate={{ borderRadius: selected ? 24 : 16 }}
+      transition={spatialFast}
+      className={cn(
+        "state-layer flex min-h-14 items-center gap-2 border px-4 py-3 type-label-l transition-colors",
+        selected
+          ? "border-transparent bg-m3-secondary-container text-m3-on-secondary-container"
+          : "border-m3-outline-variant bg-m3-surface-container-lowest text-m3-on-surface-variant",
+        className
+      )}
+    >
+      {children}
+    </motion.button>
+  );
+}

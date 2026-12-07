@@ -1,195 +1,306 @@
 "use client";
 
-import Link from "next/link";
-import { Heart, ArrowRight, ChevronDown } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
-import { FloatingBlobs } from "./illustrations/FloatingBlobs";
-import { JournalScene } from "./illustrations/JournalScene";
-
-const easeOut = [0.22, 1, 0.36, 1] as const;
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  LayoutGroup,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
+import { Heart, ArrowRight, ChevronDown, Feather, PenLine } from "lucide-react";
+import {
+  Button,
+  Chip,
+  MorphShape,
+  effectsDefault,
+  effectsSlow,
+  spatialDefault,
+  spatialSlow,
+} from "./m3";
+import { useSessionStatus } from "./site/session";
 
 interface HeroSectionProps {
   onScrollToSection: (id: string) => void;
 }
 
+const WORDS = [
+  { text: "écrire", pill: "bg-m3-primary-container", ink: "text-m3-on-primary-container" },
+  { text: "ressentir", pill: "bg-m3-secondary-container", ink: "text-m3-on-secondary-container" },
+  { text: "grandir", pill: "bg-m3-tertiary-container", ink: "text-m3-on-tertiary-container" },
+];
+
 export function HeroSection({ onScrollToSection }: HeroSectionProps) {
+  const session = useSessionStatus();
+  const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const [active, setActive] = useState(0);
 
-  const containerVariants = {
-    hidden: {},
-    visible: {
-      transition: { staggerChildren: reduce ? 0 : 0.1, delayChildren: reduce ? 0 : 0.05 },
-    },
-  };
+  useEffect(() => {
+    if (reduce) return;
+    const id = window.setInterval(() => setActive((a) => (a + 1) % WORDS.length), 2600);
+    return () => window.clearInterval(id);
+  }, [reduce]);
 
-  const itemVariants = {
-    hidden: { opacity: reduce ? 1 : 0, y: reduce ? 0 : 18 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: reduce ? 0 : 0.5, ease: easeOut },
-    },
-  };
+  // Parallaxe : transform uniquement, liée au scroll de la section.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const phoneY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -90]);
+  const blobRotate = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 60]);
+  const blobScale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 1.15]);
+  const bgY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 140]);
 
   return (
-    <section className="relative min-h-screen flex flex-col pt-20 overflow-hidden">
-      {/* Background */}
-      <div className="absolute inset-0 bg-gradient-kaika-hero" />
-      <FloatingBlobs variant="hero" />
+    <section
+      ref={ref}
+      className="relative flex min-h-[100svh] flex-col overflow-hidden pt-24 sm:pt-28"
+    >
+      {/* Formes d'arrière-plan, très douces */}
+      <motion.div className="pointer-events-none absolute inset-0" style={{ y: bgY }} aria-hidden="true">
+        <MorphShape
+          cycle={["cookie12", "flower", "cookie9"]}
+          interval={5200}
+          spin={30}
+          className="absolute -left-40 -top-32 h-[26rem] w-[26rem] text-m3-primary-container opacity-60 sm:-left-24"
+        />
+        <MorphShape
+          cycle={["clover4", "puffy", "softBurst"]}
+          interval={6100}
+          spin={-24}
+          className="absolute -right-40 bottom-10 h-80 w-80 text-m3-secondary-container opacity-40 sm:opacity-60 lg:-right-32"
+        />
+      </motion.div>
 
-      {/* Grain léger */}
-      <div
-        className="absolute inset-0 opacity-[0.035] pointer-events-none mix-blend-multiply"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
-        }}
-        aria-hidden
-      />
+      {/* Une seule colonne centrée, comme le Hero d'origine : badge, titre, sous-titre,
+          CTA, puis le téléphone sous les CTA. */}
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-5 pb-28 pt-6 sm:px-8 md:pt-12">
+        {/* Texte */}
+        <div className="min-w-0 text-center">
+          {/* Entrées en CSS (courbes spring M3) : visibles dès le premier rendu, sans JS */}
+          <div className="m3-fade-up mb-7">
+            <Chip tone="primary" icon={PenLine} className="bg-m3-surface-container-lowest/80 elev-1">
+              Votre journal émotionnel
+            </Chip>
+          </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center px-5 sm:px-8 py-16 md:py-20">
-        <div className="max-w-6xl w-full mx-auto relative z-10">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            {/* Colonne texte */}
-            <motion.div
-              className="text-center lg:text-left order-2 lg:order-1"
-              initial="hidden"
-              animate="visible"
-              variants={containerVariants}
+          <h1 className="type-display-hero mb-7 text-m3-on-surface">
+            <span className="block overflow-hidden pb-1">
+              <span className="m3-rise" style={{ animationDelay: "50ms" }}>
+                Votre refuge pour
+              </span>
+            </span>
+            <LayoutGroup id="hero-words">
+              <span className="-mx-3 mt-1 flex flex-wrap justify-center gap-y-1 sm:-mx-4">
+                {WORDS.map((w, i) => {
+                  const isActive = i === active;
+                  return (
+                    <span key={w.text} className="relative inline-flex overflow-hidden pb-1">
+                      <span
+                        className="m3-rise relative !inline-flex items-baseline pl-3 pr-4 sm:pl-4 sm:pr-5"
+                        style={{ animationDelay: `${160 + i * 90}ms` }}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="hero-word-pill"
+                            className={`absolute inset-x-0 inset-y-[0.08em] -z-0 rounded-full ${w.pill}`}
+                            transition={spatialDefault}
+                          />
+                        )}
+                        <motion.span
+                          className={`relative italic ${isActive ? w.ink : "text-m3-primary"}`}
+                          animate={{ opacity: isActive ? 1 : 0.78 }}
+                          transition={effectsSlow}
+                        >
+                          {w.text}
+                          {i < WORDS.length - 1 ? "," : ""}
+                        </motion.span>
+                      </span>
+                    </span>
+                  );
+                })}
+              </span>
+            </LayoutGroup>
+          </h1>
+
+          <p
+            className="m3-fade-up type-body-l mx-auto mb-10 max-w-xl text-m3-on-surface-variant sm:text-lg"
+            style={{ animationDelay: "380ms" }}
+          >
+            Un espace doux et bienveillant pour explorer vos émotions, cultiver votre bien-être
+            intérieur et vous sentir accompagnée, seule ou avec ceux qui comptent.
+          </p>
+
+          <div
+            className="m3-fade-up flex flex-col items-center gap-3 sm:flex-row sm:justify-center"
+            style={{ animationDelay: "480ms" }}
+          >
+            <Button href={session === "signed-in" ? "/dashboard" : "/auth/register"} size="l" icon={Heart} trailingIcon={ArrowRight}>
+              Commencer à écrire gratuitement
+            </Button>
+            <Button
+              variant="text"
+              size="l"
+              trailingIcon={ChevronDown}
+              onClick={() => onScrollToSection("why-kaika")}
             >
-              <motion.div variants={itemVariants} className="mb-8 flex justify-center lg:justify-start">
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/75 backdrop-blur-md border border-rose-200/50 text-text-secondary text-sm shadow-soft">
-                  <span
-                    className="inline-block w-2 h-2 rounded-full bg-dusty/80 animate-pulse-soft"
-                    aria-hidden
-                  />
-                  <span className="font-medium">Votre journal émotionnel</span>
-                </span>
-              </motion.div>
+              Découvrir Kaika
+            </Button>
+          </div>
+        </div>
 
-              <motion.h1
-                variants={itemVariants}
-                className="text-4xl sm:text-5xl lg:text-5xl xl:text-6xl font-display mb-8 leading-[1.12] tracking-tight"
-              >
-                <span className="block text-text-primary mb-2">Votre refuge pour</span>
-                <span className="block text-gradient-rose">écrire, ressentir, grandir</span>
-              </motion.h1>
+        {/* Visuel centré sous les CTA : téléphone dans une forme qui morphe */}
+        <div className="relative mx-auto mt-12 aspect-square w-full max-w-[22rem] sm:mt-14 sm:max-w-[26rem]">
+          <motion.div
+            className="absolute inset-0"
+            style={{ rotate: blobRotate, scale: blobScale }}
+            initial={{ scale: 0.4, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ ...spatialSlow, opacity: effectsSlow, delay: 0.1 }}
+          >
+            <MorphShape
+              cycle={["flower", "cookie9", "heart", "sunny", "clover4"]}
+              interval={2800}
+              spin={36}
+              className="h-full w-full text-m3-primary-container"
+            />
+          </motion.div>
+          <motion.div
+            className="absolute inset-[12%]"
+            initial={{ scale: 0.3, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ ...spatialSlow, opacity: effectsSlow, delay: 0.2 }}
+          >
+            <MorphShape
+              cycle={["cookie12", "softBurst", "circle", "puffy"]}
+              interval={3300}
+              spin={-28}
+              className="h-full w-full text-m3-secondary-container opacity-80"
+            />
+          </motion.div>
 
-              <motion.p
-                variants={itemVariants}
-                className="text-lg sm:text-xl text-text-secondary mb-10 max-w-xl mx-auto lg:mx-0 leading-relaxed font-light"
-              >
-                Un espace doux et bienveillant pour explorer vos émotions, cultiver votre bien-être
-                intérieur et vous sentir accompagnée, seule ou avec ceux qui comptent.
-              </motion.p>
-
-              <motion.div
-                variants={itemVariants}
-                className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-0 lg:mb-4"
-              >
-                <Link href="/auth/register">
-                  <button
-                    className="group flex items-center gap-3 px-8 py-4 rounded-full font-medium text-base text-white shadow-rose transition-all duration-300 hover:scale-[1.02] hover:-translate-y-0.5 animate-gradient-shift bg-[length:200%_200%]"
-                    style={{
-                      background:
-                        "linear-gradient(135deg, #c9a3ab 0%, #b38b94 40%, #a584d6 100%)",
-                    }}
-                  >
-                    <Heart className="w-5 h-5" />
-                    Commencer à écrire gratuitement
-                    <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                  </button>
-                </Link>
-                <button
-                  onClick={() => onScrollToSection("why-kaika")}
-                  className="flex items-center gap-2 px-6 py-4 text-text-secondary font-medium hover:text-dusty transition-all duration-300"
-                >
-                  Découvrir Kaika
-                  <ChevronDown className="w-4 h-4" />
-                </button>
-              </motion.div>
-            </motion.div>
-
-            {/* Colonne visuelle */}
+          {/* Téléphone */}
+          <motion.div
+            className="absolute inset-0 flex items-center justify-center"
+            style={{ y: phoneY }}
+          >
             <motion.div
-              className="relative max-w-md mx-auto lg:max-w-none order-1 lg:order-2"
-              initial={reduce ? false : { opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.65, ease: easeOut, delay: reduce ? 0 : 0.12 }}
+              initial={{ y: 80, rotate: -8, opacity: 0 }}
+              animate={{ y: 0, rotate: -4, opacity: 1 }}
+              transition={{ ...spatialSlow, opacity: effectsSlow, delay: 0.3 }}
+              className="relative"
             >
-              <div className="relative aspect-[4/5] sm:aspect-[5/6] max-h-[min(72vh,520px)] mx-auto">
-                {/* Halo */}
-                <div
-                  className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-rose-200/40 via-lilas-200/30 to-peach-200/30 blur-2xl opacity-80 animate-pulse-soft"
-                  aria-hidden
-                />
-
-                <div className="relative h-full rounded-[2rem] overflow-hidden shadow-premium ring-1 ring-white/60 bg-gradient-to-br from-rose-50 to-lilas-50">
-                  <JournalScene className="w-full h-full" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-rose-950/10 via-transparent to-lilas-950/5 pointer-events-none" />
-                </div>
-
-                {/* Pastilles décoratives */}
-                <motion.div
-                  className="absolute -top-2 -right-2 sm:-right-6 w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-200 to-rose-300 shadow-lg flex items-center justify-center animate-float"
-                  aria-hidden
-                  initial={reduce ? false : { opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: reduce ? 0 : 0.45, duration: 0.4 }}
-                >
-                  <span className="text-2xl">✨</span>
-                </motion.div>
-                <motion.div
-                  className="absolute top-1/3 -right-4 sm:-right-8 w-14 h-14 rounded-2xl bg-gradient-to-br from-lilas-200 to-lilas-300 shadow-lg flex items-center justify-center animate-float-slow"
-                  style={{ animationDelay: "0.5s" }}
-                  aria-hidden
-                  initial={reduce ? false : { opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: reduce ? 0 : 0.55, duration: 0.4 }}
-                >
-                  <span className="text-xl">🌸</span>
-                </motion.div>
-
-                {/* Mini aperçu « app » */}
-                <div className="absolute top-6 right-6 sm:right-8 w-[min(42%,180px)] rounded-2xl bg-white/90 backdrop-blur-md border border-rose-100/60 shadow-soft p-3 text-left">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
-                      <Heart className="w-4 h-4 text-dusty" />
+              <div className="h-[22rem] w-44 rounded-[2.5rem] bg-m3-inverse-surface p-2 elev-4 sm:h-96 sm:w-48">
+                <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-m3-surface">
+                  <div className="absolute left-1/2 top-2.5 h-5 w-16 -translate-x-1/2 rounded-full bg-m3-inverse-surface" />
+                  <div className="absolute inset-0 px-4 pt-10">
+                    <MorphShape
+                      shape="cookie9"
+                      className="mb-4 h-12 w-12 text-m3-primary-container"
+                    >
+                      <Heart className="h-5 w-5 text-m3-on-primary-container" aria-hidden="true" />
+                    </MorphShape>
+                    <div className="mb-6 space-y-2">
+                      <div className="h-3 w-24 rounded-full bg-m3-primary/25" />
+                      <div className="h-2 w-32 rounded-full bg-m3-secondary/20" />
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-text-primary truncate">Aujourd’hui</p>
-                      <p className="text-[10px] text-text-muted truncate">Un mot pour vous</p>
+                    <div className="space-y-2.5">
+                      {[
+                        "bg-m3-primary-container",
+                        "bg-m3-secondary-container",
+                        "bg-m3-tertiary-container",
+                      ].map((c, i) => (
+                        <motion.div
+                          key={c}
+                          className={`flex h-14 w-full items-center gap-2 rounded-m3-l px-3 ${c}`}
+                          initial={{ opacity: 0, x: 24 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{
+                            x: { ...spatialDefault, delay: 0.9 + i * 0.12 },
+                            opacity: { ...effectsDefault, delay: 0.9 + i * 0.12 },
+                          }}
+                        >
+                          <span className="h-6 w-6 shrink-0 rounded-full bg-m3-surface-container-lowest/70" />
+                          <span className="flex-1 space-y-1.5">
+                            <span className="block h-1.5 w-4/5 rounded-full bg-m3-on-surface/15" />
+                            <span className="block h-1.5 w-1/2 rounded-full bg-m3-on-surface/10" />
+                          </span>
+                        </motion.div>
+                      ))}
                     </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="h-2 w-full bg-cream-200 rounded-full overflow-hidden">
-                      <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-rose-300 to-lilas-400"
-                        initial={reduce ? false : { width: "0%" }}
-                        animate={{ width: "72%" }}
-                        transition={{ duration: 1.1, ease: easeOut, delay: reduce ? 0 : 0.6 }}
-                      />
-                    </div>
-                    <p className="text-[10px] text-text-muted">Votre élan — presque une semaine ✦</p>
                   </div>
                 </div>
               </div>
+
+              {/* Éléments flottants */}
+              <Floating className="-right-12 -top-4 sm:-right-14" delay={0.7} amplitude={10}>
+                <MorphShape
+                  shape="sunny"
+                  className="h-16 w-16 text-m3-tertiary-container drop-shadow-sm"
+                  rotate={12}
+                >
+                  <Feather className="h-6 w-6 text-m3-on-tertiary-container" aria-hidden="true" />
+                </MorphShape>
+              </Floating>
+              <Floating className="-bottom-5 -left-12 sm:-left-14" delay={0.85} amplitude={8} duration={5.5}>
+                <MorphShape
+                  shape="clover4"
+                  className="h-14 w-14 text-m3-secondary-container drop-shadow-sm"
+                  rotate={-8}
+                >
+                  <span className="text-xl" aria-hidden="true">🌸</span>
+                </MorphShape>
+              </Floating>
             </motion.div>
-          </div>
+          </motion.div>
         </div>
       </div>
 
-      {/* Scroll Indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10">
-        <motion.button
-          onClick={() => onScrollToSection("why-kaika")}
-          className="flex flex-col items-center gap-1 text-dusty-light hover:text-dusty transition-colors duration-300"
-          aria-label="Défiler vers le bas"
+      {/* Indicateur de scroll */}
+      <motion.button
+        onClick={() => onScrollToSection("why-kaika")}
+        className="state-layer absolute bottom-6 left-1/2 z-10 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full text-m3-on-surface-variant"
+        aria-label="Défiler vers le bas"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ ...effectsSlow, delay: 1.2 }}
+      >
+        <motion.span
           animate={reduce ? undefined : { y: [0, 6, 0] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
         >
-          <ChevronDown className="w-5 h-5" />
-        </motion.button>
-      </div>
+          <ChevronDown className="h-5 w-5" aria-hidden="true" />
+        </motion.span>
+      </motion.button>
     </section>
+  );
+}
+
+function Floating({
+  children,
+  className,
+  delay = 0,
+  amplitude = 10,
+  duration = 4.5,
+}: {
+  children: ReactNode;
+  className: string;
+  delay?: number;
+  amplitude?: number;
+  duration?: number;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={`absolute ${className}`}
+      initial={{ scale: 0, rotate: -40 }}
+      animate={{ scale: 1, rotate: 0 }}
+      transition={{ ...spatialDefault, delay }}
+    >
+      <motion.div
+        animate={reduce ? undefined : { y: [0, -amplitude, 0] }}
+        transition={{ duration, repeat: Infinity, ease: "easeInOut", delay: delay + 0.6 }}
+      >
+        {children}
+      </motion.div>
+    </motion.div>
   );
 }

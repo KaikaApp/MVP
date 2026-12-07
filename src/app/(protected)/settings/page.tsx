@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unescaped-entities */
 "use client";
 
 import { useState, useRef, useEffect } from "react";
@@ -6,10 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "@/lib/stores/auth";
 import { createClient } from "@/lib/supabase/client";
 import { AnimatedPage } from "@/components/app/animated-page";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/m3/ui/button";
+import { Input } from "@/components/m3/ui/input";
+import { Label } from "@/components/m3/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +15,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/m3/ui/dialog";
+import {
+  PageHeader,
+  ShapeBadge,
+  enterUp,
+  spatialDefault,
+  spatialFast,
+  effectsDefault,
+  useM3Theme,
+  type ShapeName,
+  type ShapeTone,
+  type ThemePref,
+} from "@/components/m3";
 import {
   Settings,
   User,
@@ -43,10 +53,27 @@ import {
   MapPin,
   Building,
   KeyRound,
+  Users,
+  Download,
+  FileText,
+  FileJson,
+  Eye,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Link from "next/link";
+import type { User as AuthUser } from "@supabase/supabase-js";
+import { CommunitySettings } from "@/components/moderation";
+import {
+  EMPTY_PROFILE,
+  fetchProfile,
+  profileFromMetadata,
+  saveProfile,
+  type ProfileData,
+} from "@/lib/profile/profile";
+import { uploadAvatar, useAvatarUrl } from "@/lib/profile/avatar";
+import { fetchUserSettings, patchUserSettings } from "@/lib/profile/user-settings";
+import { downloadPortableExport, exportNotesPdf, exportNotesTxt, fetchAllNotesFull } from "@/lib/notes/export";
 // MVP: Autocomplete Google désactivé - à réactiver quand les APIs seront configurées
 // import { AddressAutocomplete, type AddressComponents } from "@/components/ui/address-autocomplete";
 
@@ -63,7 +90,17 @@ interface Plan {
 }
 
 // MVP: "subscription" retiré - l'app est gratuite
-type SettingsSection = "profile" | "security" | "notifications" | "appearance" | "privacy" | "danger";
+type SettingsSection = "profile" | "security" | "notifications" | "appearance" | "community" | "privacy" | "danger";
+
+/** Rappel d'écriture quotidien, synchronisé avec le mobile (`user_settings`). */
+interface ReminderPrefs {
+  enabled: boolean;
+  hour: number;
+  minute: number;
+}
+
+/** Valeurs par défaut du mobile (notification_providers.dart : désactivé, 20 h 00). */
+const DEFAULT_REMINDER: ReminderPrefs = { enabled: false, hour: 20, minute: 0 };
 
 // Configuration
 const PLANS: Plan[] = [
@@ -149,6 +186,7 @@ const SECTION_GROUPS: SectionGroup[] = [
     sections: [
       { id: "notifications", label: "Notifications", icon: Bell, color: "lavender" },
       { id: "appearance", label: "Apparence", icon: Palette, color: "peach" },
+      { id: "community", label: "Communauté", icon: Users, color: "mint" },
       { id: "privacy", label: "Confidentialité", icon: Shield, color: "slate" },
     ],
   },
@@ -169,17 +207,11 @@ export default function SettingsPage() {
 
   const [activeSection, setActiveSection] = useState<SettingsSection>("profile");
 
-  // États du formulaire profil
-  const [displayName, setDisplayName] = useState(user?.user_metadata?.full_name || "");
-  const [firstName, setFirstName] = useState(user?.user_metadata?.first_name || "");
-  const [lastName, setLastName] = useState(user?.user_metadata?.last_name || "");
+  // États du formulaire profil (table `profiles`, métadonnées en secours)
+  const [profile, setProfile] = useState<ProfileData>(() => (user ? profileFromMetadata(user) : EMPTY_PROFILE));
   const [email, setEmail] = useState(user?.email || "");
-  const [phone, setPhone] = useState(user?.user_metadata?.phone || "");
-  const [address, setAddress] = useState(user?.user_metadata?.address || "");
-  const [city, setCity] = useState(user?.user_metadata?.city || "");
-  const [postalCode, setPostalCode] = useState(user?.user_metadata?.postal_code || "");
-  const [country, setCountry] = useState(user?.user_metadata?.country || "");
-  const [avatarUrl, setAvatarUrl] = useState(user?.user_metadata?.avatar_url || "");
+  const setProfileField = (key: keyof ProfileData, value: string) =>
+    setProfile((current) => ({ ...current, [key]: value }));
   // MVP: Abonnement masqué - l'app est gratuite
   // const [currentPlan, setCurrentPlan] = useState("free");
   
@@ -201,58 +233,55 @@ export default function SettingsPage() {
   
   // Préférences
   const [notifications, setNotifications] = useState(true);
-  const [dailyReminder, setDailyReminder] = useState(true);
+  const [reminder, setReminder] = useState<ReminderPrefs>(DEFAULT_REMINDER);
   const [weeklyDigest, setWeeklyDigest] = useState(false);
-  const [theme, setTheme] = useState("light");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const userId = user?.id;
 
-  // Synchroniser les données utilisateur avec les champs du formulaire
+  // Synchroniser les données utilisateur avec les champs du formulaire :
+  // métadonnées tout de suite (OAuth compris), puis la ligne `profiles`.
   useEffect(() => {
-    if (user) {
-      const metadata = user.user_metadata || {};
-      
-      // Gérer les différents formats de métadonnées (OAuth vs email signup)
-      // Google OAuth utilise: given_name, family_name, name, picture
-      // Email signup utilise: first_name, last_name, full_name, avatar_url
-      let newFirstName = metadata.first_name || metadata.given_name || "";
-      let newLastName = metadata.last_name || metadata.family_name || "";
-      
-      // Si prénom/nom non disponibles, essayer d'extraire du nom complet
-      const fullName = metadata.full_name || metadata.name || "";
-      if (!newFirstName && !newLastName && fullName) {
-        const nameParts = fullName.trim().split(/\s+/);
-        if (nameParts.length >= 2) {
-          newFirstName = nameParts[0];
-          newLastName = nameParts.slice(1).join(" ");
-        } else if (nameParts.length === 1) {
-          newFirstName = nameParts[0];
-        }
-      }
-      
-      const newDisplayName = fullName || 
-        (newFirstName && newLastName ? `${newFirstName} ${newLastName}` : newFirstName || newLastName || "");
-      const newAvatarUrl = metadata.avatar_url || metadata.picture || "";
-      
-      setFirstName(newFirstName);
-      setLastName(newLastName);
-      setDisplayName(newDisplayName);
-      setEmail(user.email || "");
-      setPhone(metadata.phone || "");
-      setAddress(metadata.address || "");
-      setCity(metadata.city || "");
-      setPostalCode(metadata.postal_code || "");
-      setCountry(metadata.country || "");
-      setAvatarUrl(newAvatarUrl);
+    if (!user) return;
+    let cancelled = false;
+    setProfile(profileFromMetadata(user));
+    setEmail(user.email || "");
 
-      // Charger les préférences de notifications
-      setNotifications(metadata.notifications_push ?? true);
-      setDailyReminder(metadata.daily_reminder ?? true);
-      setWeeklyDigest(metadata.weekly_digest ?? false);
-    }
+    const metadata = user.user_metadata || {};
+    setNotifications(metadata.notifications_push ?? true);
+    setWeeklyDigest(metadata.weekly_digest ?? false);
+
+    fetchProfile(createClient(), user)
+      .then((loaded) => {
+        if (!cancelled) setProfile(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
-  // Sauvegarder les préférences de notifications
+  // Rappel quotidien : réglage synchronisé avec le mobile (`user_settings`).
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    fetchUserSettings(createClient(), userId)
+      .then((settings) => {
+        if (cancelled) return;
+        const legacy = useAuthStore.getState().user?.user_metadata?.daily_reminder;
+        setReminder({
+          enabled: settings?.notif_reminders_enabled ?? (typeof legacy === "boolean" ? legacy : DEFAULT_REMINDER.enabled),
+          hour: settings?.notif_reminder_hour ?? DEFAULT_REMINDER.hour,
+          minute: settings?.notif_reminder_minute ?? DEFAULT_REMINDER.minute,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Sauvegarder les préférences de notifications (propres au web : métadonnées)
   const saveNotificationPrefs = async (key: string, value: boolean) => {
     try {
       const supabase = createClient();
@@ -279,9 +308,21 @@ export default function SettingsPage() {
     saveNotificationPrefs("notifications_push", value);
   };
 
-  const handleSetDailyReminder = (value: boolean) => {
-    setDailyReminder(value);
-    saveNotificationPrefs("daily_reminder", value);
+  const handleSetReminder = async (next: ReminderPrefs) => {
+    if (!userId) return;
+    const previous = reminder;
+    setReminder(next);
+    try {
+      await patchUserSettings(createClient(), userId, {
+        notif_reminders_enabled: next.enabled,
+        notif_reminder_hour: next.hour,
+        notif_reminder_minute: next.minute,
+      });
+      toast.success("Préférence mise à jour");
+    } catch {
+      setReminder(previous);
+      toast.error("Erreur lors de la sauvegarde");
+    }
   };
 
   const handleSetWeeklyDigest = (value: boolean) => {
@@ -301,53 +342,18 @@ export default function SettingsPage() {
         setSavingProfile(false);
         return;
       }
-      
-      // Option 1 : Utiliser la table user_profiles (recommandé si la table existe)
-      // Décommente cette section si tu as créé la table user_profiles
-      /*
-      const { error: profileError } = await supabase
-        .from('user_profiles')
-        .upsert({
-          user_id: currentUser.id,
-          first_name: firstName,
-          last_name: lastName,
-          display_name: displayName,
-          phone: phone,
-          address: address,
-          city: city,
-          postal_code: postalCode,
-          country: country,
-          avatar_url: avatarUrl,
-          updated_at: new Date().toISOString(),
-        }, {
-          onConflict: 'user_id'
-        });
-      
-      if (profileError) {
-        console.error("Erreur lors de la sauvegarde du profil:", profileError);
+
+      if (profile.dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(profile.dateOfBirth)) {
+        toast.error("Date de naissance invalide");
         setSavingProfile(false);
         return;
       }
-      */
-      
-      // Option 2 : Utiliser user_metadata (actuel - fonctionne sans table supplémentaire)
-      const profileData = {
-        full_name: displayName,
-        first_name: firstName,
-        last_name: lastName,
-        phone: phone,
-        address: address,
-        city: city,
-        postal_code: postalCode,
-        country: country,
-        avatar_url: avatarUrl,
-      };
-      
-      const { error: metadataError } = await supabase.auth.updateUser({
-        data: profileData,
-      });
-      
-      if (metadataError) {
+
+      // Métadonnées auth (lues par le mobile) puis table `profiles`.
+      let updatedUser: AuthUser;
+      try {
+        updatedUser = await saveProfile(supabase, currentUser, profile);
+      } catch {
         toast.error("Erreur lors de la mise à jour du profil");
         setSavingProfile(false);
         return;
@@ -367,10 +373,8 @@ export default function SettingsPage() {
       }
       
       // Recharger les données utilisateur
-      const { data: { user: updatedUser } } = await supabase.auth.getUser();
-      if (updatedUser) {
-        useAuthStore.getState().setUser(updatedUser);
-      }
+      const { data: { user: refreshedUser } } = await supabase.auth.getUser();
+      useAuthStore.getState().setUser(refreshedUser ?? updatedUser);
       
       setSavingProfile(false);
       setSavedProfile(true);
@@ -440,54 +444,34 @@ export default function SettingsPage() {
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
+  // Comme le mobile : fichier privé `{uid}/avatar_{ms}.{ext}` dans le bucket
+  // `avatars`, valeur `avatars:{chemin}`, enregistrée aussitôt dans le profil.
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !user) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Choisis une image");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image trop lourde (5 Mo maximum)");
+      return;
+    }
 
     setUploadingAvatar(true);
-
     try {
       const supabase = createClient();
-      
-      // Créer un nom de fichier unique
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
-
-      // Uploader vers Supabase Storage
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: true
-        });
-
-      if (uploadError) {
-        console.error("Erreur upload:", uploadError);
-        // Fallback : utiliser base64 pour une petite image uniquement
-        if (file.size < 50000) { // < 50KB seulement
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            setAvatarUrl(reader.result as string);
-            setUploadingAvatar(false);
-          };
-          reader.readAsDataURL(file);
-        } else {
-          toast.error("Image trop lourde. Réessaie avec une image plus petite.");
-          setUploadingAvatar(false);
-        }
-        return;
-      }
-
-      // Obtenir l'URL publique
-      const { data: { publicUrl } } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(filePath);
-
-      setAvatarUrl(publicUrl);
-      setUploadingAvatar(false);
-    } catch {
-      toast.error("Erreur lors de l'upload de l'avatar");
+      const value = await uploadAvatar(supabase, user.id, file, profile.avatarUrl);
+      const next = { ...profile, avatarUrl: value };
+      setProfile(next);
+      const updated = await saveProfile(supabase, user, next);
+      useAuthStore.getState().setUser(updated);
+      toast.success("Photo de profil mise à jour");
+    } catch (error) {
+      console.error("Erreur upload avatar:", error);
+      toast.error("Erreur lors de l'envoi de la photo");
+    } finally {
       setUploadingAvatar(false);
     }
   };
@@ -498,8 +482,25 @@ export default function SettingsPage() {
   //   setShowUpgradeDialog(true);
   // };
 
-  const handleDeleteAccount = async () => {
-    await signOut();
+  // Suppression définitive : fonction Supabase `delete-account` (partagée avec
+  // l'app iOS). Elle identifie l'utilisateur par son JWT, vide le Storage puis
+  // supprime auth.users (cascade sur les tables).
+  const handleDeleteAccount = async (): Promise<string | null> => {
+    const supabase = createClient();
+    const { data, error } = await supabase.functions.invoke<{ deleted?: boolean; error?: string }>(
+      "delete-account",
+      { method: "POST" }
+    );
+
+    if (error || !data?.deleted) {
+      console.error("Suppression du compte impossible:", error ?? data);
+      return "La suppression n'a pas abouti. Ton compte n'a pas été supprimé, réessaie plus tard ou contacte-nous.";
+    }
+
+    // Le compte n'existe plus : on nettoie la session locale et on quitte l'app.
+    await signOut().catch(() => {});
+    window.location.assign("/");
+    return null;
   };
 
   const renderSection = () => {
@@ -507,25 +508,11 @@ export default function SettingsPage() {
       case "profile":
         return (
           <ProfileSection
-            displayName={displayName}
-            setDisplayName={setDisplayName}
-            firstName={firstName}
-            setFirstName={setFirstName}
-            lastName={lastName}
-            setLastName={setLastName}
+            userId={userId ?? null}
+            profile={profile}
+            setField={setProfileField}
             email={email}
             setEmail={setEmail}
-            phone={phone}
-            setPhone={setPhone}
-            address={address}
-            setAddress={setAddress}
-            city={city}
-            setCity={setCity}
-            postalCode={postalCode}
-            setPostalCode={setPostalCode}
-            country={country}
-            setCountry={setCountry}
-            avatarUrl={avatarUrl}
             handleAvatarClick={handleAvatarClick}
             handleAvatarChange={handleAvatarChange}
             fileInputRef={fileInputRef}
@@ -561,21 +548,31 @@ export default function SettingsPage() {
           <NotificationsSection
             notifications={notifications}
             setNotifications={handleSetNotifications}
-            dailyReminder={dailyReminder}
-            setDailyReminder={handleSetDailyReminder}
+            reminder={reminder}
+            setReminder={handleSetReminder}
             weeklyDigest={weeklyDigest}
             setWeeklyDigest={handleSetWeeklyDigest}
           />
         );
       case "appearance":
         return (
-          <AppearanceSection
-            theme={theme}
-            setTheme={setTheme}
-          />
+          <AppearanceSection />
+        );
+      case "community":
+        return (
+          <>
+            <SectionTitle
+              icon={Users}
+              shape="clover4"
+              tone="success"
+              title="Communauté"
+              subtitle="Règles, blocages et confidentialité dans les espaces partagés"
+            />
+            <CommunitySettings className="max-w-2xl" />
+          </>
         );
       case "privacy":
-        return <PrivacySection />;
+        return <PrivacySection userId={userId ?? null} />;
       case "danger":
         return (
           <DangerSection
@@ -589,164 +586,117 @@ export default function SettingsPage() {
 
   return (
     <AnimatedPage>
-      {/* Header - Premium spacing and typography */}
-      <div className="mb-12">
-        <motion.div
-          className="flex items-center gap-4 mb-3"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-kaika-slate-400 to-kaika-slate-600 flex items-center justify-center shadow-soft">
-            <Settings className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="page-title">
-              Paramètres
-            </h1>
-          </div>
-        </motion.div>
-        <motion.p
-          className="text-base text-kaika-slate-500 ml-16"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          Gère ton compte et tes préférences
-        </motion.p>
-      </div>
+      <PageHeader
+        title="Paramètres"
+        subtitle="Gère ton compte et tes préférences"
+        icon={<Settings className="h-6 w-6" aria-hidden="true" />}
+        shape="cookie9"
+        tone="secondary"
+      />
 
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        {/* Navigation des sections */}
+        <motion.aside className="w-full flex-shrink-0 lg:sticky lg:top-24 lg:w-80" {...enterUp(0.12)}>
+          <nav
+            aria-label="Sections des paramètres"
+            className="rounded-[28px] bg-m3-surface-container-low p-3"
+          >
+            {SECTION_GROUPS.map((group, groupIndex) => {
+              const hasActiveSection = group.sections.some((section) => activeSection === section.id);
 
-      {/* Settings Layout - Premium spacing */}
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* Sidebar Navigation - Premium structured design */}
-        <motion.aside
-          className="w-full lg:w-80 flex-shrink-0"
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          <Card className="lg:sticky lg:top-24 border-kaika-slate-100/80">
-            <CardHeader className="pb-6 border-b border-kaika-slate-100/60">
-              <CardTitle className="text-base font-semibold flex items-center gap-3 text-kaika-slate-700">
-                <Settings className="w-4 h-4 text-kaika-slate-400" />
-                Navigation
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <nav className="space-y-6 px-6 py-6">
-                {SECTION_GROUPS.map((group, groupIndex) => {
-                  // Vérifier si une section du groupe est active
-                  const hasActiveSection = group.sections.some(section => activeSection === section.id);
-                  
-                  return (
-                    <motion.div
-                      key={group.id}
+              return (
+                <motion.div
+                  key={group.id}
+                  className={cn(groupIndex > 0 && "mt-3 border-t border-m3-outline-variant/60 pt-3")}
+                  {...enterUp(0.18 + groupIndex * 0.06, 12)}
+                >
+                  {/* En-tête de groupe */}
+                  <div className="flex items-center gap-3 px-3 pb-2 pt-2">
+                    <motion.span
+                      aria-hidden="true"
                       className={cn(
-                        "rounded-xl border transition-all duration-200",
+                        "flex h-9 w-9 shrink-0 items-center justify-center",
                         hasActiveSection
-                          ? "border-kaika-slate-200/80 bg-kaika-slate-50/40"
-                          : "border-kaika-slate-100/60 bg-transparent",
-                        groupIndex > 0 && "mt-6"
+                          ? "bg-m3-primary-container text-m3-on-primary-container"
+                          : "bg-m3-surface-container-highest text-m3-on-surface-variant"
                       )}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.3 + groupIndex * 0.1 }}
+                      animate={{ borderRadius: hasActiveSection ? 12 : 18 }}
+                      transition={spatialDefault}
                     >
-                      {/* Section Header */}
-                      <div className="px-4 pt-4 pb-3">
-                        <div className="flex items-center gap-3 mb-1">
-                          <div className={cn(
-                            "w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-200",
-                            hasActiveSection
-                              ? "bg-kaika-lavender-100 text-kaika-lavender-600"
-                              : "bg-kaika-slate-100 text-kaika-slate-500"
-                          )}>
-                            <group.icon className="w-5 h-5" />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="text-sm font-semibold text-kaika-slate-900">
-                              {group.title}
-                            </h3>
-                            <p className="text-xs text-kaika-slate-500 mt-0.5">
-                              {group.description}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                      <group.icon className="h-[18px] w-[18px]" />
+                    </motion.span>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="type-title-s text-m3-on-surface">{group.title}</h2>
+                      <p className="type-body-s text-m3-on-surface-variant">{group.description}</p>
+                    </div>
+                  </div>
 
-                      {/* Section Items */}
-                      <div className="px-2 pb-3 space-y-1.5">
-                        {group.sections.map((section) => {
-                          const isActive = activeSection === section.id;
-                          const colorClasses = {
-                            lavender: "text-kaika-lavender-700 bg-kaika-lavender-50/80 border-kaika-lavender-200/60 shadow-sm",
-                            mint: "text-kaika-mint-700 bg-kaika-mint-50/80 border-kaika-mint-200/60 shadow-sm",
-                            peach: "text-kaika-peach-700 bg-kaika-peach-50/80 border-kaika-peach-200/60 shadow-sm",
-                            slate: "text-kaika-slate-700 bg-kaika-slate-50/80 border-kaika-slate-200/60 shadow-sm",
-                            red: "text-red-700 bg-red-50/80 border-red-200/60 shadow-sm",
-                          };
-                          return (
-                            <motion.button
-                              key={section.id}
-                              onClick={() => setActiveSection(section.id)}
-                              className={cn(
-                                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 border",
-                                isActive
-                                  ? colorClasses[section.color as keyof typeof colorClasses]
-                                  : "text-kaika-slate-600 hover:bg-kaika-slate-50/60 border-transparent hover:border-kaika-slate-200/60 hover:text-kaika-slate-700"
-                              )}
-                              whileHover={{ scale: 1.01, x: 2 }}
-                              whileTap={{ scale: 0.99 }}
+                  {/* Entrées */}
+                  <ul className="space-y-1">
+                    {group.sections.map((section) => {
+                      const isActive = activeSection === section.id;
+                      const tone = NAV_TONES[section.color] ?? NAV_TONES.lavender;
+                      return (
+                        <li key={section.id}>
+                          <motion.button
+                            type="button"
+                            onClick={() => setActiveSection(section.id)}
+                            aria-current={isActive ? "page" : undefined}
+                            className={cn(
+                              "state-layer flex h-14 w-full items-center gap-3 rounded-full px-4 text-left type-label-l",
+                              isActive ? tone.text : "text-m3-on-surface-variant"
+                            )}
+                            whileTap={{ scale: 0.97 }}
+                            transition={spatialFast}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="settings-active-pill"
+                                aria-hidden="true"
+                                className={cn("absolute inset-0 rounded-full", tone.bg)}
+                                transition={spatialDefault}
+                              />
+                            )}
+                            <motion.span
+                              className="relative flex items-center justify-center"
+                              animate={{ scale: isActive ? 1.1 : 1 }}
+                              transition={spatialFast}
                             >
-                            <span className={cn(
-                              "flex items-center justify-center transition-all duration-200",
-                              isActive && "scale-110"
-                            )}>
-                              <section.icon className="w-4 h-4" />
-                            </span>
-                              <span className="flex-1 text-left">{section.label}</span>
-                              {isActive && (
-                                <motion.div
-                                  layoutId="activeIndicator"
-                                  className="w-1.5 h-1.5 rounded-full bg-current"
-                                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                                />
+                              <section.icon className="h-5 w-5" aria-hidden="true" />
+                            </motion.span>
+                            <span className="relative flex-1">{section.label}</span>
+                            <ChevronRight
+                              aria-hidden="true"
+                              className={cn(
+                                "relative h-4 w-4 transition-[opacity,transform] duration-200 motion-reduce:transition-none",
+                                isActive ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0"
                               )}
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </nav>
-            </CardContent>
-          </Card>
+                            />
+                          </motion.button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </motion.div>
+              );
+            })}
+          </nav>
         </motion.aside>
 
-        {/* Main Content - Premium spacing */}
-        <motion.main
-          className="flex-1 min-w-0"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <Card className="border-kaika-slate-100/80">
-            <CardContent className="p-8 sm:p-10">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeSection}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-                >
-                  {renderSection()}
-                </motion.div>
-              </AnimatePresence>
-            </CardContent>
-          </Card>
+        {/* Contenu de la section */}
+        <motion.main className="min-w-0 flex-1" {...enterUp(0.2)}>
+          <div className="overflow-hidden rounded-[28px] bg-m3-surface-container-low p-5 sm:p-8 lg:p-10">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeSection}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0, transition: { y: spatialDefault, opacity: effectsDefault } }}
+                exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
+              >
+                {renderSection()}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </motion.main>
       </div>
 
@@ -769,29 +719,97 @@ export default function SettingsPage() {
 }
 
 // ============================================
+// PRESENTATION (Material 3 Expressive)
+// ============================================
+
+/** Couleurs de navigation : les noms enregistrés deviennent des rôles M3. */
+const NAV_TONES: Record<string, { bg: string; text: string }> = {
+  lavender: { bg: "bg-m3-secondary-container", text: "text-m3-on-secondary-container" },
+  mint: { bg: "bg-m3-success-container", text: "text-m3-on-success-container" },
+  peach: { bg: "bg-m3-tertiary-container", text: "text-m3-on-tertiary-container" },
+  slate: { bg: "bg-m3-surface-container-highest", text: "text-m3-on-surface" },
+  red: { bg: "bg-m3-error-container", text: "text-m3-on-error-container" },
+};
+
+/** En-tête de section : forme de la shape library + titre + soutien. */
+function SectionTitle({
+  icon: Icon,
+  shape,
+  tone,
+  title,
+  subtitle,
+  danger,
+  aside,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  shape: ShapeName;
+  tone: ShapeTone;
+  title: string;
+  subtitle: string;
+  danger?: boolean;
+  aside?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-8 flex flex-wrap items-center gap-4">
+      {danger ? (
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-m3-error-container text-m3-on-error-container">
+          <Icon className="h-6 w-6" aria-hidden="true" />
+        </span>
+      ) : (
+        <motion.div initial="rest" animate="rest" whileHover="hover">
+          <ShapeBadge shape={shape} tone={tone} className="h-12 w-12">
+            <Icon className="h-6 w-6" aria-hidden="true" />
+          </ShapeBadge>
+        </motion.div>
+      )}
+      <div className="min-w-[min(100%,14rem)] flex-1">
+        <h2 className={cn("type-headline-s", danger ? "text-m3-error" : "text-m3-on-surface")}>{title}</h2>
+        <p className="mt-0.5 type-body-m text-m3-on-surface-variant">{subtitle}</p>
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+/** Groupe de champs avec légende (fieldset accessible). */
+function FieldGroup({ legend, children }: { legend: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="rounded-[24px] bg-m3-surface-container p-5 sm:p-6">
+      <legend className="float-left mb-5 w-full type-title-m text-m3-on-surface">{legend}</legend>
+      <div className="clear-both grid grid-cols-1 gap-5 md:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
+function Field({
+  id,
+  label,
+  wide,
+  children,
+}: {
+  id: string;
+  label: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("space-y-2", wide && "md:col-span-2")}>
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+// ============================================
 // SECTION COMPONENTS
 // ============================================
 
 interface ProfileSectionProps {
-  displayName: string;
-  setDisplayName: (value: string) => void;
-  firstName: string;
-  setFirstName: (value: string) => void;
-  lastName: string;
-  setLastName: (value: string) => void;
+  userId: string | null;
+  profile: ProfileData;
+  setField: (key: keyof ProfileData, value: string) => void;
   email: string;
   setEmail: (value: string) => void;
-  phone: string;
-  setPhone: (value: string) => void;
-  address: string;
-  setAddress: (value: string) => void;
-  city: string;
-  setCity: (value: string) => void;
-  postalCode: string;
-  setPostalCode: (value: string) => void;
-  country: string;
-  setCountry: (value: string) => void;
-  avatarUrl: string;
   handleAvatarClick: () => void;
   handleAvatarChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -802,25 +820,11 @@ interface ProfileSectionProps {
 }
 
 function ProfileSection({
-  displayName,
-  setDisplayName,
-  firstName,
-  setFirstName,
-  lastName,
-  setLastName,
+  userId,
+  profile,
+  setField,
   email,
   setEmail,
-  phone,
-  setPhone,
-  address,
-  setAddress,
-  city,
-  setCity,
-  postalCode,
-  setPostalCode,
-  country,
-  setCountry,
-  avatarUrl,
   handleAvatarClick,
   handleAvatarChange,
   fileInputRef,
@@ -829,48 +833,69 @@ function ProfileSection({
   handleSaveProfile,
   uploadingAvatar,
 }: ProfileSectionProps) {
+  const { firstName, lastName, displayName } = profile;
+  const avatarSrc = useAvatarUrl(profile.avatarUrl);
   return (
     <>
-      {/* Section Header - Premium spacing */}
-      <div className="flex items-center gap-3 mb-10">
-        <div className="w-10 h-10 rounded-xl bg-kaika-lavender-50 flex items-center justify-center">
-          <User className="w-5 h-5 text-kaika-lavender-600" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-semibold text-kaika-slate-900 tracking-tight">Profil</h2>
-          <p className="text-sm text-kaika-slate-500 mt-1">Gère tes informations personnelles</p>
-        </div>
-      </div>
+      <SectionTitle
+        icon={User}
+        shape="cookie9"
+        tone="secondary"
+        title="Profil"
+        subtitle="Gère tes informations personnelles"
+        aside={
+          userId ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/u/${userId}`}>
+                <Eye aria-hidden="true" />
+                Voir mon profil public
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
 
-      <div className="flex flex-col lg:flex-row gap-10">
-        {/* Avatar Section - Premium design */}
-        <div className="flex flex-col items-center gap-4 lg:items-start">
-          <motion.div
+      <div className="flex flex-col gap-8 2xl:flex-row">
+        {/* Avatar : la forme se resserre en cercle au survol */}
+        <div className="flex flex-col items-center gap-3 sm:flex-row 2xl:flex-col 2xl:items-start">
+          <motion.button
+            type="button"
             onClick={handleAvatarClick}
+            disabled={uploadingAvatar}
+            aria-label="Changer la photo de profil"
             className={cn(
-              "relative w-32 h-32 rounded-3xl bg-gradient-to-br from-kaika-lavender-200 to-kaika-peach-200 flex items-center justify-center cursor-pointer group overflow-hidden shadow-soft transition-all duration-300 hover:shadow-glow",
+              "group relative flex h-32 w-32 items-center justify-center overflow-hidden bg-m3-primary-container text-m3-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-m3-primary",
               uploadingAvatar && "pointer-events-none opacity-70"
             )}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            initial="rest"
+            animate="rest"
+            whileHover="hover"
+            whileFocus="hover"
+            whileTap="press"
+            variants={{
+              rest: { borderRadius: 40, scale: 1, transition: spatialDefault },
+              hover: { borderRadius: 64, scale: 1.03, transition: spatialFast },
+              press: { borderRadius: 64, scale: 0.96, transition: spatialFast },
+            }}
           >
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+            {avatarSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarSrc} alt="" className="h-full w-full object-cover" />
             ) : (
-              <span className="text-4xl font-semibold text-kaika-slate-600">
+              <span className="type-display-m" aria-hidden="true">
                 {firstName ? firstName[0].toUpperCase() : lastName ? lastName[0].toUpperCase() : displayName ? displayName[0].toUpperCase() : email?.[0]?.toUpperCase() || "?"}
               </span>
             )}
             {uploadingAvatar ? (
-              <div className="absolute inset-0 bg-black/50 flex items-center justify-center backdrop-blur-sm">
-                <Loader2 className="w-7 h-7 text-white animate-spin" />
-              </div>
+              <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                <Loader2 className="h-7 w-7 animate-spin text-white" aria-hidden="true" />
+              </span>
             ) : (
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center backdrop-blur-sm">
-                <Camera className="w-7 h-7 text-white" />
-              </div>
+              <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                <Camera className="h-7 w-7 text-white" aria-hidden="true" />
+              </span>
             )}
-          </motion.div>
+          </motion.button>
           <input
             ref={fileInputRef}
             type="file"
@@ -878,192 +903,204 @@ function ProfileSection({
             className="hidden"
             onChange={handleAvatarChange}
           />
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={handleAvatarClick}
             disabled={uploadingAvatar}
-            className={cn(
-              "text-sm font-medium text-kaika-lavender-600 hover:text-kaika-lavender-700 transition-colors duration-200",
-              uploadingAvatar && "opacity-50 cursor-not-allowed"
-            )}
+            className="text-m3-primary hover:text-m3-primary"
           >
             {uploadingAvatar ? "Chargement..." : "Changer la photo"}
-          </button>
+          </Button>
         </div>
 
-        {/* Form Section - Premium spacing with grid layout */}
-        <div className="flex-1 space-y-8">
-          {/* Informations personnelles */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold text-kaika-slate-900 mb-4">Informations personnelles</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="firstName" className="text-sm font-medium text-kaika-slate-700">
-                    Prénom
-                  </Label>
-                  <Input
-                    id="firstName"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Ton prénom"
-                    className="mt-2"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lastName" className="text-sm font-medium text-kaika-slate-700">
-                    Nom
-                  </Label>
-                  <Input
-                    id="lastName"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Ton nom"
-                    className="mt-2"
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="displayName" className="text-sm font-medium text-kaika-slate-700">
-                    Nom d&apos;affichage
-                  </Label>
-                  <Input
-                    id="displayName"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Nom d'affichage public"
-                    className="mt-2"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+        {/* Formulaire */}
+        <div className="flex-1 space-y-5">
+          <FieldGroup legend="Informations personnelles">
+            <Field id="firstName" label="Prénom">
+              <Input
+                id="firstName"
+                value={firstName}
+                onChange={(e) => setField("firstName", e.target.value)}
+                placeholder="Ton prénom"
+                autoComplete="given-name"
+              />
+            </Field>
+            <Field id="lastName" label="Nom">
+              <Input
+                id="lastName"
+                value={lastName}
+                onChange={(e) => setField("lastName", e.target.value)}
+                placeholder="Ton nom"
+                autoComplete="family-name"
+              />
+            </Field>
+            <Field id="displayName" label="Nom d'affichage" wide>
+              <Input
+                id="displayName"
+                value={displayName}
+                onChange={(e) => setField("displayName", e.target.value)}
+                placeholder="Nom d'affichage public"
+                autoComplete="nickname"
+              />
+            </Field>
+          </FieldGroup>
 
-          {/* Contact */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold text-kaika-slate-900 mb-4">Contact</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="email" className="text-sm font-medium text-kaika-slate-700">
-                    Adresse email
-                  </Label>
-                  <div className="relative mt-2">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-kaika-slate-400" />
-                    <Input
-                      id="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="ton@email.com"
-                      className="pl-12"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-sm font-medium text-kaika-slate-700">
-                    Numéro de téléphone
-                  </Label>
-                  <div className="relative mt-2">
-                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-kaika-slate-400" />
-                    <Input
-                      id="phone"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+33 6 12 34 56 78"
-                      className="pl-12"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <FieldGroup legend="Mon portrait">
+            <Field id="dateOfBirth" label="Date de naissance">
+              <Input
+                id="dateOfBirth"
+                type="date"
+                value={profile.dateOfBirth}
+                onChange={(e) => setField("dateOfBirth", e.target.value)}
+                autoComplete="bday"
+              />
+            </Field>
+            <Field id="height" label="Ma taille">
+              <Input
+                id="height"
+                value={profile.height}
+                onChange={(e) => setField("height", e.target.value)}
+                placeholder="1m75"
+              />
+            </Field>
+            <Field id="roots" label="Mes racines" wide>
+              <Input
+                id="roots"
+                value={profile.roots}
+                onChange={(e) => setField("roots", e.target.value)}
+                placeholder="D'où je viens…"
+              />
+            </Field>
+            <Field id="truth" label="Ma vérité" wide>
+              <Input
+                id="truth"
+                value={profile.truth}
+                onChange={(e) => setField("truth", e.target.value)}
+                placeholder="Ce en quoi je crois…"
+              />
+            </Field>
+            <Field id="refuge" label="Mon refuge" wide>
+              <Input
+                id="refuge"
+                value={profile.refuge}
+                onChange={(e) => setField("refuge", e.target.value)}
+                placeholder="Là où je me ressource…"
+              />
+            </Field>
+            <Field id="guiltyPleasures" label="Mes péchés mignons" wide>
+              <Input
+                id="guiltyPleasures"
+                value={profile.guiltyPleasures}
+                onChange={(e) => setField("guiltyPleasures", e.target.value)}
+                placeholder="Chocolat, séries, grasses mat'…"
+              />
+            </Field>
+          </FieldGroup>
 
-          {/* Adresse */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold text-kaika-slate-900 mb-4">Adresse</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="address" className="text-sm font-medium text-kaika-slate-700">
-                    Adresse postale
-                  </Label>
-                  <div className="relative mt-2">
-                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-kaika-slate-400" />
-                    <Input
-                      id="address"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="123 Rue de la Paix"
-                      className="pl-12"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="city" className="text-sm font-medium text-kaika-slate-700">
-                    Ville
-                  </Label>
-                  <div className="relative mt-2">
-                    <Building className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-kaika-slate-400" />
-                    <Input
-                      id="city"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Paris"
-                      className="pl-12"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="postalCode" className="text-sm font-medium text-kaika-slate-700">
-                    Code postal
-                  </Label>
-                  <Input
-                    id="postalCode"
-                    value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value)}
-                    placeholder="75001"
-                    className="mt-2"
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="country" className="text-sm font-medium text-kaika-slate-700">
-                    Pays
-                  </Label>
-                  <Input
-                    id="country"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    placeholder="France"
-                    className="mt-2"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <FieldGroup legend="Contact">
+            <Field id="email" label="Adresse email" wide>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ton@email.com"
+                autoComplete="email"
+                icon={<Mail className="h-[18px] w-[18px]" aria-hidden="true" />}
+              />
+            </Field>
+            <Field id="phone" label="Numéro de téléphone">
+              <Input
+                id="phone"
+                type="tel"
+                value={profile.phone}
+                onChange={(e) => setField("phone", e.target.value)}
+                placeholder="+33 6 12 34 56 78"
+                autoComplete="tel"
+                icon={<Phone className="h-[18px] w-[18px]" aria-hidden="true" />}
+              />
+            </Field>
+          </FieldGroup>
+
+          <FieldGroup legend="Adresse">
+            <Field id="address" label="Adresse postale" wide>
+              <Input
+                id="address"
+                value={profile.address}
+                onChange={(e) => setField("address", e.target.value)}
+                placeholder="123 Rue de la Paix"
+                autoComplete="street-address"
+                icon={<MapPin className="h-[18px] w-[18px]" aria-hidden="true" />}
+              />
+            </Field>
+            <Field id="city" label="Ville">
+              <Input
+                id="city"
+                value={profile.city}
+                onChange={(e) => setField("city", e.target.value)}
+                placeholder="Paris"
+                autoComplete="address-level2"
+                icon={<Building className="h-[18px] w-[18px]" aria-hidden="true" />}
+              />
+            </Field>
+            <Field id="postalCode" label="Code postal">
+              <Input
+                id="postalCode"
+                value={profile.postalCode}
+                onChange={(e) => setField("postalCode", e.target.value)}
+                placeholder="75001"
+                autoComplete="postal-code"
+              />
+            </Field>
+            <Field id="country" label="Pays" wide>
+              <Input
+                id="country"
+                value={profile.country}
+                onChange={(e) => setField("country", e.target.value)}
+                placeholder="France"
+                autoComplete="country-name"
+              />
+            </Field>
+          </FieldGroup>
 
           {/* Bouton de sauvegarde */}
-          <div className="flex items-center gap-3 pt-4 border-t border-kaika-slate-200/60">
-            <Button 
-              onClick={handleSaveProfile} 
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Button
+              onClick={handleSaveProfile}
               disabled={savingProfile}
-              className="min-w-[140px]"
+              size="lg"
+              variant={savedProfile ? "secondary" : "default"}
+              className="min-w-[160px]"
             >
-              {savingProfile ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : savedProfile ? (
-                <Check className="w-4 h-4 mr-2" />
-              ) : null}
+              <AnimatePresence mode="popLayout" initial={false}>
+                {savingProfile ? (
+                  <motion.span key="saving" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={spatialFast}>
+                    <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
+                  </motion.span>
+                ) : savedProfile ? (
+                  <motion.span key="saved" initial={{ scale: 0.4, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={spatialFast}>
+                    <Check className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
               {savedProfile ? "Enregistré !" : "Enregistrer"}
             </Button>
-            {savedProfile && (
-              <motion.p
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="text-sm text-kaika-mint-600 font-medium"
-              >
-                ✓ Toutes les modifications ont été enregistrées
-              </motion.p>
-            )}
+            <AnimatePresence>
+              {savedProfile && (
+                <motion.p
+                  role="status"
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0, transition: spatialDefault }}
+                  exit={{ opacity: 0 }}
+                  className="inline-flex items-center gap-1.5 type-body-m text-m3-on-surface-variant"
+                >
+                  <Check className="h-4 w-4 text-m3-success" aria-hidden="true" />
+                  Toutes les modifications ont été enregistrées
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -1092,111 +1129,107 @@ function SecuritySection({
   savingPassword,
   handleChangePassword,
 }: SecuritySectionProps) {
+  const mismatch = !!newPassword && !!confirmPassword && newPassword !== confirmPassword;
   return (
     <>
-      {/* Section Header - Premium spacing */}
-      <div className="flex items-center gap-3 mb-10">
-        <div className="w-10 h-10 rounded-xl bg-kaika-mint-50 flex items-center justify-center">
-          <Lock className="w-5 h-5 text-kaika-mint-600" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-semibold text-kaika-slate-900 tracking-tight">Sécurité</h2>
-          <p className="text-sm text-kaika-slate-500 mt-1">Protège ton compte avec un mot de passe fort</p>
-        </div>
-      </div>
+      <SectionTitle
+        icon={Lock}
+        shape="clover4"
+        tone="success"
+        title="Sécurité"
+        subtitle="Protège ton compte avec un mot de passe fort"
+      />
 
-      <div className="space-y-8 max-w-lg">
+      <div className="max-w-lg space-y-5">
         {/* Changer le mot de passe */}
-        <div className="p-6 bg-kaika-slate-50/60 rounded-2xl border border-kaika-slate-200/60">
-          <div className="flex items-center gap-2 mb-4">
-            <KeyRound className="w-5 h-5 text-kaika-mint-600" />
-            <h3 className="text-lg font-semibold text-kaika-slate-900">Changer le mot de passe</h3>
+        <section className="rounded-[24px] bg-m3-surface-container p-5 sm:p-6" aria-labelledby="pwd-change-title">
+          <div className="mb-5 flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-m3-primary" aria-hidden="true" />
+            <h3 id="pwd-change-title" className="type-title-m text-m3-on-surface">Changer le mot de passe</h3>
           </div>
-          
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="currentPassword" className="text-sm font-medium text-kaika-slate-700">
-                Mot de passe actuel
-              </Label>
+
+          <div className="space-y-5">
+            <Field id="currentPassword" label="Mot de passe actuel">
               <Input
                 id="currentPassword"
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="••••••••"
-                className="mt-2"
+                autoComplete="current-password"
               />
-            </div>
+            </Field>
             <div className="space-y-2">
-              <Label htmlFor="newPassword" className="text-sm font-medium text-kaika-slate-700">
-                Nouveau mot de passe
-              </Label>
+              <Label htmlFor="newPassword">Nouveau mot de passe</Label>
               <Input
                 id="newPassword"
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••"
-                className="mt-2"
+                autoComplete="new-password"
+                aria-describedby="newPassword-help"
               />
-              <p className="text-xs text-kaika-slate-500 mt-1">
+              <p id="newPassword-help" className="px-4 type-body-s text-m3-on-surface-variant">
                 Le mot de passe doit contenir au moins 6 caractères
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="text-sm font-medium text-kaika-slate-700">
-                Confirmer le mot de passe
-              </Label>
+              <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
               <Input
                 id="confirmPassword"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="mt-2"
+                autoComplete="new-password"
+                error={mismatch}
+                aria-describedby={mismatch ? "confirmPassword-error" : undefined}
               />
-              {newPassword && confirmPassword && newPassword !== confirmPassword && (
-                <p className="text-sm text-red-600 mt-2 font-medium">Les mots de passe ne correspondent pas</p>
+              {mismatch && (
+                <p id="confirmPassword-error" role="alert" className="px-4 type-body-s text-m3-error">
+                  Les mots de passe ne correspondent pas
+                </p>
               )}
             </div>
-            <div className="pt-2">
+            <div className="pt-1">
               <Button
                 onClick={handleChangePassword}
                 disabled={savingPassword || !currentPassword || !newPassword || newPassword !== confirmPassword || newPassword.length < 6}
                 variant="outline"
+                loading={savingPassword}
                 className="min-w-[200px]"
               >
-                {savingPassword && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
                 Modifier le mot de passe
               </Button>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Changer le mot de passe */}
-        <div className="p-6 bg-kaika-lavender-50/60 rounded-2xl border border-kaika-lavender-200/60">
-          <div className="flex items-center gap-2 mb-3">
-            <Lock className="w-5 h-5 text-kaika-lavender-600" />
-            <h3 className="text-lg font-semibold text-kaika-slate-900">Mot de passe</h3>
+        {/* Liens mot de passe */}
+        <section className="rounded-[24px] bg-m3-secondary-container/60 p-5 text-m3-on-secondary-container sm:p-6" aria-labelledby="pwd-links-title">
+          <div className="mb-2 flex items-center gap-2">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+            <h3 id="pwd-links-title" className="type-title-m">Mot de passe</h3>
           </div>
-          <p className="text-sm text-kaika-slate-600 mb-4">
+          <p className="mb-5 type-body-m opacity-90">
             Change ton mot de passe actuel ou réinitialise-le par email si tu l&apos;as oublié.
           </p>
-          <div className="flex flex-col sm:flex-row flex-wrap gap-3">
-            <Link href="/settings/change-password">
-              <Button variant="default" className="w-full sm:w-auto">
-                <Lock className="w-4 h-4 mr-2" />
+          <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
+            <Button asChild className="w-full sm:w-auto">
+              <Link href="/settings/change-password">
+                <Lock aria-hidden="true" />
                 Changer mon mot de passe
-              </Button>
-            </Link>
-            <Link href="/auth/reset-password">
-              <Button variant="outline" className="w-full sm:w-auto whitespace-nowrap">
-                <Mail className="w-4 h-4 mr-2" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full border-m3-outline text-m3-on-secondary-container sm:w-auto">
+              <Link href="/auth/reset-password">
+                <Mail aria-hidden="true" />
                 J&apos;ai oublié mon mot de passe
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
-        </div>
+        </section>
       </div>
     </>
   );
@@ -1207,93 +1240,87 @@ interface SubscriptionSectionProps {
   handleUpgrade: (plan: Plan) => void;
 }
 
+const PLAN_TONES: Record<string, string> = {
+  free: "bg-m3-surface-container-highest text-m3-on-surface-variant",
+  pro: "bg-m3-secondary-container text-m3-on-secondary-container",
+  premium: "bg-m3-tertiary-container text-m3-on-tertiary-container",
+};
+
 function SubscriptionSection({ currentPlan, handleUpgrade }: SubscriptionSectionProps) {
   return (
     <>
-      {/* Section Header - Premium spacing */}
-      <div className="flex items-center justify-between mb-10">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-kaika-peach-50 flex items-center justify-center">
-            <CreditCard className="w-5 h-5 text-kaika-peach-600" />
-          </div>
-          <div>
-            <h2 className="text-2xl font-semibold text-kaika-slate-900 tracking-tight">Abonnement</h2>
-            <p className="text-sm text-kaika-slate-500 mt-1">Choisis le plan qui te convient</p>
-          </div>
-        </div>
-        <span className="px-4 py-1.5 bg-kaika-slate-100/80 text-kaika-slate-700 text-sm font-semibold rounded-full border border-kaika-slate-200/60">
-          Plan Gratuit
-        </span>
-      </div>
+      <SectionTitle
+        icon={CreditCard}
+        shape="gem"
+        tone="tertiary"
+        title="Abonnement"
+        subtitle="Choisis le plan qui te convient"
+        aside={
+          <span className="rounded-full bg-m3-surface-container-highest px-4 py-1.5 type-label-l text-m3-on-surface">
+            Plan Gratuit
+          </span>
+        }
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {PLANS.map((plan) => (
           <motion.div
             key={plan.id}
             className={cn(
-              "relative p-8 rounded-2xl border-2 transition-all duration-300 cursor-pointer bg-white",
-              plan.id === currentPlan
-                ? "border-kaika-lavender-400 bg-kaika-lavender-50/50 shadow-soft"
-                : "border-kaika-slate-200/60 hover:border-kaika-lavender-300/60 hover:shadow-soft",
-              plan.popular && "ring-2 ring-kaika-peach-300/40 ring-offset-2"
+              "relative cursor-pointer bg-m3-surface-container p-6 text-m3-on-surface",
+              plan.id === currentPlan && "ring-2 ring-m3-primary",
+              plan.popular && plan.id !== currentPlan && "ring-2 ring-m3-tertiary"
             )}
-            whileHover={{ y: -6, scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            initial="rest"
+            animate="rest"
+            whileHover="hover"
+            whileTap="press"
+            variants={{
+              rest: { borderRadius: 28, y: 0, transition: spatialDefault },
+              hover: { borderRadius: 20, y: -4, transition: spatialFast },
+              press: { borderRadius: 16, y: 0, scale: 0.98, transition: spatialFast },
+            }}
             onClick={() => plan.id !== currentPlan && handleUpgrade(plan)}
           >
-            {plan.popular && (
-              <motion.span 
-                className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-gradient-to-r from-kaika-peach-400 to-kaika-lavender-400 text-white text-xs font-semibold rounded-full shadow-soft"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 300 }}
-              >
-                Populaire
-              </motion.span>
+            {(plan.popular || plan.id === currentPlan) && (
+              <div className="absolute -top-3 left-0 right-0 flex justify-center">
+                <motion.span
+                  className={cn(
+                    "rounded-full px-4 py-1 type-label-m",
+                    plan.id === currentPlan ? "bg-m3-primary text-m3-on-primary" : "bg-m3-tertiary text-m3-on-tertiary"
+                  )}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={spatialFast}
+                >
+                  {plan.id === currentPlan ? "Actuel" : "Populaire"}
+                </motion.span>
+              </div>
             )}
-            {plan.id === currentPlan && (
-              <motion.span 
-                className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-kaika-mint-500 text-white text-xs font-semibold rounded-full shadow-soft"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 300 }}
-              >
-                Actuel
-              </motion.span>
-            )}
-            
-            <div className="flex items-center gap-3 mb-6">
-              <div className={cn(
-                "w-12 h-12 rounded-xl flex items-center justify-center",
-                plan.id === "free" && "bg-kaika-slate-100 text-kaika-slate-600",
-                plan.id === "pro" && "bg-kaika-lavender-100 text-kaika-lavender-600",
-                plan.id === "premium" && "bg-kaika-peach-100 text-kaika-peach-600"
-              )}>
+
+            <div className="mb-5 flex items-center gap-3">
+              <div className={cn("flex h-12 w-12 items-center justify-center rounded-[16px]", PLAN_TONES[plan.id])}>
                 {plan.icon}
               </div>
-              <span className="text-xl font-semibold text-kaika-slate-900">{plan.name}</span>
+              <span className="type-title-l">{plan.name}</span>
             </div>
-            
-            <div className="mb-6 pb-6 border-b border-kaika-slate-200/60">
-              <span className="text-4xl font-bold text-kaika-slate-900">{plan.price}</span>
-              <span className="text-base text-kaika-slate-500 ml-1">{plan.period}</span>
+
+            <div className="mb-5 border-b border-m3-outline-variant pb-5">
+              <span className="type-headline-l">{plan.price}</span>
+              <span className="ml-1 type-body-l text-m3-on-surface-variant">{plan.period}</span>
             </div>
-            
-            <ul className="space-y-3 mb-6">
+
+            <ul className="mb-6 space-y-3">
               {plan.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm text-kaika-slate-700">
-                  <Check className="w-5 h-5 text-kaika-mint-500 flex-shrink-0 mt-0.5" />
+                <li key={i} className="flex items-start gap-3 type-body-m">
+                  <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-m3-success" aria-hidden="true" />
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
 
             {plan.id !== currentPlan && (
-              <Button
-                className="w-full"
-                variant={plan.popular ? "default" : "outline"}
-                size="default"
-              >
+              <Button className="w-full" variant={plan.popular ? "default" : "outline"}>
                 Choisir
               </Button>
             )}
@@ -1307,34 +1334,36 @@ function SubscriptionSection({ currentPlan, handleUpgrade }: SubscriptionSection
 interface NotificationsSectionProps {
   notifications: boolean;
   setNotifications: (value: boolean) => void;
-  dailyReminder: boolean;
-  setDailyReminder: (value: boolean) => void;
+  reminder: ReminderPrefs;
+  setReminder: (value: ReminderPrefs) => void;
   weeklyDigest: boolean;
   setWeeklyDigest: (value: boolean) => void;
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
 function NotificationsSection({
   notifications,
   setNotifications,
-  dailyReminder,
-  setDailyReminder,
+  reminder,
+  setReminder,
   weeklyDigest,
   setWeeklyDigest,
 }: NotificationsSectionProps) {
+  const time = `${pad2(reminder.hour)}:${pad2(reminder.minute)}`;
   return (
     <>
-      {/* Section Header - Premium spacing */}
-      <div className="flex items-center gap-3 mb-10">
-        <div className="w-10 h-10 rounded-xl bg-kaika-lavender-50 flex items-center justify-center">
-          <Bell className="w-5 h-5 text-kaika-lavender-600" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-semibold text-kaika-slate-900 tracking-tight">Notifications</h2>
-          <p className="text-sm text-kaika-slate-500 mt-1">Configure tes préférences de notifications</p>
-        </div>
-      </div>
+      <SectionTitle
+        icon={Bell}
+        shape="sunny"
+        tone="secondary"
+        title="Notifications"
+        subtitle="Configure tes préférences de notifications"
+      />
 
-      <div className="space-y-6 max-w-2xl">
+      <div className="max-w-2xl space-y-3">
         <ToggleOption
           label="Notifications push"
           description="Recevoir des notifications sur ton appareil"
@@ -1343,10 +1372,27 @@ function NotificationsSection({
         />
         <ToggleOption
           label="Rappel quotidien"
-          description="Un rappel pour écrire dans ton journal"
-          checked={dailyReminder}
-          onChange={setDailyReminder}
+          description="Un rappel pour écrire, envoyé par l'app mobile (réglage partagé avec ton téléphone)"
+          checked={reminder.enabled}
+          onChange={(enabled) => setReminder({ ...reminder, enabled })}
         />
+        {reminder.enabled && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-m3-surface-container px-5 py-4">
+            <Label htmlFor="reminderTime" className="type-title-s text-m3-on-surface">
+              Heure du rappel
+            </Label>
+            <Input
+              id="reminderTime"
+              type="time"
+              value={time}
+              className="w-36"
+              onChange={(e) => {
+                const [h, m] = e.target.value.split(":").map((v) => Number.parseInt(v, 10));
+                if (Number.isInteger(h) && Number.isInteger(m)) setReminder({ ...reminder, hour: h, minute: m });
+              }}
+            />
+          </div>
+        )}
         <ToggleOption
           label="Résumé hebdomadaire"
           description="Un email récapitulatif chaque semaine"
@@ -1358,132 +1404,193 @@ function NotificationsSection({
   );
 }
 
-interface AppearanceSectionProps {
-  theme: string;
-  setTheme: (value: string) => void;
-}
+/* Les aperçus montrent toujours le rendu de chaque thème, quel que soit le
+   thème actif : couleurs fixes, volontairement hors tokens. */
+const PREVIEW_LIGHT = { bg: "bg-[#FEF7FF]", a: "bg-[#E8DEF8]", b: "bg-[#FFD8E4]", c: "bg-[#C4EED0]" };
+const PREVIEW_DARK = { bg: "bg-[#1D1B20]", a: "bg-[#4A4458]", b: "bg-[#633B48]", c: "bg-[#255136]" };
 
-function AppearanceSection({ theme, setTheme }: AppearanceSectionProps) {
+function AppearanceSection() {
+  // Même préférence que le sélecteur du shell (localStorage + racine .m3)
+  const theme = useM3Theme();
+  const choose = (pref: ThemePref) => (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    theme.setPref(pref, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  };
+
   return (
     <>
-      {/* Section Header - Premium spacing */}
-      <div className="flex items-center gap-3 mb-10">
-        <div className="w-10 h-10 rounded-xl bg-kaika-peach-50 flex items-center justify-center">
-          <Palette className="w-5 h-5 text-kaika-peach-600" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-semibold text-kaika-slate-900 tracking-tight">Apparence</h2>
-          <p className="text-sm text-kaika-slate-500 mt-1">Personnalise l&apos;apparence de l&apos;application</p>
-        </div>
-      </div>
+      <SectionTitle
+        icon={Palette}
+        shape="flower"
+        tone="tertiary"
+        title="Apparence"
+        subtitle="Personnalise l'apparence de l'application"
+      />
 
-      <div className="flex flex-col sm:flex-row gap-4 max-w-2xl mb-6">
+      <div className="mb-5 flex max-w-2xl flex-col gap-4 sm:flex-row" role="group" aria-label="Thème">
         <ThemeOption
           label="Clair"
           value="light"
-          selected={theme === "light"}
-          onClick={() => setTheme("light")}
+          selected={theme.pref === "light"}
+          onClick={choose("light")}
           preview={
-            <div className="w-full h-16 bg-white rounded-xl border border-kaika-slate-200/60 flex items-end p-3 gap-2 shadow-soft">
-              <div className="w-8 h-5 bg-kaika-lavender-200 rounded-lg" />
-              <div className="w-6 h-7 bg-kaika-peach-200 rounded-lg" />
-              <div className="w-7 h-4 bg-kaika-mint-200 rounded-lg" />
+            <div className={cn("flex h-16 w-full items-end gap-2 rounded-[16px] p-3", PREVIEW_LIGHT.bg)}>
+              <div className={cn("h-5 w-8 rounded-[8px]", PREVIEW_LIGHT.a)} />
+              <div className={cn("h-7 w-6 rounded-full", PREVIEW_LIGHT.b)} />
+              <div className={cn("h-4 w-7 rounded-[6px]", PREVIEW_LIGHT.c)} />
             </div>
           }
         />
         <ThemeOption
           label="Sombre"
           value="dark"
-          selected={theme === "dark"}
-          onClick={() => setTheme("dark")}
+          selected={theme.pref === "dark"}
+          onClick={choose("dark")}
           preview={
-            <div className="w-full h-16 bg-slate-800 rounded-xl border border-slate-700/60 flex items-end p-3 gap-2 shadow-soft">
-              <div className="w-8 h-5 bg-kaika-lavender-400 rounded-lg" />
-              <div className="w-6 h-7 bg-kaika-peach-400 rounded-lg" />
-              <div className="w-7 h-4 bg-kaika-mint-400 rounded-lg" />
+            <div className={cn("flex h-16 w-full items-end gap-2 rounded-[16px] p-3", PREVIEW_DARK.bg)}>
+              <div className={cn("h-5 w-8 rounded-[8px]", PREVIEW_DARK.a)} />
+              <div className={cn("h-7 w-6 rounded-full", PREVIEW_DARK.b)} />
+              <div className={cn("h-4 w-7 rounded-[6px]", PREVIEW_DARK.c)} />
             </div>
           }
-          disabled
         />
         <ThemeOption
           label="Système"
           value="system"
-          selected={theme === "system"}
-          onClick={() => setTheme("system")}
+          selected={theme.pref === "system"}
+          onClick={choose("system")}
           preview={
-            <div className="w-full h-16 rounded-xl border border-kaika-slate-200/60 flex overflow-hidden shadow-soft">
-              <div className="w-1/2 bg-white flex items-end p-2 gap-1.5">
-                <div className="w-4 h-3 bg-kaika-lavender-200 rounded-md" />
-                <div className="w-3 h-4 bg-kaika-peach-200 rounded-md" />
+            <div className="flex h-16 w-full overflow-hidden rounded-[16px]">
+              <div className={cn("flex w-1/2 items-end gap-1.5 p-2", PREVIEW_LIGHT.bg)}>
+                <div className={cn("h-3 w-4 rounded-[6px]", PREVIEW_LIGHT.a)} />
+                <div className={cn("h-4 w-3 rounded-full", PREVIEW_LIGHT.b)} />
               </div>
-              <div className="w-1/2 bg-slate-800 flex items-end p-2 gap-1.5">
-                <div className="w-4 h-3 bg-kaika-lavender-400 rounded-md" />
-                <div className="w-3 h-4 bg-kaika-peach-400 rounded-md" />
+              <div className={cn("flex w-1/2 items-end gap-1.5 p-2", PREVIEW_DARK.bg)}>
+                <div className={cn("h-3 w-4 rounded-[6px]", PREVIEW_DARK.a)} />
+                <div className={cn("h-4 w-3 rounded-full", PREVIEW_DARK.b)} />
               </div>
             </div>
           }
-          disabled
         />
       </div>
-      <p className="text-sm text-kaika-slate-500 font-medium">
-        🔒 Les thèmes sombre et système sont disponibles avec le plan Pro
+      <p className="type-body-m text-m3-on-surface-variant">
+        « Système » suit le réglage clair ou sombre de ton appareil.
       </p>
     </>
   );
 }
 
-function PrivacySection() {
+function PrivacyLink({ href, label }: { href: string; label: string }) {
+  return (
+    <motion.li initial="rest" animate="rest" whileHover="hover" whileTap="press">
+      <Link
+        href={href}
+        className="state-layer group flex w-full items-center justify-between gap-3 rounded-[20px] bg-m3-surface-container px-4 py-4 text-m3-on-surface"
+      >
+        <span className="flex items-center gap-3">
+          <motion.span
+            aria-hidden="true"
+            className="flex h-10 w-10 items-center justify-center bg-m3-surface-container-highest text-m3-on-surface-variant"
+            variants={{
+              rest: { borderRadius: 12, transition: spatialDefault },
+              hover: { borderRadius: 20, transition: spatialFast },
+              press: { borderRadius: 20, transition: spatialFast },
+            }}
+          >
+            <ExternalLink className="h-[18px] w-[18px]" />
+          </motion.span>
+          <span className="type-title-s">{label}</span>
+        </span>
+        <motion.span
+          aria-hidden="true"
+          className="text-m3-on-surface-variant"
+          variants={{
+            rest: { x: 0, transition: spatialDefault },
+            hover: { x: 4, transition: spatialFast },
+            press: { x: 2, transition: spatialFast },
+          }}
+        >
+          <ChevronRight className="h-5 w-5" />
+        </motion.span>
+      </Link>
+    </motion.li>
+  );
+}
+
+type ExportKind = "json" | "pdf" | "txt";
+
+function PrivacySection({ userId }: { userId: string | null }) {
+  const [busy, setBusy] = useState<ExportKind | null>(null);
+
+  const run = async (kind: ExportKind) => {
+    if (!userId || busy) return;
+    setBusy(kind);
+    try {
+      const supabase = createClient();
+      if (kind === "json") {
+        await downloadPortableExport(supabase, userId);
+        toast.success("Export téléchargé");
+      } else {
+        const notes = (await fetchAllNotesFull(supabase, userId)).filter((n) => !n.deletedAt);
+        if (notes.length === 0) {
+          toast.info("Aucune note à exporter");
+          return;
+        }
+        if (kind === "pdf") exportNotesPdf(notes);
+        else exportNotesTxt(notes);
+      }
+    } catch (error) {
+      console.error("Export impossible:", error);
+      toast.error("L'export n'a pas abouti, réessaie plus tard");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exports: { kind: ExportKind; label: string; description: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { kind: "json", label: "Toutes mes données (JSON)", description: "Profil, notes, classeurs, réglages : le même format que l'app mobile", icon: FileJson },
+    { kind: "pdf", label: "Mes notes en PDF", description: "Toutes tes notes, prêtes à imprimer ou à enregistrer", icon: FileText },
+    { kind: "txt", label: "Mes notes en texte", description: "Un fichier .txt lisible partout", icon: Download },
+  ];
+
   return (
     <>
-      {/* Section Header - Premium spacing */}
-      <div className="flex items-center gap-3 mb-10">
-        <div className="w-10 h-10 rounded-xl bg-kaika-slate-50 flex items-center justify-center">
-          <Shield className="w-5 h-5 text-kaika-slate-600" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-semibold text-kaika-slate-900 tracking-tight">Données & Confidentialité</h2>
-          <p className="text-sm text-kaika-slate-500 mt-1">Gère tes données et ta confidentialité</p>
-        </div>
-      </div>
+      <SectionTitle
+        icon={Shield}
+        shape="pentagon"
+        tone="primary"
+        title="Données & Confidentialité"
+        subtitle="Gère tes données et ta confidentialité"
+      />
 
-      <div className="space-y-3 max-w-2xl">
-        <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
-          <Link
-            href="/privacy"
-            className="w-full flex items-center justify-between p-5 bg-kaika-slate-50/60 rounded-xl hover:bg-kaika-slate-100/60 transition-all duration-200 group border border-kaika-slate-200/40 hover:border-kaika-slate-300/60"
-          >
-            <div className="flex items-center gap-3">
-              <ExternalLink className="w-5 h-5 text-kaika-slate-500" />
-              <span className="text-kaika-slate-700 font-medium">Exporter mes données</span>
-            </div>
-            <ChevronRight className="w-5 h-5 text-kaika-slate-400 group-hover:translate-x-1 transition-transform duration-200" />
-          </Link>
-        </motion.div>
-        <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
-          <Link
-            href="/privacy"
-            className="w-full flex items-center justify-between p-5 bg-kaika-slate-50/60 rounded-xl hover:bg-kaika-slate-100/60 transition-all duration-200 group border border-kaika-slate-200/40 hover:border-kaika-slate-300/60"
-          >
-            <div className="flex items-center gap-3">
-              <ExternalLink className="w-5 h-5 text-kaika-slate-500" />
-              <span className="text-kaika-slate-700 font-medium">Politique de confidentialité</span>
-            </div>
-            <ChevronRight className="w-5 h-5 text-kaika-slate-400 group-hover:translate-x-1 transition-transform duration-200" />
-          </Link>
-        </motion.div>
-        <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
-          <Link
-            href="/terms"
-            className="w-full flex items-center justify-between p-5 bg-kaika-slate-50/60 rounded-xl hover:bg-kaika-slate-100/60 transition-all duration-200 group border border-kaika-slate-200/40 hover:border-kaika-slate-300/60"
-          >
-            <div className="flex items-center gap-3">
-              <ExternalLink className="w-5 h-5 text-kaika-slate-500" />
-              <span className="text-kaika-slate-700 font-medium">Conditions d&apos;utilisation</span>
-            </div>
-            <ChevronRight className="w-5 h-5 text-kaika-slate-400 group-hover:translate-x-1 transition-transform duration-200" />
-          </Link>
-        </motion.div>
-      </div>
+      <section className="mb-6 max-w-2xl" aria-labelledby="export-title">
+        <h3 id="export-title" className="mb-3 type-title-m text-m3-on-surface">Exporter mes données</h3>
+        <ul className="space-y-2">
+          {exports.map(({ kind, label, description, icon: Icon }) => (
+            <li key={kind}>
+              <button
+                type="button"
+                onClick={() => run(kind)}
+                disabled={!userId || busy !== null}
+                className="state-layer flex w-full items-center gap-3 rounded-[20px] bg-m3-surface-container px-4 py-4 text-left text-m3-on-surface disabled:opacity-60"
+              >
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-m3-secondary-container text-m3-on-secondary-container">
+                  {busy === kind ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <Icon className="h-[18px] w-[18px]" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block type-title-s">{label}</span>
+                  <span className="block type-body-s text-m3-on-surface-variant">{description}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <ul className="max-w-2xl space-y-2">
+        <PrivacyLink href="/privacy" label="Politique de confidentialité" />
+        <PrivacyLink href="/terms" label="Conditions d'utilisation" />
+      </ul>
     </>
   );
 }
@@ -1491,7 +1598,7 @@ function PrivacySection() {
 interface DangerSectionProps {
   showDeleteDialog: boolean;
   setShowDeleteDialog: (value: boolean) => void;
-  handleDeleteAccount: () => void;
+  handleDeleteAccount: () => Promise<string | null>;
 }
 
 function DangerSection({
@@ -1501,19 +1608,18 @@ function DangerSection({
 }) {
   return (
     <>
-      {/* Section Header - Premium spacing */}
-      <div className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
-          <Trash2 className="w-5 h-5 text-red-600" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-semibold text-red-700 tracking-tight">Zone de danger</h2>
-          <p className="text-sm text-red-500 mt-1">Actions irréversibles</p>
-        </div>
-      </div>
+      <SectionTitle
+        icon={Trash2}
+        shape="square"
+        tone="primary"
+        title="Zone de danger"
+        subtitle="Actions irréversibles"
+        danger
+      />
 
-      <div className="max-w-2xl space-y-6 p-6 bg-red-50/40 rounded-2xl border border-red-200/60">
-        <p className="text-red-700 text-base font-medium leading-relaxed">
+      <div className="max-w-2xl space-y-5 rounded-[24px] bg-m3-error-container/70 p-5 text-m3-on-error-container sm:p-6">
+        <p className="flex gap-3 type-body-l">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           La suppression de ton compte est irréversible. Toutes tes données seront définitivement effacées.
         </p>
 
@@ -1549,29 +1655,27 @@ function UpgradeDialog({
   return (
     <Dialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="space-y-3">
-          <DialogTitle className="text-2xl font-semibold text-kaika-slate-900">
-            Passer au plan {selectedPlan?.name}
-          </DialogTitle>
-          <DialogDescription className="text-base text-kaika-slate-600 leading-relaxed">
-            Tu es sur le point de changer ton abonnement pour le plan <span className="font-semibold text-kaika-slate-900">{selectedPlan?.name}</span> à <span className="font-semibold text-kaika-slate-900">{selectedPlan?.price}{selectedPlan?.period}</span>.
+        <DialogHeader>
+          <DialogTitle>Passer au plan {selectedPlan?.name}</DialogTitle>
+          <DialogDescription>
+            Tu es sur le point de changer ton abonnement pour le plan <span className="font-semibold text-m3-on-surface">{selectedPlan?.name}</span> à <span className="font-semibold text-m3-on-surface">{selectedPlan?.price}{selectedPlan?.period}</span>.
           </DialogDescription>
         </DialogHeader>
-        <div className="py-6">
-          <div className="p-6 bg-kaika-lavender-50/60 rounded-2xl border border-kaika-lavender-200/60">
-            <h4 className="font-semibold text-kaika-slate-900 mb-4 text-base">Ce plan inclut :</h4>
-            <ul className="space-y-3">
+        <div className="py-4">
+          <div className="rounded-[20px] bg-m3-secondary-container/60 p-5 text-m3-on-secondary-container">
+            <h4 className="mb-3 type-title-s">Ce plan inclut :</h4>
+            <ul className="space-y-2.5">
               {selectedPlan?.features.map((feature: string, i: number) => (
-                <li key={i} className="flex items-center gap-3 text-sm text-kaika-slate-700">
-                  <Check className="w-5 h-5 text-kaika-mint-500 flex-shrink-0" />
+                <li key={i} className="flex items-center gap-3 type-body-m">
+                  <Check className="h-5 w-5 flex-shrink-0 text-m3-success" aria-hidden="true" />
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
           </div>
         </div>
-        <DialogFooter className="gap-3">
-          <Button variant="outline" onClick={() => setShowUpgradeDialog(false)}>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setShowUpgradeDialog(false)}>
             Annuler
           </Button>
           <Button onClick={() => {
@@ -1589,44 +1693,100 @@ function UpgradeDialog({
 interface DeleteAccountDialogProps {
   showDeleteDialog: boolean;
   setShowDeleteDialog: (value: boolean) => void;
-  handleDeleteAccount: () => void;
+  /** Renvoie un message d'erreur, ou null si le compte a été supprimé. */
+  handleDeleteAccount: () => Promise<string | null>;
 }
+
+const DELETE_CONFIRMATION = "SUPPRIMER";
 
 function DeleteAccountDialog({
   showDeleteDialog,
   setShowDeleteDialog,
   handleDeleteAccount,
 }: DeleteAccountDialogProps) {
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const canDelete = confirmText.trim() === DELETE_CONFIRMATION && !deleting;
+
+  const handleOpenChange = (open: boolean) => {
+    if (deleting) return; // ne pas fermer pendant la suppression
+    if (!open) {
+      setConfirmText("");
+      setDeleteError(null);
+    }
+    setShowDeleteDialog(open);
+  };
+
+  const confirmDelete = async () => {
+    if (!canDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    const error = await handleDeleteAccount();
+    if (error) {
+      setDeleteError(error);
+      setDeleting(false);
+    }
+    // En cas de succès, la page quitte l'app : on laisse l'état « en cours ».
+  };
+
   return (
-    <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+    <Dialog open={showDeleteDialog} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="space-y-3">
-          <DialogTitle className="text-2xl font-semibold text-red-700">
-            Supprimer ton compte ?
-          </DialogTitle>
-          <DialogDescription className="text-base text-kaika-slate-600 leading-relaxed">
+        <DialogHeader>
+          <span className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-m3-error-container text-m3-on-error-container sm:mx-0">
+            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <DialogTitle className="text-m3-error">Supprimer ton compte ?</DialogTitle>
+          <DialogDescription>
             Cette action est irréversible. Toutes tes entrées de journal, classeurs et données personnelles seront définitivement supprimés.
           </DialogDescription>
         </DialogHeader>
-        <div className="py-6 space-y-4">
-          <div className="p-5 bg-red-50/60 rounded-xl border border-red-200/60">
-            <p className="text-sm font-medium text-red-700 mb-3">
-              Pour confirmer, tape &quot;SUPPRIMER&quot; ci-dessous :
-            </p>
-            <Input
-              className="mt-2"
-              placeholder="SUPPRIMER"
-            />
+        <form
+          className="contents"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void confirmDelete();
+          }}
+        >
+          <div className="py-4">
+            <div className="space-y-3 rounded-[20px] bg-m3-error-container/60 p-4 text-m3-on-error-container">
+              <Label htmlFor="delete-confirm" className="text-m3-on-error-container">
+                Pour confirmer, tape &quot;SUPPRIMER&quot; ci-dessous :
+              </Label>
+              <Input
+                id="delete-confirm"
+                placeholder={DELETE_CONFIRMATION}
+                autoComplete="off"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                disabled={deleting}
+                aria-describedby={deleteError ? "delete-error" : undefined}
+              />
+            </div>
+            {deleteError && (
+              <p id="delete-error" role="alert" className="mt-3 type-body-m text-m3-error">
+                {deleteError}
+              </p>
+            )}
           </div>
-        </div>
-        <DialogFooter className="gap-3">
-          <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
-            Annuler
-          </Button>
-          <Button variant="destructive" onClick={handleDeleteAccount}>
-            Supprimer définitivement
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={deleting}>
+              Annuler
+            </Button>
+            <Button type="submit" variant="destructive" disabled={!canDelete}>
+              {deleting ? (
+                <>
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  Suppression…
+                </>
+              ) : (
+                "Supprimer définitivement"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
@@ -1643,27 +1803,55 @@ interface ToggleOptionProps {
   onChange: (checked: boolean) => void;
 }
 
+/** Ligne de réglage avec interrupteur M3 (la poignée grandit à l'activation). */
 function ToggleOption({ label, description, checked, onChange }: ToggleOptionProps) {
   return (
-    <div className="flex items-center justify-between p-5 rounded-xl border border-kaika-slate-200/60 bg-white/60 hover:bg-white hover:border-kaika-slate-300/60 transition-all duration-200">
-      <div className="flex-1 pr-6">
-        <p className="font-semibold text-kaika-slate-900 mb-1">{label}</p>
-        <p className="text-sm text-kaika-slate-500 leading-relaxed">{description}</p>
+    <div className="flex items-center justify-between gap-4 rounded-[20px] bg-m3-surface-container px-5 py-4">
+      <div className="min-w-0 flex-1">
+        <p className="type-title-s text-m3-on-surface">{label}</p>
+        <p className="mt-0.5 type-body-m text-m3-on-surface-variant">{description}</p>
       </div>
-      <motion.button
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative w-14 h-8 rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-kaika-lavender-300 focus:ring-offset-2",
-          checked ? "bg-kaika-lavender-500 shadow-soft" : "bg-kaika-slate-200"
+          "group relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border-2 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary",
+          checked ? "border-m3-primary bg-m3-primary" : "border-m3-outline bg-m3-surface-container-highest"
         )}
-        whileTap={{ scale: 0.95 }}
       >
-        <motion.div
-          className="absolute top-1 w-6 h-6 bg-white rounded-full shadow-md"
-          animate={{ left: checked ? "calc(100% - 28px)" : "4px" }}
-          transition={{ type: "spring", stiffness: 500, damping: 30 }}
-        />
-      </motion.button>
+        <motion.span
+          aria-hidden="true"
+          className={cn(
+            "absolute top-1/2 flex items-center justify-center rounded-full",
+            checked ? "bg-m3-on-primary text-m3-on-primary-container" : "bg-m3-outline"
+          )}
+          initial={false}
+          animate={{
+            left: checked ? 22 : 4,
+            width: checked ? 24 : 16,
+            height: checked ? 24 : 16,
+            y: "-50%",
+          }}
+          whileTap={{ width: 28, height: 28 }}
+          transition={spatialFast}
+        >
+          <AnimatePresence initial={false}>
+            {checked && (
+              <motion.span
+                initial={{ scale: 0, rotate: -45 }}
+                animate={{ scale: 1, rotate: 0 }}
+                exit={{ scale: 0 }}
+                transition={spatialFast}
+              >
+                <Check className="h-4 w-4" strokeWidth={3} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.span>
+      </button>
     </div>
   );
 }
@@ -1672,7 +1860,7 @@ interface ThemeOptionProps {
   label: string;
   value: string;
   selected: boolean;
-  onClick: () => void;
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
   preview: React.ReactNode;
   disabled?: boolean;
 }
@@ -1680,28 +1868,36 @@ interface ThemeOptionProps {
 function ThemeOption({ label, selected, onClick, preview, disabled }: ThemeOptionProps) {
   return (
     <motion.button
+      type="button"
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
+      aria-pressed={selected}
       className={cn(
-        "flex-1 p-4 rounded-2xl border-2 transition-all duration-200 bg-white",
+        "state-layer flex-1 p-3 text-left disabled:cursor-not-allowed",
         selected
-          ? "border-kaika-lavender-400 bg-kaika-lavender-50/60 shadow-soft"
-          : "border-kaika-slate-200/60 hover:border-kaika-lavender-300/60 hover:shadow-soft",
-        disabled && "opacity-50 cursor-not-allowed"
+          ? "bg-m3-secondary-container text-m3-on-secondary-container ring-2 ring-m3-primary"
+          : "bg-m3-surface-container text-m3-on-surface",
+        disabled && "opacity-60"
       )}
-      whileHover={!disabled ? { scale: 1.02, y: -2 } : {}}
-      whileTap={!disabled ? { scale: 0.98 } : {}}
+      initial={false}
+      animate={{ borderRadius: selected ? 20 : 28 }}
+      whileHover={!disabled ? { y: -2 } : undefined}
+      whileTap={!disabled ? { scale: 0.97 } : undefined}
+      transition={spatialFast}
     >
       {preview}
-      <div className="mt-4">
-        <p className={cn(
-          "text-sm font-semibold",
-          selected ? "text-kaika-lavender-700" : "text-kaika-slate-700"
-        )}>
-          {label}
-        </p>
+      <div className="mt-3 flex items-center justify-between gap-2 px-1 pb-1">
+        <span className="type-label-l">{label}</span>
+        {selected && (
+          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={spatialFast} aria-hidden="true">
+            <Check className="h-4 w-4" />
+          </motion.span>
+        )}
         {disabled && (
-          <p className="text-xs text-kaika-slate-400 mt-1 font-medium">Pro</p>
+          <span className="inline-flex items-center gap-1 rounded-full bg-m3-tertiary-container px-2 py-0.5 type-label-s text-m3-on-tertiary-container">
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            Pro
+          </span>
         )}
       </div>
     </motion.button>

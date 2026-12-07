@@ -1,7 +1,9 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { Fragment, memo, useMemo } from "react";
 import { motion } from "framer-motion";
+import { Sprout } from "lucide-react";
+import { effectsSlow, spatialSlow } from "@/components/m3";
 import { cn } from "@/lib/utils";
 import type { User } from "@supabase/supabase-js";
 import type { UserActivityState } from "@/lib/types";
@@ -81,6 +83,24 @@ const getDisplayName = (user: User | null): string | null => {
   return null;
 };
 
+/** Mots qui montent un à un derrière un masque (entrée M3 Expressive, en CSS : joue dès le premier rendu). */
+function RisingWords({ text, startIndex = 0 }: { text: string; startIndex?: number }) {
+  return (
+    <>
+      {text.split(" ").map((word, i) => (
+        <Fragment key={`${word}-${i}`}>
+          {i > 0 && " "}
+          <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+            <span className="m3-rise" style={{ animationDelay: `${(startIndex + i) * 70}ms` }}>
+              {word}
+            </span>
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export const WelcomeHeader = memo(function WelcomeHeader({
   user,
   activityState,
@@ -97,27 +117,36 @@ export const WelcomeHeader = memo(function WelcomeHeader({
     };
   }, [activityState, daysSinceLastEntry]);
 
+  const greetingWords = greeting.split(" ").length;
+
   return (
     <div className={cn("mb-8", className)}>
       {/* Salutation principale */}
-      <motion.h1
-        className="page-title mb-2"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+      <h1
+        className="type-display-m mb-3 text-m3-on-surface"
+        aria-label={displayName ? `${greeting}, ${displayName}` : greeting}
       >
-        {greeting}
-        {displayName && (
-          <span className="text-dusty">, {displayName}</span>
-        )}
-      </motion.h1>
+        <span aria-hidden="true">
+          <RisingWords text={greeting} />
+          {displayName && (
+            <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+              <span
+                className="m3-rise text-m3-primary"
+                style={{ animationDelay: `${greetingWords * 70}ms`, ["--m3-rise-rotate" as string]: "-3deg" }}
+              >
+                {",\u00a0"}{displayName}
+              </span>
+            </span>
+          )}
+        </span>
+      </h1>
 
       {/* Message inspirant */}
       <motion.p
-        className="text-text-muted text-base sm:text-lg"
-        initial={{ opacity: 0, y: 10 }}
+        className="type-body-l text-m3-on-surface-variant sm:text-[1.1875rem]"
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.4 }}
+        transition={{ y: { ...spatialSlow, delay: 0.25 }, opacity: { ...effectsSlow, delay: 0.25 } }}
       >
         {message}
       </motion.p>
@@ -125,12 +154,14 @@ export const WelcomeHeader = memo(function WelcomeHeader({
       {/* Message spécial pour retour après absence */}
       {activityState === "inactive" && daysSinceLastEntry && daysSinceLastEntry > 14 && (
         <motion.p
-          className="text-sm text-dusty mt-2 flex items-center gap-2"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-m3-tertiary-container py-1.5 pl-2 pr-4 type-label-l text-m3-on-tertiary-container"
+          initial={{ opacity: 0, scale: 0.85, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ scale: { ...spatialSlow, delay: 0.45 }, y: { ...spatialSlow, delay: 0.45 }, opacity: { ...effectsSlow, delay: 0.45 } }}
         >
-          <span className="text-lg">🌱</span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-m3-on-tertiary-container/10">
+            <Sprout className="h-4 w-4" aria-hidden="true" />
+          </span>
           Content(e) de te revoir après {daysSinceLastEntry} jours
         </motion.p>
       )}
@@ -139,6 +170,3 @@ export const WelcomeHeader = memo(function WelcomeHeader({
 });
 
 export default WelcomeHeader;
-
-
-

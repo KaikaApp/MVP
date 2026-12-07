@@ -1925,3 +1925,69 @@ a {
   text-decoration-color: rgb(239, 68, 68);
   color: rgb(156, 163, 175);
 }
+
+/* ============================================= */
+/* === Papiers partagés avec le mobile (lot C) === */
+/* ============================================= */
+/* Mêmes ids et mêmes teintes que PaperTheme (Kaika/lib/features/atelier/
+   data/paper_theme.dart) : nuit, brume, mousse, ambre, encre, minuit. */
+
+.journal-paper-brume .journal-editor-wrap {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.7), transparent 55%),
+    radial-gradient(circle at 85% 70%, rgba(214, 226, 235, 0.45), transparent 55%),
+    #eff3f6;
+  color: hsl(210 20% 20%);
+}
+
+.journal-paper-mousse .journal-editor-wrap {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.6), transparent 55%),
+    radial-gradient(circle at 80% 75%, rgba(196, 222, 200, 0.4), transparent 55%),
+    #edf5ee;
+  color: hsl(140 18% 18%);
+}
+
+.journal-paper-ambre .journal-editor-wrap {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 252, 245, 0.7), transparent 55%),
+    radial-gradient(circle at 85% 70%, rgba(240, 208, 160, 0.35), transparent 55%),
+    #fbf1e4;
+  color: hsl(28 35% 18%);
+}
+
+.journal-paper-nuit .journal-editor-wrap {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(120, 70, 80, 0.22), transparent 45%),
+    radial-gradient(circle at 80% 70%, rgba(80, 50, 60, 0.25), transparent 45%),
+    #261d1f;
+  color: hsl(350 20% 92%);
+}
+
+.journal-paper-encre .journal-editor-wrap {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(80, 100, 160, 0.2), transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(40, 50, 90, 0.3), transparent 45%),
+    #1b2030;
+  color: hsl(222 25% 92%);
+}
+
+.journal-paper-minuit .journal-editor-wrap {
+  background:
+    radial-gradient(circle at 25% 20%, rgba(90, 90, 140, 0.16), transparent 40%),
+    radial-gradient(circle at 75% 65%, rgba(60, 60, 100, 0.2), transparent 40%),
+    #15161f;
+  color: hsl(235 15% 92%);
+}
+
+.journal-paper-nuit .journal-editor-wrap :is(h1, h2, h3),
+.journal-paper-encre .journal-editor-wrap :is(h1, h2, h3),
+.journal-paper-minuit .journal-editor-wrap :is(h1, h2, h3) {
+  color: hsl(0 0% 96%);
+}
+
+.journal-paper-nuit .journal-editor.is-empty::before,
+.journal-paper-encre .journal-editor.is-empty::before,
+.journal-paper-minuit .journal-editor.is-empty::before {
+  color: rgba(255, 255, 255, 0.4);
+}

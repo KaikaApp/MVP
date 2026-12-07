@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Heart, ArrowLeft } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
+import { Skeleton, MorphShape, enterUp, spatialDefault } from "@/components/m3";
 import { DuoJoinForm } from "@/components/complice";
 import { useCompliceData } from "@/lib/stores/complice";
 
@@ -31,51 +32,42 @@ function CompliceJoinContent() {
   };
 
   return (
-    <AnimatedPage className="px-4 py-8 sm:px-6 lg:px-8 max-w-md mx-auto">
+    <AnimatedPage className="mx-auto max-w-md">
       {/* Bouton retour */}
-      <motion.button
-        onClick={handleCancel}
-        initial={{ opacity: 0, x: -10 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="flex items-center gap-2 text-text-muted hover:text-text-secondary transition-colors mb-8"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span className="text-sm">Retour</span>
-      </motion.button>
+      <motion.div className="mb-8" {...enterUp(0.05, 12)}>
+        <button
+          type="button"
+          onClick={handleCancel}
+          className="state-layer flex h-12 items-center gap-2 rounded-full bg-m3-surface-container-high pl-4 pr-5 type-label-l text-m3-on-surface-variant"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          <span>Retour</span>
+        </button>
+      </motion.div>
 
-      {/* Header */}
-      <div className="text-center mb-8">
+      {/* En-tête */}
+      <div className="mb-8 text-center">
         <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", bounce: 0.5 }}
-          className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-lilas-100 to-dusty/30 flex items-center justify-center"
+          initial={{ scale: 0, rotate: -30 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={spatialDefault}
+          className="relative mx-auto mb-4 h-16 w-16 text-m3-on-secondary-container"
         >
-          <Heart className="w-8 h-8 text-dusty" />
+          <MorphShape cycle={["clover4", "circle"]} interval={4200} spin={20} className="absolute inset-0 h-full w-full" pathClassName="fill-m3-secondary-container" />
+          <div className="relative flex h-full w-full items-center justify-center">
+            <Heart className="h-7 w-7" aria-hidden="true" />
+          </div>
         </motion.div>
-        <motion.h1
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="page-title mb-2"
-        >
+        <motion.h1 {...enterUp(0.08, 10)} className="mb-2 type-headline-l text-m3-on-surface">
           Rejoindre un duo
         </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="text-sm text-text-muted"
-        >
+        <motion.p {...enterUp(0.12, 10)} className="type-body-l text-m3-on-surface-variant">
           Entre le code partagé par ton complice
         </motion.p>
       </div>
 
       {/* Formulaire */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
+      <motion.div {...enterUp(0.12)}>
         <DuoJoinForm
           initialCode={codeFromUrl || undefined}
           onSuccess={handleSuccess}
@@ -89,12 +81,12 @@ function CompliceJoinContent() {
 export default function CompliceJoinPage() {
   return (
     <Suspense fallback={
-      <div className="px-4 py-8 sm:px-6 lg:px-8 max-w-md mx-auto flex items-center justify-center min-h-[50vh]">
-        <div className="animate-pulse text-text-muted">Chargement...</div>
+      <div className="mx-auto flex min-h-[50vh] max-w-md flex-col gap-4 py-8" role="status" aria-label="Chargement">
+        <Skeleton className="h-12 w-32" />
+        <Skeleton className="h-80 w-full rounded-[28px]" />
       </div>
     }>
       <CompliceJoinContent />
     </Suspense>
   );
 }
-

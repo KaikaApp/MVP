@@ -1,6 +1,14 @@
 // ============================================
 // TYPES FABLES - Kaika
+// Schéma commun web / mobile (PARITE_WEB_MOBILE.md, section 6)
 // ============================================
+
+import type { EmotionKey, FableTheme } from "@/lib/shared/emotions";
+import { REPORT_REASONS as SHARED_REPORT_REASONS } from "@/lib/shared/moderation";
+import type { ReportReasonKey } from "@/lib/shared/moderation";
+
+export type { EmotionKey, FableTheme } from "@/lib/shared/emotions";
+export { FABLE_THEMES, EMOTIONS } from "@/lib/shared/emotions";
 
 // === CATÉGORIES ===
 export type FableCategory = 
@@ -41,8 +49,19 @@ export interface FableChapter {
 // === FABLE ===
 export interface Fable {
   id: string;
-  user_id: string;
+  /** Auteur (colonne commune ; l'ancienne colonne web user_id n'existe plus). */
+  author_id: string;
   title: string;
+  /** Texte intégral, toujours renseigné (recomposé depuis les chapitres). */
+  body: string;
+  /** Thème commun avec le mobile (8 valeurs), facultatif. */
+  theme?: FableTheme | null;
+  /** Émotion commune avec le mobile (5 valeurs), facultative. */
+  emotion?: EmotionKey | null;
+  /** Question posée aux lecteurs, facultative. */
+  reader_question?: string | null;
+  /** Masquée par la modération (visible seulement de l'auteur et des admins). */
+  hidden_by_moderation?: boolean;
   slug: string; // URL-safe identifier
   category: FableCategory;
   cover_image?: string; // URL de l'image de couverture
@@ -100,9 +119,10 @@ export interface FableView {
 // === QUESTION DE LA SEMAINE ===
 export interface WeeklyQuestion {
   id: string;
-  question: string;
+  /** Texte de la question (colonne commune `content`). */
+  content: string;
   week_start: string; // Date de début de la semaine (lundi)
-  week_end: string; // Date de fin de la semaine (dimanche)
+  week_end: string | null; // Date de fin de la semaine (dimanche)
   is_active: boolean;
   created_at: string;
   answers_count: number; // Nombre de réponses
@@ -111,8 +131,13 @@ export interface WeeklyQuestion {
 // === RÉPONSE À LA QUESTION ===
 export interface WeeklyAnswer {
   id: string;
-  user_id: string;
+  /** Auteur (colonne commune) ; user_id est tenu égal par un trigger. */
+  owner_id: string;
   question_id: string;
+  /** Anonyme par défaut, comme sur le mobile. */
+  is_anonymous: boolean;
+  /** Prénom affiché si la réponse est signée. */
+  authorName?: string | null;
   content: string; // 280-500 caractères max
   is_hidden: boolean; // Masqué par modération
   reports_count: number; // Nombre de signalements
@@ -150,6 +175,7 @@ export interface FableReport {
   user_id: string;
   fable_id?: string;
   answer_id?: string;
+  fable_answer_id?: string;
   reason: ReportReason;
   details?: string;
   status: ReportStatus;
@@ -157,22 +183,12 @@ export interface FableReport {
   resolved_at?: string;
 }
 
-export type ReportReason = 
-  | "inappropriate"  // Contenu inapproprié
-  | "harassment"     // Harcèlement
-  | "spam"           // Spam
-  | "hate_speech"    // Discours de haine
-  | "other";         // Autre
+export type ReportReason = ReportReasonKey;
 
 export type ReportStatus = "pending" | "reviewed" | "dismissed" | "action_taken";
 
-export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: "inappropriate", label: "Contenu inapproprié" },
-  { value: "harassment", label: "Harcèlement" },
-  { value: "spam", label: "Spam" },
-  { value: "hate_speech", label: "Discours de haine" },
-  { value: "other", label: "Autre" },
-];
+export const REPORT_REASONS: { value: ReportReason; label: string }[] =
+  SHARED_REPORT_REASONS.map((r) => ({ value: r.key, label: r.label }));
 
 // === TRI DES FABLES ===
 export type FableSortBy = 
@@ -193,6 +209,8 @@ export const FABLE_SORT_OPTIONS: { value: FableSortBy; label: string }[] = [
 // === FILTRES ===
 export interface FableFilters {
   category?: FableCategory;
+  theme?: FableTheme;
+  emotion?: EmotionKey;
   length?: FableLength;
   sortBy: FableSortBy;
   searchQuery?: string;
@@ -230,3 +248,17 @@ export interface FableCardData extends Fable {
 
 
 
+
+// === RÉPONSES AUX QUESTIONS DES AUTEURS (fable_answers) ===
+export interface FableAnswer {
+  id: string;
+  fable_id: string;
+  author_id: string;
+  content: string;
+  created_at: string;
+  /** Prénom public, « Un lecteur » à défaut. */
+  authorName: string;
+  isMine: boolean;
+}
+
+export const FABLE_ANSWER_MAX_LENGTH = 1000;
