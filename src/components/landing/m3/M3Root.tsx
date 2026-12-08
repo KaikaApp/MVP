@@ -15,6 +15,12 @@ export function M3Root({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <div hidden dangerouslySetInnerHTML={{ __html: `<script>${themeInitScript}</script>` }} />
+      <a
+        href="#contenu"
+        className="sr-only rounded-full bg-m3-primary px-5 py-3 type-label-l text-m3-on-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]"
+      >
+        Aller au contenu
+      </a>
       {children}
     </div>
   );

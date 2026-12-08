@@ -155,13 +155,6 @@ export function SiteHeader({ sections = [], activeSection = null, onSectionClick
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
         }}
       >
-        <a
-          href="#contenu"
-          className="sr-only rounded-full bg-m3-primary px-5 py-3 type-label-l text-m3-on-primary focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
-        >
-          Aller au contenu
-        </a>
-
         <div className="relative mx-auto max-w-6xl">
           {/* Fond : transparent en haut de page, pilule flottante ensuite. */}
           <motion.div

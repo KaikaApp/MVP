@@ -276,13 +276,13 @@ export default function DocumentPage() {
       {/* Contenu principal */}
       <div className="relative flex flex-1 overflow-hidden">
         {/* Éditeur */}
-        <main className="min-w-0 flex-1 overflow-hidden">
+        <section aria-label="Éditeur du document" className="min-w-0 flex-1 overflow-hidden">
           <CollaborativeEditor
             document={currentDocument}
             readOnly={!canEdit}
             mode={editorMode}
           />
-        </main>
+        </section>
 
         {/* Panneau latéral (superposé sur mobile, dans le flux sur grand écran) */}
         <AnimatePresence>

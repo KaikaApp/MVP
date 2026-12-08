@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "test": "node --experimental-strip-types --no-warnings --test scripts/tests/*.test.mjs",
     "build:standalone": "next build --webpack && npm run copy:static",
-    "copy:static": "sh -c '[ -d .next/standalone ] && [ -d .next/static ] && cp -r .next/static .next/standalone/.next/static || true' && sh -c '[ -d .next/standalone ] && [ -d public ] && cp -r public .next/standalone/public || true'",
+    "copy:static": "mkdir -p .next/standalone/.next/static .next/standalone/public && cp -R .next/static/. .next/standalone/.next/static/ && cp -R public/. .next/standalone/public/",
     "start:standalone": "node .next/standalone/server.js",
     "deploy:prepare": "npm run build:standalone && mkdir -p logs",
     "deploy:build": "NODE_ENV=production npm ci --production=false && npm run deploy:prepare"

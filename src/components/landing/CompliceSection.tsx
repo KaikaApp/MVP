@@ -81,7 +81,7 @@ function Notebook({
         {["w-full", "w-4/5", "w-full", "w-3/4"].map((w, i) => (
           <motion.div
             key={i}
-            className={`h-1.5 rounded-full bg-white/50 ${w}`}
+            className={`h-1.5 rounded-full bg-current opacity-25 ${w}`}
             initial={{ scaleX: 0 }}
             whileInView={{ scaleX: 1 }}
             viewport={inViewOnce}
@@ -90,7 +90,7 @@ function Notebook({
           />
         ))}
       </div>
-      <span className="type-label-m absolute bottom-3 left-3 text-white/90">{label}</span>
+      <span className="type-label-m absolute bottom-3 left-3">{label}</span>
     </motion.div>
   );
 }
@@ -129,7 +129,7 @@ export function CompliceSection() {
                   side="left"
                   label="Vous"
                   dot="bg-green-400"
-                  tone="bg-gradient-to-br from-rose-300 to-rose-400"
+                  tone="bg-m3-primary-container text-m3-on-primary-container"
                 />
                 <motion.div
                   initial={{ scale: 0 }}
@@ -148,7 +148,7 @@ export function CompliceSection() {
                   side="right"
                   label="Complice"
                   dot="bg-amber-400"
-                  tone="bg-gradient-to-br from-lilas-300 to-lilas-500"
+                  tone="bg-m3-secondary-container text-m3-on-secondary-container"
                 />
               </div>
 

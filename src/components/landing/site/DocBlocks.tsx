@@ -92,9 +92,9 @@ export function DocSection({
               iconSize="h-5 w-5"
             />
           )}
-          <h2 className="type-headline-m text-m3-on-surface">{title}</h2>
+          <h2 className="type-headline-m min-w-0 [overflow-wrap:anywhere] text-m3-on-surface">{title}</h2>
         </div>
-        <div className="type-body-l space-y-4 text-m3-on-surface-variant">{children}</div>
+        <div className="type-body-l max-w-[52ch] space-y-4 [overflow-wrap:anywhere] text-m3-on-surface-variant">{children}</div>
       </Card>
     </div>
   );

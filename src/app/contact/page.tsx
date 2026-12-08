@@ -71,7 +71,7 @@ const contactReasons: {
 
 /** Champ texte M3 « outlined » : la bordure passe en primary au focus. */
 const fieldClass =
-  "mt-2 block w-full rounded-m3-m border border-m3-outline bg-m3-surface-container-lowest px-4 type-body-l text-m3-on-surface placeholder:text-m3-on-surface-variant/70 transition-colors duration-200 hover:border-m3-on-surface focus:border-m3-primary";
+  "mt-2 block w-full rounded-m3-m border border-m3-outline bg-m3-surface-container-lowest px-4 type-body-l text-m3-on-surface placeholder:text-m3-on-surface-variant transition-colors duration-200 hover:border-m3-on-surface focus:border-m3-primary";
 const labelClass = "type-label-l text-m3-on-surface-variant";
 
 export default function ContactPage() {
@@ -346,7 +346,7 @@ export default function ContactPage() {
                   <span className="flex h-12 w-12 items-center justify-center rounded-m3-l bg-m3-surface-container-lowest text-m3-primary">
                     <Mail className="h-6 w-6" aria-hidden="true" />
                   </span>
-                  <h3 className="type-headline-s">Email direct</h3>
+                  <h2 className="type-headline-s">Email direct</h2>
                 </div>
                 <p className="type-body-m mb-4 opacity-90">Préférez-vous nous écrire directement ?</p>
                 <a
@@ -360,7 +360,7 @@ export default function ContactPage() {
 
             {/* Délai de réponse */}
             <SideCard className="bg-m3-surface-container">
-              <h3 className="type-title-l mb-2 text-m3-on-surface">⏱️ Délai de réponse</h3>
+              <h2 className="type-title-l mb-2 text-m3-on-surface">⏱️ Délai de réponse</h2>
               <p className="type-body-m text-m3-on-surface-variant">
                 Nous nous efforçons de répondre à tous les messages sous{" "}
                 <strong className="text-m3-on-surface">24 à 48 heures</strong> (jours ouvrés).
@@ -369,7 +369,7 @@ export default function ContactPage() {
 
             {/* FAQ */}
             <SideCard className="bg-m3-surface-container">
-              <h3 className="type-title-l mb-2 text-m3-on-surface">❓ Questions fréquentes</h3>
+              <h2 className="type-title-l mb-2 text-m3-on-surface">❓ Questions fréquentes</h2>
               <p className="type-body-m mb-4 text-m3-on-surface-variant">
                 La réponse à votre question se trouve peut-être dans notre FAQ.
               </p>
@@ -380,7 +380,7 @@ export default function ContactPage() {
 
             {/* Réseaux */}
             <SideCard className="bg-m3-surface-container">
-              <h3 className="type-title-l mb-4 text-m3-on-surface">🌐 Suivez-nous</h3>
+              <h2 className="type-title-l mb-4 text-m3-on-surface">🌐 Suivez-nous</h2>
               <div className="flex gap-2">
                 {socials.map((s) => (
                   <a

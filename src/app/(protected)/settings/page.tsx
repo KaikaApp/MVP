@@ -684,7 +684,7 @@ export default function SettingsPage() {
         </motion.aside>
 
         {/* Contenu de la section */}
-        <motion.main className="min-w-0 flex-1" {...enterUp(0.2)}>
+        <motion.div className="min-w-0 flex-1" {...enterUp(0.2)}>
           <div className="overflow-hidden rounded-[28px] bg-m3-surface-container-low p-5 sm:p-8 lg:p-10">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -697,7 +697,7 @@ export default function SettingsPage() {
               </motion.div>
             </AnimatePresence>
           </div>
-        </motion.main>
+        </motion.div>
       </div>
 
       {/* Dialogs */}

@@ -165,7 +165,7 @@ export default function TermsPage() {
 
         <HighlightCard className="mt-10">
           <h2 className="type-headline-m mb-4">Modifications des CGU</h2>
-          <p className="type-body-l">
+          <p className="type-body-l max-w-[52ch]">
             Kaika se réserve le droit de modifier les présentes CGU à tout moment.
             En cas de modification substantielle, nous vous en informerons par email ou via une notification dans l'application.
             <br /><br />

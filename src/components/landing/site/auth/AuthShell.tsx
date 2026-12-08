@@ -72,7 +72,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="relative z-10 flex flex-1 items-start justify-center px-4 pb-10 pt-6 sm:items-center sm:py-10">
+        <main id="contenu" tabIndex={-1} className="relative z-10 flex flex-1 items-start justify-center px-4 pb-10 pt-6 sm:items-center sm:py-10">
           <motion.div
             className="w-full max-w-md"
             initial={{ opacity: 0, y: 40, scale: 0.94 }}

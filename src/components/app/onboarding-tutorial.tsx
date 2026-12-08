@@ -38,7 +38,7 @@ const tutorialSteps: TutorialStep[] = [
     description:
       "Kaika est ton journal personnel pour capturer tes pensées, tes émotions et tes moments précieux. Commençons par découvrir les fonctionnalités principales.",
     icon: <KaikaLogo size={32} className="rounded-xl" />,
-    iconBg: "bg-gradient-to-br from-violet-100 to-fuchsia-100",
+    iconBg: "bg-violet-100",
     accentColor: "text-violet-600",
     particleColor: "bg-violet-400",
   },
@@ -47,7 +47,7 @@ const tutorialSteps: TutorialStep[] = [
     description:
       "Clique sur 'Nouvelle entrée' pour créer une entrée de journal. Tu peux écrire librement, ajouter ton humeur du jour et organiser tes pensées.",
     icon: <PenLine className="w-8 h-8" strokeWidth={1.8} />,
-    iconBg: "bg-gradient-to-br from-amber-50 to-orange-100",
+    iconBg: "bg-amber-50",
     accentColor: "text-amber-600",
     particleColor: "bg-amber-400",
   },
@@ -56,7 +56,7 @@ const tutorialSteps: TutorialStep[] = [
     description:
       "Le journal quotidien te permet de suivre tes journées au fil du temps. Une entrée par jour pour garder une trace de ton parcours.",
     icon: <Sun className="w-8 h-8" strokeWidth={1.8} />,
-    iconBg: "bg-gradient-to-br from-sky-50 to-cyan-100",
+    iconBg: "bg-sky-50",
     accentColor: "text-sky-600",
     particleColor: "bg-sky-400",
   },
@@ -65,7 +65,7 @@ const tutorialSteps: TutorialStep[] = [
     description:
       "Organise tes entrées dans des classeurs thématiques. Crée des collections pour différents sujets ou périodes de ta vie.",
     icon: <Layers3 className="w-8 h-8" strokeWidth={1.8} />,
-    iconBg: "bg-gradient-to-br from-emerald-50 to-teal-100",
+    iconBg: "bg-emerald-50",
     accentColor: "text-emerald-600",
     particleColor: "bg-emerald-400",
   },
@@ -74,7 +74,7 @@ const tutorialSteps: TutorialStep[] = [
     description:
       "Suis tes statistiques : nombre d'entrées écrites, humeur dominante, et bientôt ton streak quotidien pour rester motivé(e) !",
     icon: <TrendingUp className="w-8 h-8" strokeWidth={1.8} />,
-    iconBg: "bg-gradient-to-br from-rose-50 to-pink-100",
+    iconBg: "bg-rose-50",
     accentColor: "text-rose-500",
     particleColor: "bg-rose-400",
   },
@@ -83,7 +83,7 @@ const tutorialSteps: TutorialStep[] = [
     description:
       "Personnalise ton expérience dans les paramètres. Gère ton profil, tes préférences et tes données.",
     icon: <SlidersHorizontal className="w-8 h-8" strokeWidth={1.8} />,
-    iconBg: "bg-gradient-to-br from-slate-100 to-stone-200",
+    iconBg: "bg-slate-100",
     accentColor: "text-slate-600",
     particleColor: "bg-slate-400",
   },

@@ -736,6 +736,8 @@ export function AppShell({ children }: AppShellProps) {
         {/* Contenu                                                       */}
         {/* ============================================================ */}
         <main
+          id="contenu"
+          tabIndex={-1}
           className={cn(
             "m3-rail-offset min-h-screen min-w-0 flex-1",
             collapsed ? "lg:ml-[80px]" : "lg:ml-[280px]"
