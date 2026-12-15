@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/complice-weekly",
-      "schedule": "0 21 * * 0"
+      "schedule": "0 17 * * 0"
     }
   ]
 }

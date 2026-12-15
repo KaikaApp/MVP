@@ -1,16 +1,30 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { buildWeeklyEmail, weeklyEmailOrigin } from "@/lib/complice-weekly-email";
+import {
+  addDays,
+  countDays,
+  countWords,
+  inactiveWeeks,
+  isoDay,
+  shouldSendRecap,
+  streakWeeks,
+  weekGrid,
+} from "@/lib/complice/weekly-recap";
 import { sendEmail } from "@/lib/email";
+import { emailLinkSecret, unsubscribeUrl } from "@/lib/email/unsubscribe";
 
 /**
- * Récap hebdomadaire Complice par e-mail (vercel.json : dimanche 21 h UTC).
+ * Récap hebdomadaire Complice par e-mail (vercel.json : dimanche 17 h UTC,
+ * soit 18 h à Paris en hiver et 19 h en été).
  *
  * Lit le modèle commun web / mobile : duo_members (duos complets) et
- * duo_entries (jour `yyyy-MM-dd`, contenu en clair). L'ancienne version lisait
- * complice_duos / complice_entries (abandonnées) et tenait une table
- * complice_weekly_stats : les stats sont désormais recalculées à la volée,
- * dans le navigateur comme ici.
+ * duo_entries (jour `yyyy-MM-dd`, contenu en clair). Les stats sont
+ * recalculées à la volée, dans le navigateur comme ici.
+ *
+ * Cadence (shouldSendRecap) : un récap chaque semaine écrite ; sans écriture,
+ * un mail la 1re semaine puis toutes les 4 semaines, 3 fois au plus. La date
+ * de dernière écriture se lit dans duo_entries : aucun état à tenir.
  */
 
 let supabaseAdminInstance: SupabaseClient | null = null;
@@ -25,13 +39,21 @@ function getSupabaseAdmin(): SupabaseClient {
   return supabaseAdminInstance;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const isoDay = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+/**
+ * Historique lu pour la série et les semaines sans écriture. Un an tient
+ * sous la limite de 1 000 lignes de PostgREST (2 personnes × 371 jours).
+ */
+const HISTORY_WEEKS = 52;
 
-interface Stats {
-  daysWritten: number;
-  totalWords: number;
+type Member = { duo_id: string; user_id: string; joined_at: string };
+type Entry = { owner_id: string; day: string; content: string };
+
+function firstNameFrom(profile: { first_name: string | null } | undefined, meta: Record<string, unknown> | undefined) {
+  const candidates = [profile?.first_name, meta?.first_name, meta?.name, meta?.full_name];
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim()) return c.trim().split(/\s+/)[0];
+  }
+  return null;
 }
 
 export async function GET(request: Request) {
@@ -42,32 +64,38 @@ export async function GET(request: Request) {
     }
 
     const origin = weeklyEmailOrigin();
+    const linkSecret = emailLinkSecret();
     const supabaseAdmin = getSupabaseAdmin();
 
-    // Semaine écoulée : du lundi au dimanche (le cron tourne le dimanche soir).
-    const now = new Date();
-    const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const start = new Date(end);
-    start.setUTCDate(end.getUTCDate() - 6);
-    const weekStartStr = isoDay(start);
-    const weekEndStr = isoDay(end);
+    // Semaine écoulée : du lundi au dimanche (le cron tourne le dimanche).
+    const weekEnd = isoDay(new Date());
+    const weekStart = addDays(weekEnd, -6);
+    const historyStart = addDays(weekStart, -7 * HISTORY_WEEKS);
 
     const { data: members, error: membersError } = await supabaseAdmin
       .from("duo_members")
-      .select("duo_id, user_id");
+      .select("duo_id, user_id, joined_at");
     if (membersError) {
       console.error("Erreur récupération des duos:", membersError);
       return NextResponse.json({ error: "Erreur récupération duos" }, { status: 500 });
     }
 
     // Seuls les duos complets reçoivent un récap.
-    const duos = new Map<string, string[]>();
-    for (const m of (members ?? []) as { duo_id: string; user_id: string }[]) {
-      duos.set(m.duo_id, [...(duos.get(m.duo_id) ?? []), m.user_id]);
+    const duos = new Map<string, Member[]>();
+    for (const m of (members ?? []) as Member[]) {
+      duos.set(m.duo_id, [...(duos.get(m.duo_id) ?? []), m]);
     }
     const activeDuos = [...duos.entries()].filter(([, users]) => users.length === 2);
 
-    const results = { processed: 0, errors: 0, emailsSent: 0 };
+    // Prénoms, en une requête.
+    const userIds = activeDuos.flatMap(([, users]) => users.map((u) => u.user_id));
+    const profiles = new Map<string, { first_name: string | null }>();
+    if (userIds.length > 0) {
+      const { data: rows } = await supabaseAdmin.from("profiles").select("id, first_name").in("id", userIds);
+      for (const p of (rows ?? []) as { id: string; first_name: string | null }[]) profiles.set(p.id, p);
+    }
+
+    const results = { processed: 0, errors: 0, emailsSent: 0, skippedIdle: 0, skippedOptOut: 0 };
 
     for (const [duoId, users] of activeDuos) {
       try {
@@ -75,27 +103,38 @@ export async function GET(request: Request) {
           .from("duo_entries")
           .select("owner_id, day, content")
           .eq("duo_id", duoId)
-          .gte("day", weekStartStr)
-          .lte("day", weekEndStr);
+          .gte("day", historyStart)
+          .lte("day", weekEnd);
         if (entriesError) {
           results.errors++;
           continue;
         }
-
-        const stats = new Map<string, Stats>();
-        for (const userId of users) {
-          const own = ((entries ?? []) as { owner_id: string; day: string; content: string }[]).filter(
-            (e) => e.owner_id === userId && e.content.trim().length > 0
-          );
-          stats.set(userId, {
-            daysWritten: new Set(own.map((e) => e.day)).size,
-            totalWords: own.reduce((sum, e) => sum + countWords(e.content), 0),
-          });
-        }
         results.processed++;
 
-        for (const userId of users) {
-          const partnerId = users.find((u) => u !== userId) as string;
+        // Par personne : jours écrits (contenu non vide) et mots de la semaine.
+        const written = new Map<string, Set<string>>();
+        const words = new Map<string, number>();
+        for (const e of (entries ?? []) as Entry[]) {
+          if (!e.content.trim()) continue;
+          const set = written.get(e.owner_id) ?? new Set<string>();
+          set.add(e.day);
+          written.set(e.owner_id, set);
+          if (e.day >= weekStart) words.set(e.owner_id, (words.get(e.owner_id) ?? 0) + countWords(e.content));
+        }
+
+        for (const member of users) {
+          const userId = member.user_id;
+          const partner = users.find((u) => u.user_id !== userId) as Member;
+          const mine = written.get(userId) ?? new Set<string>();
+          const theirs = written.get(partner.user_id) ?? new Set<string>();
+
+          const lastWritten = [...mine].sort().at(-1) ?? null;
+          const idle = inactiveWeeks(lastWritten, weekStart, member.joined_at.slice(0, 10));
+          if (!shouldSendRecap(idle)) {
+            results.skippedIdle++;
+            continue;
+          }
+
           const { data: prefs, error: prefsError } = await supabaseAdmin
             .from("complice_notification_preferences")
             .select("email_weekly_recap")
@@ -105,24 +144,44 @@ export async function GET(request: Request) {
             results.errors++;
             continue;
           }
-          if (prefs?.email_weekly_recap === false) continue;
+          if (prefs?.email_weekly_recap === false) {
+            results.skippedOptOut++;
+            continue;
+          }
 
           const { data: userData } = await supabaseAdmin.auth.admin.getUserById(userId);
           if (!userData?.user?.email) continue;
+          const { data: partnerData } = await supabaseAdmin.auth.admin.getUserById(partner.user_id);
 
-          const mine = stats.get(userId) as Stats;
-          const partner = stats.get(partnerId) as Stats;
+          const unsubscribe = unsubscribeUrl(origin, "complice-weekly", userId, linkSecret);
           const email = buildWeeklyEmail(
             {
-              weekStart: weekStartStr,
-              weekEnd: weekEndStr,
-              myDaysWritten: mine.daysWritten,
-              myTotalWords: mine.totalWords,
-              partnerDaysWritten: partner.daysWritten,
+              weekStart,
+              weekEnd,
+              firstName: firstNameFrom(profiles.get(userId), userData.user.user_metadata),
+              partnerName: firstNameFrom(profiles.get(partner.user_id), partnerData?.user?.user_metadata),
+              myDays: weekGrid(mine, weekStart),
+              myWords: words.get(userId) ?? 0,
+              myPrevDays: countDays(weekGrid(mine, addDays(weekStart, -7))),
+              myStreak: streakWeeks(mine, weekStart, HISTORY_WEEKS),
+              idleWeeks: idle,
+              hasEverWritten: lastWritten !== null,
+              partnerDays: weekGrid(theirs, weekStart),
             },
-            origin
+            { origin, unsubscribeUrl: unsubscribe }
           );
-          const result = await sendEmail({ to: userData.user.email, ...email });
+
+          const result = await sendEmail({
+            to: userData.user.email,
+            subject: email.subject,
+            html: email.html,
+            text: email.text,
+            headers: {
+              // Désabonnement en un clic (RFC 8058), demandé par Gmail et Yahoo.
+              "List-Unsubscribe": `<${unsubscribe}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            },
+          });
           if (result.success) results.emailsSent++;
           else results.errors++;
         }

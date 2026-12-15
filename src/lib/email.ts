@@ -390,7 +390,11 @@ export interface SendEmailData {
   to: string;
   subject: string;
   html: string;
+  /** Version texte, conseillée pour la délivrabilité. */
+  text?: string;
   replyTo?: string;
+  /** En-têtes supplémentaires (List-Unsubscribe…). */
+  headers?: Record<string, string>;
 }
 
 export async function sendEmail(data: SendEmailData) {
@@ -405,7 +409,9 @@ export async function sendEmail(data: SendEmailData) {
       to: data.to,
       subject: data.subject,
       html: data.html,
+      text: data.text,
       replyTo: data.replyTo,
+      headers: data.headers,
     });
 
     if (error) {

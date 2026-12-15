@@ -1,17 +1,45 @@
-type WeeklyRecap = {
+import {
+  EMAIL_COLORS as C,
+  emailButton,
+  emailParagraph,
+  emailTitle,
+  escapeHtml,
+  footerLink,
+  renderEmailLayout,
+} from "./email/layout";
+import { countDays, ideaForWeek, LAST_IDLE_WEEK, sharedDays } from "./complice/weekly-recap";
+
+/**
+ * Récap Complice du dimanche. Deux versions :
+ * - semaine écrite : jours, mots, série, semaine des deux jour par jour ;
+ * - semaine sans écriture : un rappel court, envoyé selon shouldSendRecap
+ *   (1re semaine, puis toutes les 4 semaines, 3 fois au plus).
+ * Jamais de contenu des entrées : seulement les jours et le nombre de mots.
+ */
+
+export type WeeklyRecap = {
   weekStart: string;
   weekEnd: string;
-  myDaysWritten: number;
-  myTotalWords: number;
-  partnerDaysWritten: number;
+  firstName?: string | null;
+  partnerName?: string | null;
+  /** 7 cases, lundi → dimanche. */
+  myDays: boolean[];
+  myWords: number;
+  myPrevDays: number;
+  myStreak: number;
+  idleWeeks: number;
+  hasEverWritten: boolean;
+  partnerDays: boolean[];
+};
+
+export type WeeklyLinks = {
+  origin: string;
+  unsubscribeUrl: string;
 };
 
 const frenchNumber = new Intl.NumberFormat("fr-FR");
-const frenchDate = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-});
+const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
+const dayOnly = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: "UTC" });
 
 export function weeklyEmailOrigin(): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.kaika.fr";
@@ -24,81 +52,164 @@ export function weeklyEmailOrigin(): string {
   return url.origin;
 }
 
-function daysLabel(days: number) {
-  return `${days} jour${days === 1 ? "" : "s"}`;
+const plural = (n: number, one: string, many: string) => `${frenchNumber.format(n)} ${n === 1 ? one : many}`;
+const days = (n: number) => plural(n, "jour", "jours");
+
+const WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+
+/** « mardi et vendredi » quand il y a 1 à 3 jours, sinon null. */
+function writtenOn(grid: readonly boolean[]): string | null {
+  const names = WEEKDAYS.filter((_, i) => grid[i]);
+  if (names.length === 0 || names.length > 3) return null;
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
 }
 
-function percentage(days: number) {
-  return Math.round(days * 100 / 7);
+function period(weekStart: string, weekEnd: string): string {
+  const start = new Date(`${weekStart}T00:00:00Z`);
+  const end = new Date(`${weekEnd}T00:00:00Z`);
+  const sameMonth = start.getUTCMonth() === end.getUTCMonth();
+  return `${sameMonth ? dayOnly.format(start) : dayMonth.format(start)} – ${dayMonth.format(end)}`;
 }
 
-function personalStats(days: number, words: number) {
-  if (days === 0) {
-    return `<div style="padding:24px;background:#fff5f6;border-radius:12px">
-      <h2 style="margin:0 0 10px;font:normal 24px Georgia,serif">Il suffit d’un début.</h2>
-      <p style="margin:0">Aucune écriture Complice enregistrée cette semaine. Quelques mots suffisent pour reprendre.</p>
-    </div>`;
+function cleanName(name?: string | null): string | null {
+  const trimmed = name?.trim();
+  return trimmed ? trimmed.slice(0, 40) : null;
+}
+
+function statCell(value: string, label: string, note: string, bg: string): string {
+  return `<td valign="top" style="padding:12px;background:${bg};border-radius:12px;line-height:1.35">
+<strong style="display:block;font:normal 26px Georgia,serif;color:${C.ink}">${value}</strong>
+<span style="font-size:13px">${label}</span>${note ? `<br><span style="font-size:12px;color:${C.good}">${note}</span>` : ""}
+</td>`;
+}
+
+function weekRows(me: boolean[], partner: boolean[], partnerLabel: string): string {
+  const cell = (on: boolean, color: string) =>
+    `<td style="padding:2px"><div style="height:22px;border-radius:6px;background:${on ? color : C.empty}"></div></td>`;
+  const label = (text: string) =>
+    `<td width="74" style="font-size:13px;padding-right:6px;color:${C.ink}">${escapeHtml(text)}</td>`;
+  const head = ["L", "M", "M", "J", "V", "S", "D"]
+    .map((d) => `<td align="center" style="font-size:11px;color:${C.muted}">${d}</td>`).join("");
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:6px 0 18px;table-layout:fixed">
+<tr><td width="74"></td>${head}</tr>
+<tr>${label("Toi")}${me.map((on) => cell(on, C.me)).join("")}</tr>
+<tr>${label(partnerLabel)}${partner.map((on) => cell(on, C.partner)).join("")}</tr>
+</table>`;
+}
+
+export function buildWeeklyEmail(data: WeeklyRecap, links: WeeklyLinks) {
+  const me = countDays(data.myDays);
+  const partnerCount = countDays(data.partnerDays);
+  const shared = sharedDays(data.myDays, data.partnerDays);
+  const active = me > 0;
+  const firstName = cleanName(data.firstName);
+  const partnerName = cleanName(data.partnerName);
+  const Partner = partnerName ?? "Ton complice";
+  const idea = ideaForWeek(data.weekStart);
+  const when = period(data.weekStart, data.weekEnd);
+  const journalUrl = new URL("/complice", links.origin).href;
+  const settingsUrl = new URL("/complice/settings", links.origin).href;
+
+  // Ligne sur le complice : seulement des jours, jamais de contenu.
+  const partnerWhen = writtenOn(data.partnerDays);
+  let partnerLine: string;
+  if (partnerCount === 0) {
+    partnerLine = active ? `${Partner} n’a pas écrit cette semaine.` : `${Partner} non plus.`;
+  } else if (active && shared > 0) {
+    partnerLine = `${Partner} a écrit ${days(partnerCount)}, dont ${shared} les mêmes jours que toi.`;
+  } else {
+    partnerLine = `${Partner} a écrit ${partnerWhen ?? days(partnerCount)}.`;
   }
 
-  const regularity = percentage(days);
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-    <tr><td valign="top" style="width:55%;padding:16px;background:#fff5f6;border-radius:12px">
-      <div>Ton rythme</div><strong style="font:normal 28px Georgia,serif">${days} / 7</strong> jours
-      <div style="height:5px;margin:12px 0;background:#ffffff">
-        <div style="height:5px;width:${regularity}%;background:#b38b94"></div>
-      </div>
-      <span style="font-size:13px">${regularity} % de régularité</span>
-    </td><td width="8"></td><td valign="top" style="padding:16px;background:#f8f5ff;border-radius:12px">
-      <strong style="font:normal 26px Georgia,serif;overflow-wrap:anywhere">${frenchNumber.format(words)}</strong>
-      <div>${words === 1 ? "mot écrit" : "mots écrits"}</div>
-    </td></tr></table>`;
-}
+  let subject: string;
+  let preheader: string;
+  let title: string;
+  let intro = "";
+  let note: string;
 
-export function buildWeeklyEmail(data: WeeklyRecap, origin: string) {
-  const period = `${frenchDate.format(new Date(data.weekStart))} – ${frenchDate.format(new Date(data.weekEnd))}`;
-  const active = data.myDaysWritten > 0;
-  const title = active ? "Tes mots prennent leur place." : "Une nouvelle page t’attend.";
-  const partner = data.partnerDaysWritten === 0
-    ? "Aucune écriture enregistrée cette semaine."
-    : `${daysLabel(data.partnerDaysWritten)} d’écriture · ${percentage(data.partnerDaysWritten)} % de régularité.`;
-  const cta = active ? "Continuer à écrire" : "Écrire quelques mots";
-  const journalUrl = new URL("/complice", origin).href;
-  const settingsUrl = new URL("/complice/settings", origin).href;
-  const logoUrl = new URL("/email/kaika-plume.png", origin).href;
-  const subject = `Ton carnet Complice · ${period}`;
+  if (active) {
+    subject = `Ta semaine Complice : ${me} jour${me === 1 ? "" : "s"} sur 7`;
+    preheader = data.myStreak >= 2
+      ? `${frenchNumber.format(data.myStreak)} semaines de suite que tu écris.`
+      : partnerCount > 0 ? `${Partner} a écrit ${days(partnerCount)}.` : "Le récap de ta semaine.";
+    title = `${firstName ? `${firstName}, tu` : "Tu"} as écrit ${days(me)} cette semaine.`;
+    note = "Tu reçois ce récap chaque dimanche soir.";
+  } else {
+    subject = partnerCount > 0 ? `${Partner} a écrit cette semaine` : "Ta semaine Complice";
+    preheader = data.hasEverWritten ? "Tu n’as pas écrit cette semaine." : "Tu n’as pas encore écrit dans ton carnet.";
+    title = data.hasEverWritten
+      ? `${firstName ? `${firstName}, tu` : "Tu"} n’as pas écrit cette semaine.`
+      : `${firstName ? `${firstName}, tu` : "Tu"} n’as pas encore écrit dans ton carnet.`;
+    if (data.hasEverWritten && data.idleWeeks > 1) {
+      intro = `Ta dernière page date d’il y a ${frenchNumber.format(data.idleWeeks)} semaines.`;
+    }
+    note = data.idleWeeks >= LAST_IDLE_WEEK
+      ? "C’est le dernier mail de ce genre. On ne t’écrira plus tant que tu n’auras pas repris."
+      : "Si tu n’écris pas d’ici là, le prochain mail arrivera dans 4 semaines.";
+  }
+  const cta = "Ouvrir mon carnet";
 
-  const html = `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><title>Le carnet de la semaine</title></head>
-<body style="margin:0;background:#fcfaf6;color:#3d3028;font:15px/1.6 Arial,Helvetica,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#fcfaf6">
-<tr><td align="center" style="padding:16px 8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#fffefb" style="max-width:560px;border:1px solid #efe7da;border-radius:16px;color:#3d3028">
-<tr><td style="padding:24px 20px;border-bottom:1px solid #efe7da">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-    <td width="52"><img src="${logoUrl}" alt="" width="52" height="52" style="display:block"></td>
-    <td style="padding-left:8px;font:28px Georgia,serif">Kaika</td>
-    <td align="right" style="font-size:12px"><span style="background:#f8f5ff;padding:6px 9px;border-radius:12px">Ton récap Complice</span></td>
-  </tr></table>
-</td></tr>
-<tr><td style="padding:24px 20px">
-  <p style="margin:0 0 12px;color:#756354;font-size:13px">${period}</p>
-  <h1 style="margin:0 0 16px;font:normal 36px/1.15 Georgia,serif">${title}</h1>
-  <p style="margin:0 0 24px">${active ? `${daysLabel(data.myDaysWritten)} d’écriture cette semaine.` : "Ton journal est là, même après une semaine de pause."}</p>
-  ${personalStats(data.myDaysWritten, data.myTotalWords)}
-  <h2 style="margin:24px 0 6px;font-size:15px">Du côté de ton complice</h2>
-  <p style="margin:0 0 24px">${partner}</p>
-  <div style="border-top:1px solid #efe7da;padding-top:20px">
-    <p style="margin:0;color:#756354;font-size:12px;letter-spacing:1px">UNE IDÉE POUR AUJOURD’HUI</p>
-    <p style="margin:10px 0 22px;font:italic 22px/1.4 Georgia,serif">« Cette semaine, j’ai envie de me souvenir de… »</p>
-  </div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td bgcolor="#efdce1" align="center" style="border-radius:8px">
-    <a href="${journalUrl}" style="display:block;padding:14px;color:#553c43;font-weight:bold;text-decoration:none">${cta} →</a>
-  </td></tr></table>
-</td></tr>
-<tr><td align="center" style="padding:20px;border-top:1px solid #efe7da;font-size:12px;color:#756354">
-  Ton rendez-vous Complice du dimanche.<br><a href="${settingsUrl}" style="color:#756354">Gérer mes e-mails</a>
-</td></tr></table></td></tr></table></body></html>`;
+  let stats = "";
+  if (active) {
+    const delta = me - data.myPrevDays;
+    const deltaNote = delta > 0 ? `${delta} de plus que la semaine dernière` : "";
+    stats = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:4px 0 16px"><tr>
+${statCell(`${me} / 7`, "jours", deltaNote, C.rose)}<td width="8"></td>
+${statCell(frenchNumber.format(data.myWords), data.myWords === 1 ? "mot écrit" : "mots écrits", "", C.lilac)}<td width="8"></td>
+${statCell(frenchNumber.format(data.myStreak), data.myStreak === 1 ? "semaine d’affilée" : "semaines d’affilée", "", C.sand)}
+</tr></table>`;
+  }
 
-  return { subject, html };
+  const content = `<p style="margin:0 0 8px;color:${C.muted};font-size:13px">${escapeHtml(when)}</p>
+${emailTitle(title)}
+${intro ? emailParagraph(escapeHtml(intro)) : ""}
+${stats}
+${weekRows(data.myDays, data.partnerDays, partnerName ?? "Complice")}
+${emailParagraph(escapeHtml(partnerLine))}
+<div style="border-top:1px solid ${C.line};padding-top:16px;margin-top:4px">
+  <p style="margin:0;color:${C.muted};font-size:13px">Si tu ne sais pas quoi écrire :</p>
+  <p style="margin:6px 0 20px;font:italic 20px/1.4 Georgia,serif;color:${C.ink}">${escapeHtml(idea)}</p>
+</div>
+${emailButton(journalUrl, cta)}`;
+
+  const footer = `${escapeHtml(note)}<br>${footerLink(settingsUrl, "Gérer mes e-mails")} · ${footerLink(links.unsubscribeUrl, "Me désabonner")}`;
+
+  const html = renderEmailLayout({
+    title: subject,
+    preheader,
+    origin: links.origin,
+    badge: "Complice",
+    content,
+    footer,
+  });
+
+  const grid = (d: boolean[]) => d.map((on) => (on ? "●" : "○")).join(" ");
+  const text = [
+    `Kaika · Complice · ${when}`,
+    "",
+    title,
+    intro,
+    active
+      ? `${me} / 7 jours · ${frenchNumber.format(data.myWords)} ${data.myWords === 1 ? "mot" : "mots"} · ${plural(data.myStreak, "semaine", "semaines")} d’affilée`
+      : "",
+    "",
+    "           L M M J V S D",
+    `Toi        ${grid(data.myDays)}`,
+    `${(partnerName ?? "Complice").slice(0, 10).padEnd(11)}${grid(data.partnerDays)}`,
+    "",
+    partnerLine,
+    "",
+    "Si tu ne sais pas quoi écrire :", idea,
+    "",
+    `${cta} : ${journalUrl}`,
+    "",
+    "—",
+    note,
+    `Gérer mes e-mails : ${settingsUrl}`,
+    `Me désabonner : ${links.unsubscribeUrl}`,
+  ]
+    .filter((line, i, all) => !(line === "" && all[i - 1] === ""))
+    .join("\n");
+
+  return { subject, preheader, html, text };
 }

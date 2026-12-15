@@ -10,6 +10,8 @@ const GENERIC =
 export const AUTH_URL_ERROR_MESSAGES: Record<string, string> = {
   auth_callback_error:
     "La connexion par lien a échoué. Réessaie ou connecte-toi avec ton email et ton mot de passe.",
+  confirm_link_invalid:
+    "Ce lien de confirmation a expiré ou a déjà servi. Connecte-toi : si ton adresse n'est pas encore confirmée, on t'enverra un nouveau lien.",
 };
 
 const BY_CODE: Record<string, string> = {
