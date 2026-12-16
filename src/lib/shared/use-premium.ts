@@ -11,7 +11,12 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
-import { isEntitlementActive, type EntitlementRow } from "@/lib/shared/premium-status";
+import {
+  KAIKA_PLUS_OFFERED,
+  isContentUnlocked,
+  isEntitlementActive,
+  type EntitlementRow,
+} from "@/lib/shared/premium-status";
 
 interface PremiumState {
   ownerId: string | null;
@@ -68,8 +73,13 @@ const usePremiumStore = create<PremiumState>((set, get) => ({
 }));
 
 export interface PremiumStatus {
-  /** Kaika+ actif. Faux tant que le statut n'est pas chargé. */
+  /**
+   * Contenus Kaika+ ouverts. Toujours vrai tant que Kaika+ n'est pas proposé
+   * (`KAIKA_PLUS_OFFERED`) ; sinon, abonnement actif (faux avant chargement).
+   */
   isPremium: boolean;
+  /** Abonnement réellement actif (`user_entitlements`), offre proposée ou non. */
+  hasKaikaPlus: boolean;
   /** Statut lu au moins une fois. */
   loaded: boolean;
   entitlement: EntitlementRow | null;
@@ -85,15 +95,17 @@ export function usePremium(): PremiumStatus {
     void load();
   }, [load]);
 
+  const hasKaikaPlus = loaded && isEntitlementActive(entitlement);
   return {
-    isPremium: loaded && isEntitlementActive(entitlement),
+    isPremium: isContentUnlocked(KAIKA_PLUS_OFFERED, hasKaikaPlus),
+    hasKaikaPlus,
     loaded,
     entitlement,
     refresh: () => load(true),
   };
 }
 
-/** Lecture ponctuelle hors React (ex. avant un appel d'edge function). */
+/** Abonnement réellement actif, lu hors React (ex. avant un appel d'edge function). */
 export async function readPremium(): Promise<boolean> {
   await usePremiumStore.getState().load();
   return isEntitlementActive(usePremiumStore.getState().entitlement);

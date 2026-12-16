@@ -46,6 +46,12 @@ export interface KaidexAnimalDef {
    * abonnement (même règle que le mobile).
    */
   premium: boolean;
+  /**
+   * Affichée dans l'animalerie. `"available": false` dans le JSON masque une
+   * créature sans portrait (même règle que le mobile) ; son mérite reste
+   * enregistré et exporté.
+   */
+  available: boolean;
 }
 
 /** Émotion d'une note, déjà normalisée (clé du contrat). */
@@ -109,6 +115,7 @@ export function parseKaidexCatalog(raw: unknown): KaidexAnimalDef[] {
       rules,
       emoji: typeof m.emoji === "string" && m.emoji ? m.emoji : "🐾",
       premium: m.premium === true,
+      available: m.available !== false,
     });
   }
   return out;

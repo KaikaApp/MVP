@@ -25,6 +25,26 @@ export function isEntitlementActive(row: EntitlementRow | null | undefined, now:
   return end.getTime() > now.getTime();
 }
 
+/**
+ * Kaika+ est-il proposé ? Non par défaut : tant que l'abonnement n'est pas
+ * en vente (App Store, Google Play), tout le contenu est ouvert à tous et
+ * l'offre n'apparaît nulle part. On l'active avec `NEXT_PUBLIC_KAIKA_PLUS=true`,
+ * comme `--dart-define=KAIKA_PLUS=true` sur le mobile.
+ */
+export function parseKaikaPlusOffered(value: string | undefined): boolean {
+  return value === "true";
+}
+
+export const KAIKA_PLUS_OFFERED = parseKaikaPlusOffered(process.env.NEXT_PUBLIC_KAIKA_PLUS);
+
+/**
+ * Contenus Kaika+ (papiers, stickers, ambiances, créatures) ouverts ?
+ * Toujours quand l'offre n'est pas proposée ; sinon, si l'abonnement est actif.
+ */
+export function isContentUnlocked(offered: boolean, entitlementActive: boolean): boolean {
+  return !offered || entitlementActive;
+}
+
 /** Libellé de la boutique d'origine (affiché sur la page Kaika+). */
 export function storeLabel(store: string | null | undefined): string {
   switch (store) {

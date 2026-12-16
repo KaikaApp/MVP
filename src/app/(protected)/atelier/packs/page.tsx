@@ -10,6 +10,7 @@ import { Button } from "@/components/m3/ui/button";
 import { PageHeader, enterUp } from "@/components/m3";
 import { ATELIER_PACKS, packIsPremium, paperById } from "@/lib/atelier/catalog";
 import { useAtelierPaper } from "@/lib/atelier/use-atelier";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 
 /**
  * Packs du mobile : des papiers et des stickers assortis. Rien à acheter
@@ -49,7 +50,7 @@ export default function AtelierPacksPage() {
                 <h2 id={`pack-${pack.id}`} className="type-title-l text-m3-on-surface">
                   {pack.label}
                 </h2>
-                {premium && (
+                {KAIKA_PLUS_OFFERED && premium && (
                   <span className="ml-auto inline-flex h-7 items-center gap-1 rounded-full bg-m3-tertiary-container px-2.5 type-label-m text-m3-on-tertiary-container">
                     <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                     Kaika+

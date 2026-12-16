@@ -21,9 +21,12 @@ import {
 } from "@/lib/atelier/catalog";
 import { useAtelierPaper } from "@/lib/atelier/use-atelier";
 import { usePremium } from "@/lib/shared/use-premium";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 
 export function KaikaPlusBanner() {
   const { isPremium } = usePremium();
+  // Pas d'offre tant que Kaika+ n'est pas en vente : tout est déjà ouvert.
+  if (!KAIKA_PLUS_OFFERED) return null;
   return (
     <Link
       href="/kaika-plus"
@@ -124,7 +127,7 @@ export function AtelierPaperPicker() {
           <div className="mb-1 flex items-center gap-2">
             <span aria-hidden="true">{pack.emoji}</span>
             <h3 className="type-title-m text-m3-on-surface">{pack.label}</h3>
-            {packIsPremium(pack) && <Star className="h-4 w-4 fill-current text-m3-tertiary" aria-label="Kaika+" />}
+            {KAIKA_PLUS_OFFERED && packIsPremium(pack) && <Star className="h-4 w-4 fill-current text-m3-tertiary" aria-label="Kaika+" />}
           </div>
           <p className="mb-2 type-body-s text-m3-on-surface-variant">{pack.description}</p>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hide">

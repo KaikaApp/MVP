@@ -318,7 +318,8 @@
     ],
     "emoji": "🦉",
     "portrait": "assets/kaidex/creatures/hibou-lunaire.png",
-    "premium": true
+    "premium": true,
+    "available": false
   },
   {
     "name": "Cerf de brume",
@@ -335,7 +336,8 @@
     ],
     "emoji": "🦌",
     "portrait": "assets/kaidex/creatures/cerf-de-brume.png",
-    "premium": true
+    "premium": true,
+    "available": false
   },
   {
     "name": "Cygne d'encre",
@@ -353,7 +355,8 @@
     ],
     "emoji": "🦢",
     "portrait": "assets/kaidex/creatures/cygne-d-encre.png",
-    "premium": true
+    "premium": true,
+    "available": false
   },
   {
     "name": "Baleine des songes",
@@ -370,6 +373,7 @@
     ],
     "emoji": "🐋",
     "portrait": "assets/kaidex/creatures/baleine-des-songes.png",
-    "premium": true
+    "premium": true,
+    "available": false
   }
 ]
