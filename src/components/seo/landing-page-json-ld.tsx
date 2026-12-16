@@ -37,7 +37,7 @@ export function LandingPageJsonLd() {
         "Chapitres de vie",
         "Écriture collaborative à deux",
         "Synchronisation cloud multi-appareils",
-        "Export PDF et ePub",
+        "Export PDF",
       ],
     };
 

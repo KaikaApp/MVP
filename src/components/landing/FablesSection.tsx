@@ -13,6 +13,8 @@ import {
   spatialSlow,
   type ShapeName,
 } from "./m3";
+import { PhoneFrame } from "./AppPhone";
+import { FablesScreen } from "./PhoneScreens";
 
 const features: {
   icon: typeof Scroll;
@@ -89,6 +91,28 @@ export function FablesSection() {
             ))}
           </div>
 
+          <div className="grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-10">
+            {/* Le fil « Découvrir » de l'app */}
+            <div className="relative flex justify-center lg:px-6">
+              <MorphShape
+                cycle={["cookie9", "clover8", "sunny"]}
+                interval={4000}
+                spin={-30}
+                className="absolute top-1/2 h-80 w-80 -translate-y-1/2 text-m3-secondary-container"
+              />
+              <motion.div
+                className="relative"
+                initial={{ y: 60, rotate: 6, opacity: 0 }}
+                whileInView={{ y: 0, rotate: 3, opacity: 1 }}
+                viewport={inViewOnce}
+                transition={{ ...spatialSlow, opacity: effectsSlow }}
+              >
+                <PhoneFrame tab={3}>
+                  <FablesScreen />
+                </PhoneFrame>
+              </motion.div>
+            </div>
+
           {/* Question de la semaine */}
           <motion.div
             className="relative overflow-hidden rounded-m3-xxl bg-m3-tertiary-container px-6 py-10 text-center text-m3-on-tertiary-container sm:px-12 sm:py-14"
@@ -135,6 +159,7 @@ export function FablesSection() {
               </motion.span>
             </div>
           </motion.div>
+          </div>
         </div>
       </div>
     </section>

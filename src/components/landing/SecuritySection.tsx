@@ -49,7 +49,7 @@ const values: { icon: typeof Lock; title: string; description: string; shape: Sh
 const commitments = [
   "Aucune publicité, jamais",
   "Aucune vente de vos données",
-  "Certaines fonctions Emma transmettent les messages ou extraits utilisés à OpenAI",
+  "Les fonctions d'IA envoient les extraits utilisés à OpenAI (Emma) et à Google Gemini (suggestions du Mode Story sur le web)",
   "Suppression réelle à la demande",
 ];
 

@@ -16,14 +16,16 @@ import {
   spatialSlow,
 } from "./m3";
 
+// Papiers de l'app (Kaika/lib/features/atelier/data/paper_theme.dart).
 const themes = [
-  { name: "Papier Crème", paper: "#fcfaf6", line: "rgba(61,48,40,0.18)" },
-  { name: "Rose Poudré", paper: "#ffebee", line: "rgba(143,77,96,0.22)" },
-  { name: "Lilas Doux", paper: "#f5edff", line: "rgba(110,85,150,0.22)" },
-  { name: "Nocturne", paper: "#1e293b", line: "rgba(255,255,255,0.28)" },
+  { name: "Crème", paper: "#ffffff", line: "rgba(61,48,40,0.18)" },
+  { name: "Rose poudré", paper: "#ffecf0", line: "rgba(143,77,96,0.22)" },
+  { name: "Lavande", paper: "#f7edff", line: "rgba(110,85,150,0.22)" },
+  { name: "Nuit", paper: "#261d1f", line: "rgba(255,255,255,0.28)" },
 ];
 
-const stickers = ["🌸", "🌷", "🦋", "🌙", "☕", "🌿", "🎀", "💕"];
+// Stickers de l'app (Kaika/lib/features/atelier/data/sticker_catalog.dart).
+const stickers = ["✨", "🌸", "💜", "🦋", "🌙", "🔮", "🌺", "🍃"];
 
 function StickerChip({ emoji, index }: { emoji: string; index: number }) {
   const [spins, setSpins] = useState(0);
@@ -173,7 +175,7 @@ export function AtelierSection() {
               </LayoutGroup>
 
               <p className="type-body-m mt-auto text-m3-on-surface-variant">
-                Parchemin, kraft, floral, ciel étoilé... Plus de 20 papiers disponibles.
+                9 papiers en 3 collections : L'essentiel, Saisons et Nuit étoilée.
               </p>
             </Card>
 
@@ -207,12 +209,12 @@ export function AtelierSection() {
               </div>
 
               <p className="type-body-m mb-4 text-m3-on-surface-variant">
-                Des centaines de stickers pour exprimer vos émotions et décorer vos pages.
+                Des stickers à glisser dans vos notes depuis le bouton « Ajouter » de l'éditeur.
               </p>
 
               <div className="mt-auto flex items-center gap-3 rounded-m3-l bg-m3-tertiary-container px-4 py-3 text-m3-on-tertiary-container">
                 <Package className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="type-label-l">Packs saisonniers exclusifs chaque mois</span>
+                <span className="type-label-l">Ambiances sonores : pluie, feu de cheminée, forêt…</span>
               </div>
             </Card>
           </div>
@@ -239,7 +241,7 @@ export function AtelierSection() {
                 <div>
                   <h3 className="type-headline-s">Kaika+</h3>
                   <p className="type-body-m text-m3-night-variant">
-                    Débloquez tous les thèmes, stickers et objets totems
+                    Tous les papiers, stickers et ambiances sonores, et 4 créatures du Kaidex
                   </p>
                 </div>
               </div>

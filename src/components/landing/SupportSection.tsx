@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView } from "framer-motion";
 import {
   LifeBuoy,
   Feather,
@@ -12,14 +10,10 @@ import {
   Users,
   PenLine,
 } from "lucide-react";
-import {
-  Card,
-  MorphShape,
-  SectionHeader,
-  ShapeIcon,
-  effectsDefault,
-  spatialDefault,
-} from "./m3";
+import { Card, SectionHeader, ShapeIcon } from "./m3";
+import { PhoneFrame } from "./AppPhone";
+import { PhoneWindow } from "./PhoneWindow";
+import { EmmaScreen, SosRoomScreen } from "./PhoneScreens";
 
 function ItemList({
   items,
@@ -37,68 +31,6 @@ function ItemList({
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Conversation qui se joue à l'entrée dans le viewport : message → saisie → réponse. */
-function ChatDemo() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.6 });
-  const [stage, setStage] = useState(0);
-
-  useEffect(() => {
-    if (!inView) return;
-    const timers = [
-      window.setTimeout(() => setStage(1), 150),
-      window.setTimeout(() => setStage(2), 900),
-      window.setTimeout(() => setStage(3), 2300),
-    ];
-    return () => timers.forEach(window.clearTimeout);
-  }, [inView]);
-
-  const bubble = {
-    initial: { opacity: 0, scale: 0.6, y: 12 },
-    animate: { opacity: 1, scale: 1, y: 0 },
-    exit: { opacity: 0, scale: 0.6 },
-    transition: { ...spatialDefault, opacity: effectsDefault },
-  };
-
-  return (
-    <div
-      ref={ref}
-      className="mb-6 flex min-h-[9.5rem] flex-col justify-end gap-3 rounded-m3-xl bg-m3-surface-container-lowest p-4"
-    >
-      <AnimatePresence>
-        {stage >= 1 && (
-          <motion.div key="q" className="flex justify-end" {...bubble} style={{ originX: 1, originY: 1 }}>
-            <div className="max-w-[80%] rounded-[20px] rounded-br-m3-xs bg-m3-primary px-4 py-2.5 type-body-m text-m3-on-primary">
-              J&apos;ai besoin de parler à quelqu&apos;un...
-            </div>
-          </motion.div>
-        )}
-        {stage === 2 && (
-          <motion.div key="typing" className="flex justify-start" {...bubble} style={{ originX: 0, originY: 1 }}>
-            <div className="flex gap-1 rounded-[20px] rounded-bl-m3-xs bg-m3-surface-container-high px-4 py-3.5" aria-label="En train d'écrire">
-              {[0, 1, 2].map((i) => (
-                <motion.span
-                  key={i}
-                  className="h-2 w-2 rounded-full bg-m3-on-surface-variant"
-                  animate={{ y: [0, -4, 0] }}
-                  transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
-                />
-              ))}
-            </div>
-          </motion.div>
-        )}
-        {stage >= 3 && (
-          <motion.div key="a" className="flex justify-start" {...bubble} style={{ originX: 0, originY: 1 }}>
-            <div className="max-w-[80%] rounded-[20px] rounded-bl-m3-xs bg-m3-secondary-container px-4 py-2.5 type-body-m text-m3-on-secondary-container">
-              Je suis là pour toi. Prends ton temps 💕
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }
 
@@ -134,7 +66,11 @@ export function SupportSection() {
                 <p className="type-body-m text-m3-on-surface-variant">Entraide entre utilisatrices</p>
               </div>
             </div>
-            <ChatDemo />
+            <PhoneWindow shapes={["cookie9", "softBurst", "puffy"]} shapeClassName="text-m3-tertiary-container">
+              <PhoneFrame>
+                <SosRoomScreen />
+              </PhoneFrame>
+            </PhoneWindow>
             <ItemList
               tint="text-m3-tertiary"
               items={[
@@ -165,25 +101,17 @@ export function SupportSection() {
               </div>
             </div>
 
-            <div className="mb-6 flex min-h-[9.5rem] flex-col items-center justify-center rounded-m3-xl bg-m3-surface-container-lowest py-5 text-center">
-              <MorphShape
-                cycle={["flower", "cookie12", "clover8", "puffy"]}
-                interval={2400}
-                spin={45}
-                className="mb-3 h-20 w-20 text-m3-secondary-container"
-              >
-                <span className="text-3xl" aria-hidden="true">🌸</span>
-              </MorphShape>
-              <p className="font-serif text-base italic text-m3-on-surface-variant">
-                « Comment te sens-tu aujourd&apos;hui ? »
-              </p>
-            </div>
+            <PhoneWindow shapes={["flower", "cookie12", "clover8"]} shapeClassName="text-m3-secondary-container">
+              <PhoneFrame tab={2}>
+                <EmmaScreen />
+              </PhoneFrame>
+            </PhoneWindow>
 
             <ItemList
               tint="text-m3-secondary"
               items={[
                 { icon: MessageCircle, text: "Écoute attentive et sans jugement" },
-                { icon: Activity, text: "Micro-exercices adaptés à votre humeur" },
+                { icon: Activity, text: "Exercices de respiration et d'ancrage" },
                 { icon: PenLine, text: "Suggestions d'écriture personnalisées" },
               ]}
             />
