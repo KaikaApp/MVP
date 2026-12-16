@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/shared/require-user";
+import { DEFAULT_STORY_HOURLY_LIMIT, intFromEnv, quotaRefusal } from "@/lib/ai/quota";
+import { consumeAiQuota } from "@/lib/ai/quota-server";
 
 /**
  * Périodes acceptées : celles du catalogue commun web / mobile
@@ -85,6 +87,16 @@ export async function POST(request: NextRequest) {
     if (!isStoryPeriod(body?.period)) {
       return NextResponse.json({ error: "Période invalide" }, { status: 400 });
     }
+
+    // Plafond compté par le serveur, partagé avec les fonctions Emma de l'app
+    // (consume_ai_quota) : sans lui, chaque appel coûtait sans limite.
+    const quota = await consumeAiQuota(
+      auth.user.id,
+      "story-gemini",
+      intFromEnv(process.env.STORY_RATE_LIMIT, DEFAULT_STORY_HOURLY_LIMIT)
+    );
+    const refusal = quotaRefusal(quota);
+    if (refusal) return NextResponse.json({ error: refusal.error }, { status: refusal.status });
 
     const history = clampHistory(body.history);
     const model = "gemini-2.0-flash";
