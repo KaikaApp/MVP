@@ -22,6 +22,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
+  Trash2,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -111,7 +112,8 @@ type Decision =
   | "resend_confirmation"
   | "send_password_reset"
   | "grant_premium"
-  | "revoke_premium";
+  | "revoke_premium"
+  | "delete_account";
 
 /** Gestes qui envoient un e-mail : pas de note, l'adresse est rappelée. */
 const EMAIL_DECISIONS: Decision[] = ["resend_confirmation", "send_password_reset"];
@@ -125,6 +127,7 @@ const DECISION_LABELS: Record<Decision, string> = {
   send_password_reset: "Envoyer un lien de mot de passe",
   grant_premium: "Offrir Kaika+",
   revoke_premium: "Retirer l'offre Kaika+",
+  delete_account: "Supprimer le compte",
 };
 
 const DECISION_EXPLANATIONS: Record<Decision, string> = {
@@ -140,6 +143,8 @@ const DECISION_EXPLANATIONS: Record<Decision, string> = {
   grant_premium:
     "La personne a accès à Kaika+ jusqu'à la date choisie, sans rien payer. L'accès s'arrête tout seul à cette date.",
   revoke_premium: "La personne perd l'accès à Kaika+ tout de suite.",
+  delete_account:
+    "Le compte et toutes ses données sont supprimés définitivement : notes, journal, fables, réponses, fichiers. Rien ne pourra être récupéré. Un abonnement payé sur l'App Store ou Google Play n'est pas résilié : la personne doit le faire elle-même.",
 };
 
 const HISTORY_LABELS: Record<string, string> = {
@@ -151,6 +156,7 @@ const HISTORY_LABELS: Record<string, string> = {
   send_password_reset: "Lien de mot de passe envoyé",
   grant_premium: "Kaika+ offert",
   revoke_premium: "Offre Kaika+ retirée",
+  delete_account: "Compte supprimé",
 };
 
 /** Durées proposées pour offrir Kaika+, en mois. */
@@ -206,6 +212,7 @@ function adminErrorMessage(error: unknown): string | null {
   if (message.includes("already_subscribed")) return "Ce compte a déjà un abonnement Kaika+ payé en cours.";
   if (message.includes("invalid_until")) return "Choisis une date à venir, dans les 5 ans.";
   if (message.includes("no_promo")) return "Ce compte n'a pas d'offre Kaika+ à retirer.";
+  if (message.includes("confirmation_mismatch")) return "L'adresse tapée ne correspond pas à celle du compte.";
   if (e.code === "42501" || message.includes("forbidden")) return "Action réservée aux admins.";
   if (e.code === "PGRST202") return "La base n'est pas à jour : la migration admin_users n'est pas appliquée.";
   return null;
@@ -295,6 +302,7 @@ export default function AdminUsersPage() {
   const [pending, setPending] = useState<Decision | null>(null);
   const [note, setNote] = useState("");
   const [premiumUntil, setPremiumUntil] = useState(() => inMonths(1));
+  const [confirmEmail, setConfirmEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   // Ignore les réponses d'une recherche dépassée.
@@ -390,6 +398,36 @@ export default function AdminUsersPage() {
     setSubmitting(true);
     const client = createClient();
     const p_note = note.trim() || null;
+
+    if (pending === "delete_account") {
+      // Fonction serveur admin-delete-account : contrôles, Storage, compte, journal.
+      const { data, error: fnError } = await client.functions.invoke<{ deleted?: boolean; error?: string }>(
+        "admin-delete-account",
+        { body: { user_id: detail.id, confirm_email: confirmEmail.trim(), note: p_note } },
+      );
+      setSubmitting(false);
+      if (fnError || !data?.deleted) {
+        // Le code d'erreur est dans le corps de la réponse (FunctionsHttpError).
+        let code = data?.error ?? "";
+        const response = (fnError as { context?: Response } | null)?.context;
+        if (!code && response && typeof response.json === "function") {
+          code = await response
+            .json()
+            .then((b: { error?: string }) => b?.error ?? "")
+            .catch(() => "");
+        }
+        toast.error(
+          adminErrorMessage({ message: code }) ??
+            "La suppression n'a pas abouti. Le compte n'a pas été supprimé.",
+        );
+        return;
+      }
+      toast.success(`Compte ${detail.email ?? ""} supprimé.`);
+      closeUser();
+      void load();
+      setStatsKey((k) => k + 1);
+      return;
+    }
 
     if (pending === "resend_confirmation" || pending === "send_password_reset") {
       if (!detail.email) {
@@ -634,6 +672,21 @@ export default function AdminUsersPage() {
                     Envoi à <span className="font-semibold">{detail.email}</span>
                   </p>
                 )}
+                {pending === "delete_account" && (
+                  <div className="mb-4">
+                    <Label htmlFor="admin-delete-confirm">
+                      Pour confirmer, tape l&apos;adresse du compte : {detail.email}
+                    </Label>
+                    <Input
+                      id="admin-delete-confirm"
+                      type="email"
+                      autoComplete="off"
+                      value={confirmEmail}
+                      onChange={(e) => setConfirmEmail(e.target.value)}
+                      className="mt-2 h-11"
+                    />
+                  </div>
+                )}
                 {pending === "grant_premium" && (
                   <div className="mb-4">
                     <Label htmlFor="admin-premium-until">Jusqu&apos;au (inclus)</Label>
@@ -684,15 +737,27 @@ export default function AdminUsersPage() {
                   </Button>
                   <Button
                     variant={
-                      pending === "suspend" || pending === "revoke_admin" || pending === "revoke_premium"
+                      pending === "suspend" ||
+                      pending === "revoke_admin" ||
+                      pending === "revoke_premium" ||
+                      pending === "delete_account"
                         ? "destructive"
                         : "default"
                     }
                     onClick={confirm}
                     loading={submitting}
-                    disabled={pending === "grant_premium" && !premiumUntil}
+                    disabled={
+                      (pending === "grant_premium" && !premiumUntil) ||
+                      (pending === "delete_account" &&
+                        (!detail.email ||
+                          confirmEmail.trim().toLowerCase() !== detail.email.toLowerCase()))
+                    }
                   >
-                    {EMAIL_DECISIONS.includes(pending) ? "Envoyer" : "Confirmer"}
+                    {EMAIL_DECISIONS.includes(pending)
+                      ? "Envoyer"
+                      : pending === "delete_account"
+                        ? "Supprimer définitivement"
+                        : "Confirmer"}
                   </Button>
                 </div>
               </div>
@@ -703,6 +768,7 @@ export default function AdminUsersPage() {
                 onDecide={(d) => {
                   setNote("");
                   if (d === "grant_premium") setPremiumUntil(inMonths(1));
+                  setConfirmEmail("");
                   setPending(d);
                 }}
                 onClose={closeUser}
@@ -903,6 +969,17 @@ function UserDetailView({
               Nommer admin
             </Button>
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-m3-error"
+            onClick={() => onDecide("delete_account")}
+            disabled={detail.is_admin}
+            title={detail.is_admin ? "Retire d'abord son rôle admin" : undefined}
+          >
+            <Trash2 aria-hidden="true" />
+            Supprimer le compte
+          </Button>
         </div>
       )}
 
