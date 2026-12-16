@@ -32,6 +32,7 @@ import { FableModal } from "@/components/fables/fable-ui";
 import { createClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/lib/stores/auth";
 import { cn } from "@/lib/utils";
+import { AdminStats } from "./admin-stats";
 
 const PAGE_SIZE = 50;
 
@@ -221,6 +222,7 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [statsKey, setStatsKey] = useState(0);
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<UserDetail | null>(null);
@@ -343,6 +345,7 @@ export default function AdminUsersPage() {
     setNote("");
     void openUser(detail.id);
     void load();
+    setStatsKey((k) => k + 1);
   };
 
   if (access === "loading") {
@@ -383,12 +386,21 @@ export default function AdminUsersPage() {
         title="Utilisateurs"
         subtitle={loading && rows.length === 0 ? "Chargement…" : `${total} compte${total > 1 ? "s" : ""}`}
         actions={
-          <Button variant="outline" onClick={() => void load()} loading={loading}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setStatsKey((k) => k + 1);
+              void load();
+            }}
+            loading={loading}
+          >
             <RefreshCw aria-hidden="true" />
             Actualiser
           </Button>
         }
       />
+
+      <AdminStats refreshKey={statsKey} onShowPremium={() => setFilter("premium")} />
 
       <div className="space-y-3">
         <Input
