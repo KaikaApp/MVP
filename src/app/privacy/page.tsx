@@ -33,7 +33,7 @@ const sections = [
       },
       {
         subtitle: "Données de contenu",
-        text: "Vos entrées de journal, notes, chapitres et toute forme de contenu que vous créez sur Kaika sont stockés de manière sécurisée. Ces données vous appartiennent entièrement."
+        text: "Vos entrées de journal, notes, classeurs, réponses du Mode Story et toute forme de contenu que vous créez sur Kaika sont stockés de manière sécurisée. Ces données vous appartiennent entièrement."
       },
       {
         subtitle: "Données d'utilisation",
@@ -51,8 +51,12 @@ const sections = [
         text: "Vos données sont utilisées pour vous permettre d'accéder à votre compte, synchroniser vos contenus et vous offrir une expérience personnalisée."
       },
       {
-        subtitle: "Fonctionnalités Emma",
-        text: "Pour générer certaines réponses ou relectures, Emma transmet les messages et, pour la relecture premium, les extraits d'écrits utilisés à OpenAI."
+        subtitle: "Fonctionnalités d'IA",
+        text: "Certaines fonctions envoient des extraits à un service d'IA pour générer une réponse. Emma transmet à OpenAI les messages de la conversation et, pour la relecture premium, les extraits d'écrits utilisés. Sur le web, les suggestions du Mode Story transmettent à Google (Gemini) les derniers messages de l'échange en cours, jusqu'à 10 messages de 800 caractères au plus."
+      },
+      {
+        subtitle: "Mémoire d'Emma",
+        text: "Pour adapter ses réponses, Emma garde jusqu'à 30 faits courts tirés de vos conversations : prénom, situation, sujets qui reviennent. Pour les extraire, l'échange concerné est envoyé à OpenAI. Ces faits sont stockés avec votre compte et supprimés avec lui."
       },
       {
         subtitle: "Amélioration du service",
@@ -215,7 +219,7 @@ export default function PrivacyPage() {
           ]}
         />
 
-        <LastUpdated />
+        <LastUpdated date="16 décembre 2026" />
       </div>
     </SubpageShell>
   );
