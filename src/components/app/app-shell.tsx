@@ -110,6 +110,7 @@ const allNavGroups: NavGroup[] = [
     title: "Administration",
     items: [
       { href: "/admin/moderation", icon: ShieldCheck, label: "Modération", color: "text-dusty", feature: "admin", adminOnly: true },
+      { href: "/admin/utilisateurs", icon: Users, label: "Utilisateurs", color: "text-dusty", feature: "admin", adminOnly: true },
     ],
   },
 ];
@@ -297,7 +298,7 @@ export function AppShell({ children }: AppShellProps) {
     }
   }, [userId]);
 
-  // Entrée « Modération » : seulement si la RPC is_admin() répond vrai.
+  // Entrées « Administration » : seulement si la RPC is_admin() répond vrai.
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
