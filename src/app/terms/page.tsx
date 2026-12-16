@@ -35,11 +35,13 @@ En créant un compte ou en utilisant Kaika, vous acceptez sans réserve les pré
     title: "Description du service",
     content: `Kaika est une application d'écriture émotionnelle qui permet aux utilisateurs de :
 
-• Tenir un journal personnel
-• Suivre leurs émotions et leur bien-être
-• Organiser leurs écrits en chapitres
-• Partager des moments d'écriture avec leurs proches (fonctionnalité "Écriture à deux")
-• Accéder à une bibliothèque de textes inspirants
+• Tenir un journal personnel et noter leur humeur
+• Ranger leurs écrits dans des classeurs
+• Raconter leur histoire, question par question (Mode Story)
+• Écrire chaque jour avec un proche (Complice)
+• Échanger avec Emma, une compagne d'écriture qui s'appuie sur l'intelligence artificielle
+• Lire et publier des fables, signées ou anonymes
+• Demander ou offrir un temps d'écoute entre utilisateurs (SOS)
 
 Le service est accessible via le web et les applications mobiles (iOS et Android).`
   },
@@ -86,24 +88,21 @@ L'utilisation de Kaika ne vous confère aucun droit de propriété intellectuell
     id: "abonnement",
     icon: RefreshCw,
     title: "Abonnements et paiements",
-    content: `Kaika propose une version gratuite et une version Premium payante.
+    content: `Kaika est gratuit. Un abonnement optionnel, Kaika+, ouvre des contenus en plus.
 
-**Version gratuite :**
-• Écriture illimitée
-• Journal personnel
-• Suivi d'humeur basique
-• Synchronisation cloud
+Version gratuite :
+• Toutes les fonctionnalités de Kaika, hors contenus réservés à Kaika+
 
-**Version Premium (9€/mois) :**
-• Toutes les fonctionnalités gratuites
-• Chapitres de vie illimités
-• Écriture à deux
-• Statistiques émotionnelles avancées
-• Thèmes exclusifs
-• Export PDF & ePub
-• Support prioritaire
+Kaika+ :
+• Thèmes de papier premium (collections Saisons et Nuit étoilée)
+• Ambiances sonores supplémentaires
+• Stickers exclusifs
+• Quatre créatures rares dans le Kaidex
+• « Le mois écoulé » : Emma relit vos trente derniers jours
 
-Les abonnements sont renouvelés automatiquement. Vous pouvez annuler à tout moment depuis les paramètres de votre compte. L'annulation prend effet à la fin de la période en cours.`
+Kaika+ s'achète dans l'application mobile, via l'App Store ou Google Play. Le prix et la durée de chaque offre sont affichés avant l'achat, et le paiement est géré par le store.
+
+L'abonnement se renouvelle automatiquement jusqu'à résiliation. Vous pouvez le résilier à tout moment depuis votre compte App Store ou Google Play. La résiliation prend effet à la fin de la période en cours.`
   },
   {
     id: "limitation",
@@ -191,7 +190,7 @@ export default function TermsPage() {
           ]}
         />
 
-        <LastUpdated />
+        <LastUpdated date="16 décembre 2026" />
       </div>
     </SubpageShell>
   );
