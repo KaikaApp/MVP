@@ -88,7 +88,11 @@ function writeAcknowledged(value: Record<string, string>) {
 function errorText(error: unknown, fallback: string): string {
   const e = (error ?? {}) as { message?: string; code?: string };
   const blob = `${e.code ?? ""} ${e.message ?? ""}`;
-  if (blob.includes("already_in_duo")) return "Tu fais déjà partie d'un duo.";
+  // duo_members_one_duo_per_user : index unique (migration 20261217100300)
+  // qui arrête deux create_duo / join_duo simultanés.
+  if (blob.includes("already_in_duo") || blob.includes("duo_members_one_duo_per_user")) {
+    return "Tu fais déjà partie d'un duo.";
+  }
   if (blob.includes("invalid_code")) return "Ce code ne correspond à aucun duo.";
   if (blob.includes("duo_full")) return "Ce duo est déjà complet.";
   if (blob.includes("duo_signal_rate_limited") || e.code === "P0020") {
