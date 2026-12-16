@@ -9,10 +9,11 @@ import {
   ShapeIcon,
   effectsSlow,
   inViewOnce,
-  spatialDefault,
   spatialSlow,
   type ShapeName,
 } from "./m3";
+import { PhoneFrame } from "./AppPhone";
+import { CompliceScreen } from "./PhoneScreens";
 
 const features: {
   icon: typeof Eye;
@@ -22,15 +23,15 @@ const features: {
 }[] = [
   {
     icon: EyeOff,
-    title: "Intimité préservée",
+    title: "Chacun son tour",
     description:
-      "Écrivez côte à côte sans jamais voir ce que l'autre écrit. Un lien de confiance unique.",
+      "Le texte de votre complice reste caché tant que vous n'avez pas écrit le vôtre. Ensuite, vous lisez les deux.",
     shape: "cookie4",
   },
   {
     icon: Eye,
-    title: "Présence douce",
-    description: "Voyez quand votre complice écrit grâce à des indicateurs discrets et chaleureux.",
+    title: "Le point du jour",
+    description: "Vous voyez si votre complice a déjà écrit aujourd'hui, sans voir son texte.",
     shape: "circle",
   },
   {
@@ -47,53 +48,6 @@ const features: {
     shape: "softBurst",
   },
 ];
-
-function Notebook({
-  side,
-  label,
-  dot,
-  tone,
-}: {
-  side: "left" | "right";
-  label: string;
-  dot: string;
-  tone: string;
-}) {
-  const from = side === "left" ? -70 : 70;
-  return (
-    <motion.div
-      className={`relative h-44 w-32 rounded-m3-xl p-3 shadow-xl sm:h-48 sm:w-36 ${tone}`}
-      initial={{ x: from, rotate: side === "left" ? -14 : 14, opacity: 0 }}
-      whileInView={{ x: 0, rotate: side === "left" ? -4 : 4, opacity: 1 }}
-      whileHover={{ rotate: 0, y: -6 }}
-      viewport={inViewOnce}
-      transition={{ ...spatialSlow, opacity: effectsSlow }}
-    >
-      <span className="absolute right-3 top-3 flex h-3 w-3">
-        <motion.span
-          className={`absolute inset-0 rounded-full ${dot}`}
-          animate={{ scale: [1, 2.4], opacity: [0.7, 0] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
-        />
-        <span className={`relative h-3 w-3 rounded-full ${dot}`} />
-      </span>
-      <div className="mt-7 space-y-2">
-        {["w-full", "w-4/5", "w-full", "w-3/4"].map((w, i) => (
-          <motion.div
-            key={i}
-            className={`h-1.5 rounded-full bg-current opacity-25 ${w}`}
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={inViewOnce}
-            style={{ originX: 0 }}
-            transition={{ ...spatialDefault, delay: 0.5 + i * 0.12 }}
-          />
-        ))}
-      </div>
-      <span className="type-label-m absolute bottom-3 left-3">{label}</span>
-    </motion.div>
-  );
-}
 
 export function CompliceSection() {
   return (
@@ -117,51 +71,30 @@ export function CompliceSection() {
             dark
             eyebrow="Écrire à deux"
             title="Votre Complice d'écriture"
-            description="Partagez un espace d'écriture avec quelqu'un de précieux, sans jamais lire ce que l'autre écrit"
+            description="Écrivez chaque jour avec une personne proche. Son texte vous est dévoilé une fois que vous avez écrit le vôtre."
             className="mb-14 md:mb-16"
           />
 
           <div className="grid items-center gap-12 lg:grid-cols-2">
-            {/* Illustration */}
-            <div className="order-2 lg:order-1">
-              <div className="flex items-center justify-center gap-3 sm:gap-5">
-                <Notebook
-                  side="left"
-                  label="Vous"
-                  dot="bg-green-400"
-                  tone="bg-m3-primary-container text-m3-on-primary-container"
-                />
-                <motion.div
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={inViewOnce}
-                  transition={{ ...spatialDefault, delay: 0.45 }}
-                >
-                  <motion.div
-                    animate={{ scale: [1, 1.14, 1, 1.08, 1] }}
-                    transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.6 }}
-                  >
-                    <MorphShape shape="heart" className="h-12 w-12 text-rose-400" />
-                  </motion.div>
-                </motion.div>
-                <Notebook
-                  side="right"
-                  label="Complice"
-                  dot="bg-amber-400"
-                  tone="bg-m3-secondary-container text-m3-on-secondary-container"
-                />
-              </div>
-
-              <div className="mt-8 flex justify-center gap-6">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
-                  <span className="type-body-s text-m3-night-variant">En train d&apos;écrire</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                  <span className="type-body-s text-m3-night-variant">Actif récemment</span>
-                </div>
-              </div>
+            {/* L'écran Complice de l'app */}
+            <div className="relative order-2 flex justify-center lg:order-1">
+              <MorphShape
+                cycle={["cookie9", "flower", "clover4"]}
+                interval={4200}
+                spin={30}
+                className="absolute top-1/2 h-80 w-80 -translate-y-1/2 text-m3-primary/20"
+              />
+              <motion.div
+                className="relative"
+                initial={{ y: 60, rotate: -6, opacity: 0 }}
+                whileInView={{ y: 0, rotate: -3, opacity: 1 }}
+                viewport={inViewOnce}
+                transition={{ ...spatialSlow, opacity: effectsSlow }}
+              >
+                <PhoneFrame>
+                  <CompliceScreen />
+                </PhoneFrame>
+              </motion.div>
             </div>
 
             {/* Fonctionnalités */}

@@ -8,16 +8,31 @@ import {
   useScroll,
   useTransform,
 } from "framer-motion";
-import { Heart, ArrowRight, ChevronDown, Feather, PenLine } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronDown,
+  Feather,
+  Flame,
+  Folder,
+  Heart,
+  PenLine,
+  Sparkles,
+  Timer,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import {
   Button,
   Chip,
   MorphShape,
-  effectsDefault,
   effectsSlow,
   spatialDefault,
   spatialSlow,
 } from "./m3";
+import type { ShapeName } from "./m3/shapes";
+import { PhoneFrame, phoneReveal } from "./AppPhone";
 import { useSessionStatus } from "./site/session";
 
 interface HeroSectionProps {
@@ -188,47 +203,10 @@ export function HeroSection({ onScrollToSection }: HeroSectionProps) {
               transition={{ ...spatialSlow, opacity: effectsSlow, delay: 0.3 }}
               className="relative"
             >
-              <div className="h-[22rem] w-44 rounded-[2.5rem] bg-m3-inverse-surface p-2 elev-4 sm:h-96 sm:w-48">
-                <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-m3-surface">
-                  <div className="absolute left-1/2 top-2.5 h-5 w-16 -translate-x-1/2 rounded-full bg-m3-inverse-surface" />
-                  <div className="absolute inset-0 px-4 pt-10">
-                    <MorphShape
-                      shape="cookie9"
-                      className="mb-4 h-12 w-12 text-m3-primary-container"
-                    >
-                      <Heart className="h-5 w-5 text-m3-on-primary-container" aria-hidden="true" />
-                    </MorphShape>
-                    <div className="mb-6 space-y-2">
-                      <div className="h-3 w-24 rounded-full bg-m3-primary/25" />
-                      <div className="h-2 w-32 rounded-full bg-m3-secondary/20" />
-                    </div>
-                    <div className="space-y-2.5">
-                      {[
-                        "bg-m3-primary-container",
-                        "bg-m3-secondary-container",
-                        "bg-m3-tertiary-container",
-                      ].map((c, i) => (
-                        <motion.div
-                          key={c}
-                          className={`flex h-14 w-full items-center gap-2 rounded-m3-l px-3 ${c}`}
-                          initial={{ opacity: 0, x: 24 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{
-                            x: { ...spatialDefault, delay: 0.9 + i * 0.12 },
-                            opacity: { ...effectsDefault, delay: 0.9 + i * 0.12 },
-                          }}
-                        >
-                          <span className="h-6 w-6 shrink-0 rounded-full bg-m3-surface-container-lowest/70" />
-                          <span className="flex-1 space-y-1.5">
-                            <span className="block h-1.5 w-4/5 rounded-full bg-m3-on-surface/15" />
-                            <span className="block h-1.5 w-1/2 rounded-full bg-m3-on-surface/10" />
-                          </span>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              {/* Miniature de l'accueil de l'app mobile (décoratif) */}
+              <PhoneFrame tab={0} mount>
+                <PhoneHomeScreen />
+              </PhoneFrame>
 
               {/* Éléments flottants */}
               <Floating className="-right-12 -top-4 sm:-right-14" delay={0.7} amplitude={10}>
@@ -302,5 +280,131 @@ function Floating({
         {children}
       </motion.div>
     </motion.div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Miniature de l'écran « Aujourd'hui » de l'app mobile.               */
+/* Reprend la structure de lib/features/home (Flutter) : salutation,  */
+/* carte « Écrire » avec l'anneau d'élan, série, accès rapide et      */
+/* barre de navigation (dans PhoneFrame).                            */
+/* ------------------------------------------------------------------ */
+
+const PHONE_STATS: {
+  icon: LucideIcon;
+  shape: ShapeName;
+  bg: string;
+  ink: string;
+  value: string;
+  label: string;
+}[] = [
+  { icon: Flame, shape: "sunny", bg: "text-m3-tertiary-container", ink: "text-m3-on-tertiary-container", value: "5", label: "jours" },
+  { icon: Trophy, shape: "cookie6", bg: "text-m3-secondary-container", ink: "text-m3-on-secondary-container", value: "12", label: "record" },
+  { icon: Timer, shape: "clover4", bg: "text-m3-primary-container", ink: "text-m3-on-primary-container", value: "10/15", label: "min" },
+];
+
+const PHONE_QUICK: { icon: LucideIcon; shape: ShapeName; bg: string; ink: string; label: string }[] = [
+  { icon: CalendarDays, shape: "cookie9", bg: "text-m3-primary-container", ink: "text-m3-on-primary-container", label: "Journal" },
+  { icon: Folder, shape: "clover4", bg: "text-m3-success-container", ink: "text-m3-on-success-container", label: "Classeurs" },
+  { icon: Users, shape: "flower", bg: "text-m3-secondary-container", ink: "text-m3-on-secondary-container", label: "Complice" },
+  { icon: Sparkles, shape: "sunny", bg: "text-m3-tertiary-container", ink: "text-m3-on-tertiary-container", label: "Ma semaine" },
+];
+
+function PhoneHomeScreen() {
+  const momentum = 0.65;
+  const r = 13;
+  const c = 2 * Math.PI * r;
+
+  return (
+    <>
+      {/* Salutation + avatar */}
+      <motion.div {...phoneReveal(0, true)} className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[7px] font-semibold leading-none text-m3-primary">Aujourd&apos;hui</p>
+          <p className="mt-1 font-serif text-[13px] leading-none text-m3-on-surface">
+            Bonjour, <span className="text-m3-primary">Léa</span>
+          </p>
+        </div>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-m3-secondary-container text-[9px] font-semibold text-m3-on-secondary-container">
+          L
+        </span>
+      </motion.div>
+
+      {/* Carte « Écrire » */}
+      <motion.div
+        {...phoneReveal(1, true)}
+        className="mt-2.5 flex items-center gap-1.5 rounded-[1.1rem] bg-m3-primary-container p-2.5"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="font-serif text-[10px] leading-tight text-m3-on-primary-container">
+            Belle régularité
+          </p>
+          <p className="mt-1 text-[6.5px] leading-snug text-m3-on-primary-container/80">
+            Vous avez trouvé un bon rythme.
+          </p>
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-m3-primary px-2 py-1 text-[7px] font-semibold leading-none text-m3-on-primary">
+            <PenLine className="h-2 w-2" />
+            Écrire
+          </span>
+        </div>
+        <div className="relative h-9 w-9 shrink-0">
+          <svg viewBox="0 0 32 32" className="h-full w-full -rotate-90">
+            <circle cx="16" cy="16" r={r} fill="none" strokeWidth="3" className="stroke-m3-on-primary-container/15" />
+            <motion.circle
+              cx="16"
+              cy="16"
+              r={r}
+              fill="none"
+              strokeWidth="3"
+              strokeLinecap="round"
+              className="stroke-m3-primary"
+              strokeDasharray={c}
+              initial={{ strokeDashoffset: c }}
+              animate={{ strokeDashoffset: c * (1 - momentum) }}
+              transition={{ ...spatialSlow, delay: 1.1 }}
+            />
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-[8px] font-semibold text-m3-on-primary-container">
+            65<span className="text-[5px]">%</span>
+          </span>
+        </div>
+      </motion.div>
+
+      {/* Série, record, objectif du jour */}
+      <motion.div {...phoneReveal(2, true)} className="mt-2 grid grid-cols-3 gap-1.5">
+        {PHONE_STATS.map(({ icon: Icon, shape, bg, ink, value, label }) => (
+          <div
+            key={label}
+            className="flex flex-col items-center rounded-xl bg-m3-surface-container-low py-1.5"
+          >
+            <MorphShape shape={shape} className={`h-5 w-5 ${bg}`}>
+              <Icon className={`h-2.5 w-2.5 ${ink}`} />
+            </MorphShape>
+            <span className="mt-0.5 text-[8px] font-semibold leading-tight text-m3-on-surface">{value}</span>
+            <span className="text-[5.5px] leading-tight text-m3-on-surface-variant">{label}</span>
+          </div>
+        ))}
+      </motion.div>
+
+      {/* Accès rapide */}
+      <motion.div {...phoneReveal(3, true)} className="mt-2.5">
+        <p className="mb-1 px-0.5 text-[6.5px] font-semibold text-m3-on-surface-variant">Accès rapide</p>
+        <div className="grid grid-cols-4 gap-1">
+          {PHONE_QUICK.map(({ icon: Icon, shape, bg, ink, label }) => (
+            <div
+              key={label}
+              className="flex flex-col items-center gap-1 rounded-xl bg-m3-surface-container-low py-1.5"
+            >
+              <MorphShape shape={shape} className={`h-6 w-6 ${bg}`}>
+                <Icon className={`h-3 w-3 ${ink}`} />
+              </MorphShape>
+              <span className="whitespace-nowrap text-[5.5px] font-medium leading-none text-m3-on-surface">
+                {label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </motion.div>
+    </>
   );
 }

@@ -2,7 +2,8 @@
 
 import { motion } from "framer-motion";
 import { Footprints, TrendingUp, Lock } from "lucide-react";
-import { KaidexCreatureIllustration } from "@/components/kaidex/KaidexCreatureIllustration";
+import { KaidexPortrait } from "@/components/kaidex/KaidexPortrait";
+import { KAIDEX_ANIMALS, findKaidexAnimal } from "@/lib/kaidex/catalog";
 import {
   Card,
   SectionHeader,
@@ -27,12 +28,13 @@ const creatures: {
   shape: ShapeName;
   unlocked: boolean;
 }[] = [
-  { slug: "papillon", name: "Papillon", rarity: "Commun", container: "bg-m3-primary-container", backdrop: "fill-m3-surface-container-lowest/60", shape: "flower", unlocked: true },
+  // Créatures réelles du catalogue (lib/kaidex/kaidex_animals.json), avec leur rareté.
+  { slug: "abeille", name: "Abeille", rarity: "Commun", container: "bg-m3-primary-container", backdrop: "fill-m3-surface-container-lowest/60", shape: "flower", unlocked: true },
   { slug: "renard", name: "Renard", rarity: "Rare", container: "bg-m3-tertiary-container", backdrop: "fill-m3-surface-container-lowest/60", shape: "cookie9", unlocked: true },
-  { slug: "hibou", name: "Hibou", rarity: "Épique", container: "bg-m3-secondary-container", backdrop: "fill-m3-surface-container-lowest/60", shape: "sunny", unlocked: true },
-  { slug: "licorne", name: "Licorne", rarity: "Légendaire", container: "bg-m3-tertiary-container", backdrop: "fill-m3-surface-container-lowest/50", shape: "burst", unlocked: false },
-  { slug: "dragon-celeste", name: "Dragon", rarity: "Légendaire", container: "bg-m3-secondary-container", backdrop: "fill-m3-surface-container-lowest/50", shape: "softBoom", unlocked: false },
-  { slug: "cygne", name: "Cygne", rarity: "Rare", container: "bg-m3-surface-container-highest", backdrop: "fill-m3-surface-container-lowest/70", shape: "clover4", unlocked: true },
+  { slug: "panda", name: "Panda", rarity: "Rare", container: "bg-m3-surface-container-highest", backdrop: "fill-m3-surface-container-lowest/70", shape: "clover4", unlocked: true },
+  { slug: "papillon-nuage", name: "Papillon nuage", rarity: "Épique", container: "bg-m3-secondary-container", backdrop: "fill-m3-surface-container-lowest/60", shape: "sunny", unlocked: true },
+  { slug: "chaton", name: "Chaton", rarity: "Épique", container: "bg-m3-tertiary-container", backdrop: "fill-m3-surface-container-lowest/50", shape: "burst", unlocked: false },
+  { slug: "narval", name: "Narval", rarity: "Légendaire", container: "bg-m3-secondary-container", backdrop: "fill-m3-surface-container-lowest/50", shape: "softBoom", unlocked: false },
 ];
 
 const rarityStyle: Record<string, string> = {
@@ -45,7 +47,7 @@ const rarityStyle: Record<string, string> = {
 const steps = [
   { icon: "✍️", text: "Écrivez régulièrement pour progresser" },
   { icon: "🎁", text: "Débloquez des créatures à chaque palier" },
-  { icon: "🏔️", text: "Les légendaires récompensent les grandes étapes" },
+  { icon: "✨", text: "4 créatures sont réservées à Kaika+" },
   { icon: "🏆", text: "Chaque créature symbolise une émotion explorée" },
 ];
 
@@ -85,11 +87,11 @@ function CreatureTile({ creature, index }: { creature: (typeof creatures)[number
           variants={{ hover: { y: -4, scale: 1.08 } }}
           transition={spatialFast}
         >
-          <KaidexCreatureIllustration
-            slug={creature.slug}
-            className="h-full w-full"
+          <KaidexPortrait
+            animal={findKaidexAnimal(creature.slug)!}
             locked={!creature.unlocked}
-            showStars={false}
+            className="h-full w-full rounded-full"
+            emojiClassName="text-5xl"
           />
         </motion.div>
         {!creature.unlocked && (
@@ -149,14 +151,16 @@ export function KaidexSection() {
               />
               <div>
                 <h3 className="type-title-l text-m3-on-surface">Votre progression</h3>
-                <p className="type-body-s text-m3-on-surface-variant">4 créatures sur 24 débloquées</p>
+                <p className="type-body-s text-m3-on-surface-variant">
+                  4 créatures sur {KAIDEX_ANIMALS.length} débloquées
+                </p>
               </div>
             </div>
             <div className="mb-2 flex justify-between type-label-m text-m3-on-surface-variant">
-              <span>Niveau 3</span>
-              <span>17%</span>
+              <span>Collection</span>
+              <span>{Math.round((4 / KAIDEX_ANIMALS.length) * 100)}%</span>
             </div>
-            <WavyProgress value={0.17} className="mb-5 h-4 w-full" label="Progression du Kaidex" />
+            <WavyProgress value={4 / KAIDEX_ANIMALS.length} className="mb-5 h-4 w-full" label="Progression du Kaidex" />
             <p className="type-body-m text-m3-on-surface-variant">
               Continuez votre cheminement pour débloquer de nouvelles créatures magiques.
             </p>
