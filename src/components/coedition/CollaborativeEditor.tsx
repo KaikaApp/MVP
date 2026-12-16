@@ -10,13 +10,11 @@ import { useCoeditionStore, useCoeditionEditor } from "@/lib/stores/coedition";
 import { debounce, countWords } from "@/lib/coedition/utils";
 import { Toolbar } from "./Toolbar";
 import { effectsDefault, spatialDefault } from "@/components/m3";
-import { cn } from "@/lib/utils";
-import type { CoeditionDocument, TiptapContent, EditorMode } from "@/lib/coedition/types";
+import type { CoeditionDocument, TiptapContent } from "@/lib/coedition/types";
 
 interface CollaborativeEditorProps {
   document: CoeditionDocument;
   readOnly: boolean;
-  mode: EditorMode;
 }
 
 /**
@@ -25,15 +23,23 @@ interface CollaborativeEditorProps {
  * Pour activer la collaboration temps réel avec Y.js, décommenter les extensions
  * Collaboration et CollaborationCursor ci-dessous.
  */
-export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeEditorProps) {
-  const { saveDocumentContent, setUnsavedChanges, isSaving, lastSavedAt } = useCoeditionEditor();
+export function CollaborativeEditor({ document, readOnly }: CollaborativeEditorProps) {
+  const {
+    saveDocumentContent,
+    setUnsavedChanges,
+    isSaving,
+    lastSavedAt,
+    conflict,
+    keepMyVersion,
+    takeTheirVersion,
+  } = useCoeditionEditor();
   const [wordCount, setWordCount] = useState(document.word_count || 0);
-
+  const [resolving, setResolving] = useState(false);
   // Sauvegarde avec debounce
   const debouncedSave = useMemo(
     () =>
       debounce((content: TiptapContent) => {
-        saveDocumentContent(content);
+        void saveDocumentContent(content);
       }, 2000),
     [saveDocumentContent]
   );
@@ -85,8 +91,11 @@ export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeE
       const currentContent = JSON.stringify(editor.getJSON());
       const newContent = JSON.stringify(document.content_json);
       
-      // Ne mettre à jour que si le contenu est différent
-      if (currentContent !== newContent) {
+      // Ne mettre à jour que si le contenu est différent, et pas pour le
+      // retour de notre propre enregistrement (lu sans s'y abonner : l'envoi
+      // lui-même ne doit pas relancer cet effet).
+      const lastSent = useCoeditionStore.getState().lastSentJson;
+      if (currentContent !== newContent && newContent !== lastSent) {
         editor.commands.setContent(document.content_json);
       }
     }
@@ -106,7 +115,7 @@ export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeE
         e.preventDefault();
         if (editor) {
           const content = editor.getJSON() as TiptapContent;
-          saveDocumentContent(content);
+          void saveDocumentContent(content);
         }
       }
     };
@@ -114,6 +123,15 @@ export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeE
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [editor, saveDocumentContent]);
+
+  const handleKeepMine = useCallback(async () => {
+    if (!editor) return;
+    setResolving(true);
+    await keepMyVersion(editor.getJSON() as TiptapContent);
+    setResolving(false);
+  }, [editor, keepMyVersion]);
+
+  const handleTakeTheirs = takeTheirVersion;
 
   // Handlers pour la toolbar
   const handleBold = useCallback(() => editor?.chain().focus().toggleBold().run(), [editor]);
@@ -172,14 +190,34 @@ export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeE
         />
       )}
 
-      {/* Indicateur de mode suggestion */}
-      {mode === "suggest" && !readOnly && (
+      {/* Quelqu'un d'autre a enregistré pendant qu'on écrivait */}
+      {conflict && !readOnly && (
         <div
-          className="flex items-center gap-2 border-b border-m3-outline-variant/60 bg-m3-tertiary-container px-4 py-2 type-body-s text-m3-on-tertiary-container"
-          role="status"
+          className="flex flex-wrap items-center gap-3 border-b border-m3-outline-variant/60 bg-m3-tertiary-container px-4 py-3 type-body-m text-m3-on-tertiary-container"
+          role="alert"
         >
-          <span className="h-2 w-2 shrink-0 rounded-full bg-m3-tertiary motion-safe:animate-pulse" aria-hidden="true" />
-          Mode suggestion actif - Vos modifications seront proposées pour validation
+          <p className="min-w-0 flex-1">
+            Quelqu&apos;un a modifié ce document pendant que tu écrivais. Tes changements ne sont pas enregistrés :
+            choisis la version à garder.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleTakeTheirs}
+              disabled={resolving}
+              className="rounded-full border border-m3-outline px-4 py-2 type-label-l disabled:opacity-60"
+            >
+              Prendre leur version
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleKeepMine()}
+              disabled={resolving}
+              className="rounded-full bg-m3-tertiary px-4 py-2 type-label-l text-m3-on-tertiary disabled:opacity-60"
+            >
+              Garder la mienne
+            </button>
+          </div>
         </div>
       )}
 
@@ -191,10 +229,7 @@ export function CollaborativeEditor({ document, readOnly, mode }: CollaborativeE
           animate={{ opacity: 1, y: 0 }}
           transition={{ y: spatialDefault, opacity: effectsDefault }}
         >
-          <EditorContent 
-            editor={editor} 
-            className={cn(mode === "suggest" && "border-l-4 border-m3-tertiary pl-4")}
-          />
+          <EditorContent editor={editor} />
         </motion.div>
       </div>
 

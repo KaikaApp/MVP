@@ -58,7 +58,7 @@ export type ReportTarget =
   | { kind: "weekly_answer"; id: string };
 
 /** Ce dont on peut bloquer l'auteur (block_author_of). */
-export type BlockKind = "fable" | "fable_answer" | "sos_room";
+export type BlockKind = "fable" | "fable_answer" | "weekly_answer" | "sos_room";
 
 export type ModerationKind = "fable" | "fable_answer" | "sos_room";
 

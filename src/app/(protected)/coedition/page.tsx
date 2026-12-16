@@ -28,7 +28,7 @@ import {
 } from "@/components/m3";
 
 const FEATURES: { icon: typeof Users2; label: string; desc: string; shape: ShapeName; tone: ShapeTone }[] = [
-  { icon: Users2, label: "Collaboration temps réel", desc: "Écrivez simultanément", shape: "cookie6", tone: "primary" },
+  { icon: Users2, label: "Écriture à plusieurs", desc: "Chacun écrit, aucune version écrasée", shape: "cookie6", tone: "primary" },
   { icon: FileStack, label: "Documents illimités", desc: "Organisez vos chapitres", shape: "clover4", tone: "secondary" },
   { icon: Clock, label: "Historique complet", desc: "Versioning automatique", shape: "flower", tone: "tertiary" },
 ];
@@ -59,7 +59,7 @@ export default function CoeditionPage() {
         shape="cookie9"
         tone="primary"
         title="Écrivez ensemble"
-        subtitle="Créez, collaborez et donnez vie à vos histoires en temps réel avec vos proches."
+        subtitle="Créez, collaborez et donnez vie à vos histoires avec vos proches."
         actions={
           <Button asChild size="lg">
             <Link href="/coedition/new">

@@ -16,6 +16,7 @@ import {
   SubmitButton,
   authLinkClass,
 } from "@/components/landing/site/auth/AuthKit";
+import { EmailCodeForm } from "@/components/landing/site/auth/EmailCodeForm";
 
 // Messages de validation locale → champ à signaler (présentation uniquement).
 const PASSWORD_MISMATCH = "Les mots de passe ne correspondent pas";
@@ -101,47 +102,34 @@ export default function RegisterPage() {
     // hasSession est défini à partir de la réponse de signUp
     const isLoggedIn = hasSession || (user && user.email_confirmed_at);
 
+    // Adresse à confirmer : le code du mail se saisit ici, comme sur mobile.
+    if (!isLoggedIn) return <EmailCodeForm email={email.trim()} />;
+
     return (
       <div className="text-center">
         <AuthHeader icon={Check} tone="success" title="Inscription réussie !" />
-        {isLoggedIn ? (
-          <>
-            <p className="type-body-l mb-8 text-m3-on-surface-variant">
-              Redirection vers ton tableau de bord dans{" "}
-              <motion.span
-                key={countdown}
-                className="inline-block font-semibold text-m3-primary"
-                initial={{ scale: 1.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-              >
-                {countdown}
-              </motion.span>{" "}
-              seconde{countdown > 1 ? "s" : ""}...
-            </p>
-            <div className="flex flex-col gap-3">
-              <Button onClick={() => router.push("/dashboard")} size="m" className="w-full">
-                Aller au tableau de bord maintenant
-              </Button>
-              <Button href="/auth/login" variant="outlined" size="m" className="w-full">
-                Retour à la connexion
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="type-body-l mb-8 text-m3-on-surface-variant">
-              Vérifie ta boîte mail pour confirmer ton compte.
-            </p>
-            <div className="flex flex-col gap-3">
-              <Button href="/auth/login" size="m" className="w-full">
-                Se connecter
-              </Button>
-              <Button href="/" variant="outlined" size="m" className="w-full">
-                Retour à l&apos;accueil
-              </Button>
-            </div>
-          </>
-        )}
+        <>
+          <p className="type-body-l mb-8 text-m3-on-surface-variant">
+            Redirection vers ton tableau de bord dans{" "}
+            <motion.span
+              key={countdown}
+              className="inline-block font-semibold text-m3-primary"
+              initial={{ scale: 1.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+            >
+              {countdown}
+            </motion.span>{" "}
+            seconde{countdown > 1 ? "s" : ""}...
+          </p>
+          <div className="flex flex-col gap-3">
+            <Button onClick={() => router.push("/dashboard")} size="m" className="w-full">
+              Aller au tableau de bord maintenant
+            </Button>
+            <Button href="/auth/login" variant="outlined" size="m" className="w-full">
+              Retour à la connexion
+            </Button>
+          </div>
+        </>
       </div>
     );
   }

@@ -11,9 +11,7 @@ import {
   Check,
   MessageSquare,
   History,
-  Edit3,
   Eye,
-  PenTool
 } from "lucide-react";
 import { useCoeditionStore, useCoeditionEditor, useCoeditionPermissions } from "@/lib/stores/coedition";
 import { formatRelativeTime } from "@/lib/coedition/utils";
@@ -44,12 +42,7 @@ export default function DocumentPage() {
     subscribeToDocumentChanges,
   } = useCoeditionStore();
 
-  const {
-    editorMode,
-    isSaving,
-    lastSavedAt,
-    setEditorMode,
-  } = useCoeditionEditor();
+  const { isSaving, lastSavedAt } = useCoeditionEditor();
 
   const { canEdit, canComment } = useCoeditionPermissions();
 
@@ -94,13 +87,6 @@ export default function DocumentPage() {
         : "rounded-full text-m3-on-surface-variant"
     );
 
-  const modeButtonClass = (active: boolean) =>
-    cn(
-      "state-layer flex h-10 items-center gap-1.5 px-3 type-label-l transition-colors sm:px-4",
-      active
-        ? "bg-m3-secondary-container text-m3-on-secondary-container"
-        : "text-m3-on-surface-variant"
-    );
 
   return (
     <motion.div
@@ -188,43 +174,6 @@ export default function DocumentPage() {
 
           {/* Actions droite */}
           <div className="flex items-center gap-2">
-            {/* Mode d'édition (bouton segmenté M3) */}
-            {canEdit && (
-              <div
-                className="flex items-center overflow-hidden rounded-full border border-m3-outline-variant"
-                role="group"
-                aria-label="Mode d'écriture"
-              >
-                <button
-                  type="button"
-                  onClick={() => setEditorMode("edit")}
-                  aria-pressed={editorMode === "edit"}
-                  className={modeButtonClass(editorMode === "edit")}
-                >
-                  {editorMode === "edit" ? (
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Edit3 className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Édition</span>
-                </button>
-                <span className="h-10 w-px bg-m3-outline-variant" aria-hidden="true" />
-                <button
-                  type="button"
-                  onClick={() => setEditorMode("suggest")}
-                  aria-pressed={editorMode === "suggest"}
-                  className={modeButtonClass(editorMode === "suggest")}
-                >
-                  {editorMode === "suggest" ? (
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <PenTool className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Suggestion</span>
-                </button>
-              </div>
-            )}
-
             {!canEdit && (
               <span className="flex h-8 items-center gap-1.5 rounded-full bg-m3-surface-container-highest px-3 type-label-m text-m3-on-surface-variant">
                 <Eye className="h-4 w-4" aria-hidden="true" />
@@ -280,7 +229,6 @@ export default function DocumentPage() {
           <CollaborativeEditor
             document={currentDocument}
             readOnly={!canEdit}
-            mode={editorMode}
           />
         </section>
 

@@ -16,6 +16,7 @@ import {
   SubmitButton,
   authLinkClass,
 } from "@/components/landing/site/auth/AuthKit";
+import { EmailCodeForm } from "@/components/landing/site/auth/EmailCodeForm";
 
 function LoginForm() {
   const router = useRouter();
@@ -30,6 +31,8 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  // Adresse pas encore confirmée : saisie du code, avec un nouveau code envoyé.
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
 
   useEffect(() => {
     const code = searchParams.get("error");
@@ -48,10 +51,23 @@ function LoginForm() {
       startLoading();
       router.push(redirect);
       router.refresh();
+    } else if (result.code === "email_not_confirmed") {
+      setConfirmEmail(email.trim());
     } else {
       setError(result.error || "Une erreur est survenue");
     }
   };
+
+  if (confirmEmail) {
+    return (
+      <EmailCodeForm
+        email={confirmEmail}
+        resendOnOpen
+        redirectTo={redirect}
+        onBack={() => setConfirmEmail(null)}
+      />
+    );
+  }
 
   return (
     <>

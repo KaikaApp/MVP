@@ -13,9 +13,12 @@ import { AnimatedPage } from "@/components/app/animated-page";
 import { IconButton, PageHeader, ShapeBadge, enterUp, spatialFast } from "@/components/m3";
 import { Check, Lock, Eye, EyeOff, KeyRound } from "lucide-react";
 import { translateAuthError } from "@/lib/auth-error-fr";
+import { useAuthStore } from "@/lib/stores/auth";
+import { hasPasswordLogin } from "@/lib/supabase/password-login";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
+  const user = useAuthStore((state) => state.user);
   
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -122,6 +125,27 @@ export default function ChangePasswordPage() {
               <p className="type-body-l text-m3-on-surface-variant">
                 Ton mot de passe a été modifié avec succès. Tu vas être redirigé vers les paramètres.
               </p>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </AnimatedPage>
+    );
+  }
+
+  // Compte Google seul : pas de mot de passe Kaika à changer (comme sur mobile).
+  if (user && !hasPasswordLogin(user)) {
+    return (
+      <AnimatedPage className="mx-auto w-full max-w-md">
+        <motion.div {...enterUp(0.05)}>
+          <Card>
+            <CardContent className="py-10 text-center">
+              <h2 className="mb-2 type-headline-s text-m3-on-surface">Pas de mot de passe</h2>
+              <p className="mb-6 type-body-l text-m3-on-surface-variant">
+                Tu te connectes avec Google : ton compte Kaika n&apos;a pas de mot de passe à changer.
+              </p>
+              <Button asChild variant="outline">
+                <Link href="/settings">Retour aux paramètres</Link>
+              </Button>
             </CardContent>
           </Card>
         </motion.div>

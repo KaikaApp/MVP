@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createClient } from "@/lib/supabase/client";
 import { useShallow } from "zustand/react/shallow";
+import { toast } from "sonner";
 import type {
   CoeditionProject,
   CoeditionProjectWithStats,
@@ -101,6 +102,14 @@ interface CoeditionState {
   isSaving: boolean;
   lastSavedAt: Date | null;
   unsavedChanges: boolean;
+  /**
+   * Version du serveur modifiée par quelqu'un d'autre pendant qu'on écrivait.
+   * Tant qu'elle est là, rien n'est enregistré : la personne choisit sa version
+   * ou la leur (même arbitrage que `document_editing_session.dart` sur mobile).
+   */
+  conflict: CoeditionDocument | null;
+  /** Dernier contenu envoyé par cet onglet : son retour ne remplace pas la frappe en cours. */
+  lastSentJson: string | null;
 
   // Utilisateur courant
   currentUserId: string | null;
@@ -124,7 +133,9 @@ interface CoeditionState {
   createDocument: (payload: CreateDocumentPayload) => Promise<string | null>;
   updateDocument: (documentId: string, payload: UpdateDocumentPayload) => Promise<boolean>;
   deleteDocument: (documentId: string) => Promise<boolean>;
-  saveDocumentContent: (content: TiptapContent) => Promise<boolean>;
+  saveDocumentContent: (content: TiptapContent, options?: { force?: boolean }) => Promise<boolean>;
+  keepMyVersion: (content: TiptapContent) => Promise<boolean>;
+  takeTheirVersion: () => void;
 
   // Actions - Membres
   fetchMembers: (projectId: string) => Promise<void>;
@@ -202,6 +213,8 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
   isSaving: false,
   lastSavedAt: null,
   unsavedChanges: false,
+  conflict: null,
+  lastSentJson: null,
 
   currentUserId: null,
   currentUserRole: null,
@@ -266,6 +279,8 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
       isSaving: false,
       lastSavedAt: null,
       unsavedChanges: false,
+      conflict: null,
+      lastSentJson: null,
       currentUserRole: null,
     });
   },
@@ -638,38 +653,86 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
     }
   },
 
-  saveDocumentContent: async (content: TiptapContent) => {
-    const { currentDocument, currentUserId } = get();
+  saveDocumentContent: async (content: TiptapContent, options?: { force?: boolean }) => {
+    const { currentDocument, currentUserId, conflict } = get();
     if (!currentDocument) return false;
+    // En attente d'arbitrage : on n'écrase pas la version de l'autre.
+    if (conflict && !options?.force) return false;
 
-    set({ isSaving: true });
+    const supabase = createClient();
+    set({ isSaving: true, lastSentJson: JSON.stringify(content) });
 
     try {
       const text = extractTextFromTiptap(content);
       const wordCount = countWords(text);
+      let base = options?.force && conflict ? conflict.updated_at : currentDocument.updated_at;
 
-      const success = await get().updateDocument(currentDocument.id, {
-        content_json: content,
-        word_count: wordCount,
-      });
+      // Enregistrement conditionnel : seulement si personne n'a écrit depuis
+      // la version chargée. Deux essais : si seul `updated_at` a bougé
+      // (renommage, même contenu), on repart de la nouvelle date.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let query = supabase
+          .from("coedition_documents")
+          .update({ content_json: content, word_count: wordCount, last_edited_by: currentUserId })
+          .eq("id", currentDocument.id);
+        if (base) query = query.eq("updated_at", base);
+        const { data: rows, error } = await query.select("*");
+        if (error) throw error;
 
-      if (success) {
-        set({
-          lastSavedAt: new Date(),
-          unsavedChanges: false,
-          currentDocument: {
-            ...currentDocument,
-            content_json: content,
-            word_count: wordCount,
-            last_edited_by: currentUserId,
-          },
-        });
+        if (rows && rows.length > 0) {
+          const saved = rows[0] as CoeditionDocument;
+          set({
+            lastSavedAt: new Date(),
+            unsavedChanges: false,
+            conflict: null,
+            currentDocument: { ...get().currentDocument!, ...saved },
+          });
+          return true;
+        }
+
+        // Rien d'écrit : le document a changé, ou la RLS a refusé.
+        const { data: remote, error: remoteError } = await supabase
+          .from("coedition_documents")
+          .select("*")
+          .eq("id", currentDocument.id)
+          .single();
+        if (remoteError || !remote) throw remoteError ?? new Error("Document introuvable");
+        const remoteDoc = remote as CoeditionDocument;
+        if (!base || Date.parse(remoteDoc.updated_at) === Date.parse(base)) {
+          toast.error("Enregistrement refusé : ton rôle ne permet pas de modifier ce document.");
+          return false;
+        }
+        const sameContent =
+          JSON.stringify(remoteDoc.content_json) === JSON.stringify(get().currentDocument?.content_json);
+        if (!sameContent) {
+          set({ conflict: remoteDoc });
+          return false;
+        }
+        base = remoteDoc.updated_at;
       }
-
-      return success;
+      return false;
+    } catch (error) {
+      console.error("Failed to save document content:", error);
+      return false;
     } finally {
       set({ isSaving: false });
     }
+  },
+
+  keepMyVersion: async (content: TiptapContent) => {
+    if (!get().conflict) return false;
+    return get().saveDocumentContent(content, { force: true });
+  },
+
+  takeTheirVersion: () => {
+    const { conflict, currentDocument } = get();
+    if (!conflict || !currentDocument) return;
+    set({
+      currentDocument: { ...currentDocument, ...conflict },
+      conflict: null,
+      unsavedChanges: false,
+      lastSentJson: null,
+    });
   },
 
   // ============================================================================
@@ -1363,12 +1426,15 @@ export const useCoeditionStore = create<CoeditionState>((set, get) => ({
           if (payload.new.last_edited_by === currentUserId) return;
 
           if (currentDocument?.id === documentId) {
-            set({
-              currentDocument: {
-                ...currentDocument,
-                ...payload.new,
-              },
-            });
+            const remote = { ...currentDocument, ...payload.new } as CoeditionDocument;
+            const { unsavedChanges, conflict } = get();
+            // On écrivait : on ne remplace pas la frappe en cours, on demande.
+            if (unsavedChanges || conflict) {
+              const changed = JSON.stringify(remote.content_json) !== JSON.stringify(currentDocument.content_json);
+              if (changed || conflict) set({ conflict: remote });
+              return;
+            }
+            set({ currentDocument: remote });
           }
         }
       )
@@ -1450,9 +1516,12 @@ export const useCoeditionEditor = () =>
       isSaving: state.isSaving,
       lastSavedAt: state.lastSavedAt,
       unsavedChanges: state.unsavedChanges,
+      conflict: state.conflict,
       setEditorMode: state.setEditorMode,
       setUnsavedChanges: state.setUnsavedChanges,
       saveDocumentContent: state.saveDocumentContent,
+      keepMyVersion: state.keepMyVersion,
+      takeTheirVersion: state.takeTheirVersion,
     }))
   );
 

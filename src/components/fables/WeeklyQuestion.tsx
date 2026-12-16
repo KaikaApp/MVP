@@ -12,6 +12,7 @@ import {
   Flag,
   Flower2,
   Loader2,
+  UserX,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/m3/ui/button";
@@ -22,6 +23,9 @@ import { useWeeklyActions, useFablesStore } from "@/lib/stores/fables";
 import { WEEKLY_REACTIONS, type WeeklyReactionType, type WeeklyAnswer } from "@/lib/fables/types";
 import { addDays, daysBetween, localDay } from "@/lib/shared/local-day";
 import { useCommunityGate } from "@/components/moderation/use-community-gate";
+import { BlockAuthorDialog } from "./FableAnswers";
+import { createClient } from "@/lib/supabase/client";
+import { blockAuthorOf, communityErrorMessage } from "@/lib/shared/moderation";
 
 /** Séquence de la forme décorative de la carte « Question de la semaine ». */
 const DECOR_CYCLE: ShapeName[] = ["cookie9", "flower", "cookie12"];
@@ -49,6 +53,22 @@ export function WeeklyQuestionSection() {
   // Anonyme par défaut, comme sur le mobile.
   const [isAnonymous, setIsAnonymous] = useState(true);
   const { ensureRulesAccepted, rulesDialog } = useCommunityGate();
+  const [blocking, setBlocking] = useState<WeeklyAnswer | null>(null);
+
+  // Comme sur mobile : block_author_of('weekly_answer'). La RLS masque
+  // ensuite toutes les réponses de cette personne.
+  const handleBlock = async () => {
+    if (!blocking) return;
+    try {
+      await blockAuthorOf(createClient(), "weekly_answer", blocking.id);
+      toast.success("Cette personne est bloquée. Tu ne verras plus ses textes.");
+      await fetchWeeklyAnswers();
+    } catch (error) {
+      toast.error(communityErrorMessage(error) ?? "Impossible de bloquer cette personne.");
+    } finally {
+      setBlocking(null);
+    }
+  };
 
   // Charger la question et les réponses
   useEffect(() => {
@@ -269,6 +289,7 @@ export function WeeklyQuestionSection() {
                   myReactions={myReactions[answer.id] || []}
                   onToggleReaction={(type) => toggleReaction(answer.id, type)}
                   onReport={(reason, details) => reportAnswer(answer.id, reason, details)}
+                  onBlock={() => setBlocking(answer)}
                 />
               ))}
           </div>
@@ -276,6 +297,16 @@ export function WeeklyQuestionSection() {
       )}
 
       {rulesDialog}
+
+      <AnimatePresence>
+        {blocking && (
+          <BlockAuthorDialog
+            labelledBy="block-weekly-answer-title"
+            onCancel={() => setBlocking(null)}
+            onConfirm={handleBlock}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Modal de confirmation de suppression */}
       <AnimatePresence>
@@ -317,11 +348,13 @@ function WeeklyAnswerCard({
   myReactions,
   onToggleReaction,
   onReport,
+  onBlock,
 }: {
   answer: WeeklyAnswer;
   myReactions: WeeklyReactionType[];
   onToggleReaction: (type: WeeklyReactionType) => void;
   onReport: (reason: string, details?: string) => Promise<boolean>;
+  onBlock: () => void;
 }) {
   const [showReportModal, setShowReportModal] = useState(false);
 
@@ -374,10 +407,15 @@ function WeeklyAnswerCard({
             })}
           </div>
           
-          {/* Signaler */}
-          <IconButton label="Signaler cette réponse" onClick={() => setShowReportModal(true)}>
-            <Flag className="h-[18px] w-[18px]" aria-hidden="true" />
-          </IconButton>
+          {/* Signaler, bloquer */}
+          <div className="flex shrink-0 items-center">
+            <IconButton label="Signaler cette réponse" onClick={() => setShowReportModal(true)}>
+              <Flag className="h-[18px] w-[18px]" aria-hidden="true" />
+            </IconButton>
+            <IconButton label="Bloquer l'auteur" onClick={onBlock}>
+              <UserX className="h-[18px] w-[18px]" aria-hidden="true" />
+            </IconButton>
+          </div>
         </div>
       </motion.div>
 

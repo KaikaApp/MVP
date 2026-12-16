@@ -11,13 +11,13 @@ export const AUTH_URL_ERROR_MESSAGES: Record<string, string> = {
   auth_callback_error:
     "La connexion par lien a échoué. Réessaie ou connecte-toi avec ton email et ton mot de passe.",
   confirm_link_invalid:
-    "Ce lien de confirmation a expiré ou a déjà servi. Connecte-toi : si ton adresse n'est pas encore confirmée, on t'enverra un nouveau lien.",
+    "Ce lien de confirmation a expiré ou a déjà servi. Connecte-toi : si ton adresse n'est pas encore confirmée, on t'enverra un nouveau code.",
 };
 
 const BY_CODE: Record<string, string> = {
   invalid_credentials: "Email ou mot de passe incorrect.",
   email_not_confirmed:
-    "Tu dois confirmer ton adresse email avant de te connecter. Vérifie ta boîte mail.",
+    "Tu dois confirmer ton adresse email avant de te connecter. Saisis le code reçu par mail.",
   user_already_exists: "Un compte existe déjà avec cette adresse email.",
   user_not_found: "Aucun compte trouvé avec cette adresse email.",
   weak_password: "Le mot de passe est trop faible. Choisis un mot de passe plus solide.",

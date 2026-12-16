@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "@/lib/stores/auth";
+import { hasPasswordLogin } from "@/lib/supabase/password-login";
 import { createClient } from "@/lib/supabase/client";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { Button } from "@/components/m3/ui/button";
@@ -101,6 +102,7 @@ interface ReminderPrefs {
 
 /** Valeurs par défaut du mobile (notification_providers.dart : désactivé, 20 h 00). */
 const DEFAULT_REMINDER: ReminderPrefs = { enabled: false, hour: 20, minute: 0 };
+
 
 // Configuration
 const PLANS: Plan[] = [
@@ -232,9 +234,7 @@ export default function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   
   // Préférences
-  const [notifications, setNotifications] = useState(true);
   const [reminder, setReminder] = useState<ReminderPrefs>(DEFAULT_REMINDER);
-  const [weeklyDigest, setWeeklyDigest] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const userId = user?.id;
@@ -246,10 +246,6 @@ export default function SettingsPage() {
     let cancelled = false;
     setProfile(profileFromMetadata(user));
     setEmail(user.email || "");
-
-    const metadata = user.user_metadata || {};
-    setNotifications(metadata.notifications_push ?? true);
-    setWeeklyDigest(metadata.weekly_digest ?? false);
 
     fetchProfile(createClient(), user)
       .then((loaded) => {
@@ -281,33 +277,6 @@ export default function SettingsPage() {
     };
   }, [userId]);
 
-  // Sauvegarder les préférences de notifications (propres au web : métadonnées)
-  const saveNotificationPrefs = async (key: string, value: boolean) => {
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.updateUser({
-        data: { [key]: value },
-      });
-      if (error) {
-        toast.error("Erreur lors de la sauvegarde");
-        return;
-      }
-      toast.success("Préférence mise à jour");
-      // Recharger les données utilisateur
-      const { data: { user: updatedUser } } = await supabase.auth.getUser();
-      if (updatedUser) {
-        useAuthStore.getState().setUser(updatedUser);
-      }
-    } catch {
-      toast.error("Erreur lors de la sauvegarde");
-    }
-  };
-
-  const handleSetNotifications = (value: boolean) => {
-    setNotifications(value);
-    saveNotificationPrefs("notifications_push", value);
-  };
-
   const handleSetReminder = async (next: ReminderPrefs) => {
     if (!userId) return;
     const previous = reminder;
@@ -323,11 +292,6 @@ export default function SettingsPage() {
       setReminder(previous);
       toast.error("Erreur lors de la sauvegarde");
     }
-  };
-
-  const handleSetWeeklyDigest = (value: boolean) => {
-    setWeeklyDigest(value);
-    saveNotificationPrefs("weekly_digest", value);
   };
 
   const handleSaveProfile = async () => {
@@ -545,14 +509,7 @@ export default function SettingsPage() {
       //   );
       case "notifications":
         return (
-          <NotificationsSection
-            notifications={notifications}
-            setNotifications={handleSetNotifications}
-            reminder={reminder}
-            setReminder={handleSetReminder}
-            weeklyDigest={weeklyDigest}
-            setWeeklyDigest={handleSetWeeklyDigest}
-          />
+          <NotificationsSection reminder={reminder} setReminder={handleSetReminder} />
         );
       case "appearance":
         return (
@@ -1130,6 +1087,30 @@ function SecuritySection({
   handleChangePassword,
 }: SecuritySectionProps) {
   const mismatch = !!newPassword && !!confirmPassword && newPassword !== confirmPassword;
+  const user = useAuthStore((state) => state.user);
+  if (user && !hasPasswordLogin(user)) {
+    return (
+      <>
+        <SectionTitle
+          icon={Lock}
+          shape="clover4"
+          tone="success"
+          title="Sécurité"
+          subtitle="Ton compte et ta connexion"
+        />
+        <section className="max-w-lg rounded-[24px] bg-m3-surface-container p-5 sm:p-6">
+          <div className="mb-2 flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-m3-primary" aria-hidden="true" />
+            <h3 className="type-title-m text-m3-on-surface">Pas de mot de passe</h3>
+          </div>
+          <p className="type-body-m text-m3-on-surface-variant">
+            Tu te connectes avec Google : ton compte Kaika n&apos;a pas de mot de passe à changer. La sécurité de ta
+            connexion se gère dans ton compte Google.
+          </p>
+        </section>
+      </>
+    );
+  }
   return (
     <>
       <SectionTitle
@@ -1332,26 +1313,15 @@ function SubscriptionSection({ currentPlan, handleUpgrade }: SubscriptionSection
 }
 
 interface NotificationsSectionProps {
-  notifications: boolean;
-  setNotifications: (value: boolean) => void;
   reminder: ReminderPrefs;
   setReminder: (value: ReminderPrefs) => void;
-  weeklyDigest: boolean;
-  setWeeklyDigest: (value: boolean) => void;
 }
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-function NotificationsSection({
-  notifications,
-  setNotifications,
-  reminder,
-  setReminder,
-  weeklyDigest,
-  setWeeklyDigest,
-}: NotificationsSectionProps) {
+function NotificationsSection({ reminder, setReminder }: NotificationsSectionProps) {
   const time = `${pad2(reminder.hour)}:${pad2(reminder.minute)}`;
   return (
     <>
@@ -1364,12 +1334,6 @@ function NotificationsSection({
       />
 
       <div className="max-w-2xl space-y-3">
-        <ToggleOption
-          label="Notifications push"
-          description="Recevoir des notifications sur ton appareil"
-          checked={notifications}
-          onChange={setNotifications}
-        />
         <ToggleOption
           label="Rappel quotidien"
           description="Un rappel pour écrire, envoyé par l'app mobile (réglage partagé avec ton téléphone)"
@@ -1393,12 +1357,10 @@ function NotificationsSection({
             />
           </div>
         )}
-        <ToggleOption
-          label="Résumé hebdomadaire"
-          description="Un email récapitulatif chaque semaine"
-          checked={weeklyDigest}
-          onChange={setWeeklyDigest}
-        />
+        <p className="px-1 pt-2 type-body-m text-m3-on-surface-variant">
+          Les autres notifications (Complice, fables, question de la semaine) se règlent dans l&apos;app mobile.
+          Le récap Complice du dimanche se règle dans Complice.
+        </p>
       </div>
     </>
   );

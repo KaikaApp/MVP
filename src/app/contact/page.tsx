@@ -367,15 +367,25 @@ export default function ContactPage() {
               </p>
             </SideCard>
 
-            {/* FAQ */}
+            {/* FAQ (mêmes questions que le centre d'aide de l'app mobile) */}
             <SideCard className="bg-m3-surface-container">
-              <h2 className="type-title-l mb-2 text-m3-on-surface">❓ Questions fréquentes</h2>
+              <h2 id="faq" className="type-title-l mb-2 text-m3-on-surface">❓ Questions fréquentes</h2>
               <p className="type-body-m mb-4 text-m3-on-surface-variant">
-                La réponse à votre question se trouve peut-être dans notre FAQ.
+                La réponse à votre question se trouve peut-être ici.
               </p>
-              <Button variant="outlined" size="s" className="w-full" disabled>
-                FAQ (bientôt disponible)
-              </Button>
+              <div className="space-y-2">
+                {FAQ.map((item) => (
+                  <details
+                    key={item.question}
+                    className="group rounded-m3-l bg-m3-surface-container-highest px-4 py-3"
+                  >
+                    <summary className="cursor-pointer list-none type-title-s text-m3-on-surface marker:hidden">
+                      {item.question}
+                    </summary>
+                    <p className="mt-2 type-body-m text-m3-on-surface-variant">{item.answer}</p>
+                  </details>
+                ))}
+              </div>
             </SideCard>
 
             {/* Réseaux */}
@@ -410,6 +420,45 @@ export default function ContactPage() {
     </SubpageShell>
   );
 }
+
+/** Reprise du centre d'aide mobile (help_page.dart), adaptée au site. */
+const FAQ: { question: string; answer: string }[] = [
+  {
+    question: "Comment créer une note ?",
+    answer:
+      "Choisissez « Nouvelle note » dans le menu. Vous pouvez ajouter un titre, le texte, une émotion, des tags, des photos, des mémos vocaux et des documents.",
+  },
+  {
+    question: "Comment organiser mes notes avec les classeurs ?",
+    answer:
+      "Dans « Classeurs », créez des dossiers par thème (gratitude, réflexions, objectifs…), et des sous-dossiers si besoin. Pour ranger une note, choisissez son classeur dans l'éditeur.",
+  },
+  {
+    question: "Mes notes sont-elles sauvegardées ?",
+    answer:
+      "Oui. Vos notes et leurs pièces jointes sont enregistrées sur votre compte. Vous les retrouvez sur le site et dans l'app mobile, sur tous vos appareils.",
+  },
+  {
+    question: "Comment exporter mes notes ?",
+    answer:
+      "Allez dans Paramètres > Confidentialité > Exporter mes données. Vous pouvez exporter en PDF, en texte (.txt) ou en JSON. Chaque note peut aussi s'exporter depuis sa page.",
+  },
+  {
+    question: "Qu'est-ce que le rappel d'écriture ?",
+    answer:
+      "C'est une notification quotidienne, à l'heure de votre choix, pour vous encourager à écrire. Elle arrive sur votre téléphone, par l'app mobile. Le réglage se fait dans Paramètres > Notifications, ici ou dans l'app.",
+  },
+  {
+    question: "Qu'est-ce que Kaika+ ?",
+    answer:
+      "Kaika+ est l'abonnement premium : thèmes et papiers exclusifs, ambiances sonores supplémentaires, créatures du Kaidex et relecture du mois. Il se prend dans l'app mobile, et il est valable aussi sur le site.",
+  },
+  {
+    question: "Comment supprimer mon compte ?",
+    answer:
+      "Allez dans Paramètres > Zone de danger > Supprimer mon compte. La suppression est immédiate et définitive : notes, pièces jointes, classeurs, conversations avec Emma, Kaidex, fables publiées et profil. Pensez à exporter vos écrits avant si vous voulez les garder.",
+  },
+];
 
 function SideCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (

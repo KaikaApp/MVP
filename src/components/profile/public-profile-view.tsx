@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Copy, Settings, UserRound } from "lucide-react";
 import { toast } from "sonner";
+import { QRCodeSVG } from "qrcode.react";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { Button } from "@/components/m3/ui/button";
 import { PageHeader, Skeleton } from "@/components/m3";
@@ -172,6 +173,28 @@ export function PublicProfileView({ userId }: { userId: string }) {
                 <Settings aria-hidden="true" />
                 Modifier mon profil
               </Link>
+            </Button>
+          </section>
+        )}
+
+        {isOwner && (
+          <section
+            className="flex flex-col items-center gap-4 rounded-[28px] bg-m3-surface-container p-6 text-center"
+            aria-labelledby="qr-title"
+          >
+            {/* Fond blanc fixe : un QR code doit rester lisible quel que soit le thème. */}
+            <div className="rounded-[20px] bg-white p-4">
+              <QRCodeSVG
+                value={`${window.location.origin}/u/${userId}`}
+                size={176}
+                marginSize={0}
+                title={`QR code du profil de ${name}`}
+              />
+            </div>
+            <h3 id="qr-title" className="type-title-m text-m3-on-surface">Scannez pour voir mon profil</h3>
+            <Button variant="outline" size="sm" onClick={copyLink}>
+              <Copy aria-hidden="true" />
+              Copier le lien
             </Button>
           </section>
         )}

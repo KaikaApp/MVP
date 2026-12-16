@@ -77,8 +77,9 @@ interface UserDetail {
   entitlements: { product_id: string; store: string; expires_at: string | null }[];
   counts: {
     notes: number;
-    journal_entries: number;
-    daily_entries: number;
+    /** Jours de journal et réponses Story (dans `notes`, migration 20261216130000). */
+    journal_days?: number;
+    story_answers?: number;
     fables: number;
     fable_answers: number;
   };
@@ -540,10 +541,10 @@ function UserDetailView({
   const activeEntitlement = detail.entitlements.find(
     (e) => !e.expires_at || new Date(e.expires_at) > new Date(),
   );
-  const counts: [string, number][] = [
+  const counts: [string, number | string][] = [
     ["Notes", detail.counts.notes],
-    ["Journal", detail.counts.journal_entries],
-    ["Quotidien", detail.counts.daily_entries],
+    ["Jours de journal", detail.counts.journal_days ?? "—"],
+    ["Story", detail.counts.story_answers ?? "—"],
     ["Fables", detail.counts.fables],
     ["Réponses", detail.counts.fable_answers],
   ];

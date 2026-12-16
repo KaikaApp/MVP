@@ -24,7 +24,7 @@ interface AuthState {
   setUser: (user: User | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
-  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; code?: string }>;
   signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<{ success: boolean; error?: string; hasSession?: boolean }>;
   signInWithGoogle: () => Promise<{ success: boolean; error?: string }>;
   signInWithApple: () => Promise<{ success: boolean; error?: string }>;
@@ -56,7 +56,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (error) {
       const msg = translateAuthError(error);
       set({ loading: false, error: msg });
-      return { success: false, error: msg };
+      return { success: false, error: msg, code: error.code };
     }
 
     set({ user: data.user, loading: false });

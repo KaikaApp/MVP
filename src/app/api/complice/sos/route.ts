@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email";
@@ -11,17 +11,36 @@ import { sendEmail } from "@/lib/email";
  * envoie le push, comme sur le mobile. Cette route ne fait qu'ajouter l'e-mail
  * pour le dernier signal que je viens d'envoyer (moins de 2 minutes), une
  * seule fois par signal.
+ *
+ * L'app mobile l'appelle aussi, avec son jeton de session en
+ * `Authorization: Bearer` (pas de cookie hors du navigateur).
  */
 
 const emailedSignals = new Set<string>();
 const MAX_AGE_MS = 2 * 60_000;
 
-export async function POST() {
+/** Client Supabase de l'appelant : jeton Bearer (mobile) ou cookies (web). */
+async function callerClient(request: NextRequest) {
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  if (!token) return { supabase: await createClient(), token: undefined };
+  const supabase = createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    }
+  );
+  return { supabase, token };
+}
+
+export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
+    const { supabase, token } = await callerClient(request);
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser(token);
     if (!user) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
