@@ -10,12 +10,13 @@ import { Button } from "@/components/m3/ui/button";
 import { Textarea } from "@/components/m3/ui/textarea";
 import { ShapeBadge, enterUp } from "@/components/m3";
 import { useSOSStore } from "@/lib/stores/sos";
+import { iAmRequester, roomWasOpened } from "@/lib/sos/types";
 import { BlockAuthorDialog } from "@/components/fables/FableAnswers";
 import { SOSReportDialog } from "./SOSReportDialog";
 import { SOSHelpLines } from "./SOSSupport";
 
 export function SOSEndedScreen() {
-  const { endedRoom, userId, rateRoom, reportRoom, blockPartner, leaveEnded } = useSOSStore();
+  const { endedRoom, rateRoom, reportRoom, blockPartner, leaveEnded } = useSOSStore();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
@@ -24,8 +25,9 @@ export function SOSEndedScreen() {
   const [blocking, setBlocking] = useState(false);
 
   if (!endedRoom) return null;
-  const isOwner = endedRoom.owner_id === userId;
-  const hadPartner = !!endedRoom.listener_id;
+  const isOwner = iAmRequester(endedRoom);
+  // Un écoutant a pris la demande : il y a quelqu'un à noter, signaler, bloquer.
+  const hadPartner = roomWasOpened(endedRoom);
 
   const submitRating = async () => {
     if (!rating) return;
