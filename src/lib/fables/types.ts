@@ -131,8 +131,14 @@ export interface WeeklyQuestion {
 // === RÉPONSE À LA QUESTION ===
 export interface WeeklyAnswer {
   id: string;
-  /** Auteur (colonne commune) ; user_id est tenu égal par un trigger. */
-  owner_id: string;
+  /**
+   * Autrice. Le serveur ne la donne que pour une réponse signée ou pour la
+   * sienne (vue weekly_answers_for_reading) : null pour une réponse anonyme
+   * d'une autre personne.
+   */
+  owner_id: string | null;
+  /** Réponse de l'utilisateur courant, même anonyme. */
+  isMine: boolean;
   question_id: string;
   /** Anonyme par défaut, comme sur le mobile. */
   is_anonymous: boolean;

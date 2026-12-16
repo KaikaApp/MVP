@@ -55,13 +55,18 @@ export function WeeklyQuestionSection() {
   const { ensureRulesAccepted, rulesDialog } = useCommunityGate();
   const [blocking, setBlocking] = useState<WeeklyAnswer | null>(null);
 
-  // Comme sur mobile : block_author_of('weekly_answer'). La RLS masque
-  // ensuite toutes les réponses de cette personne.
+  // Comme sur mobile : block_author_of('weekly_answer'). Réponse signée : le
+  // compte est bloqué. Réponse anonyme : le serveur masque cette seule
+  // réponse, sans jamais révéler ni bloquer son autrice.
   const handleBlock = async () => {
     if (!blocking) return;
     try {
       await blockAuthorOf(createClient(), "weekly_answer", blocking.id);
-      toast.success("Cette personne est bloquée. Tu ne verras plus ses textes.");
+      toast.success(
+        blocking.is_anonymous
+          ? "Cette réponse est masquée."
+          : "Cette personne est bloquée. Tu ne verras plus ses textes."
+      );
       await fetchWeeklyAnswers();
     } catch (error) {
       toast.error(communityErrorMessage(error) ?? "Impossible de bloquer cette personne.");
@@ -302,6 +307,8 @@ export function WeeklyQuestionSection() {
         {blocking && (
           <BlockAuthorDialog
             labelledBy="block-weekly-answer-title"
+            hideOnly={blocking.is_anonymous}
+            hiddenItem="answer"
             onCancel={() => setBlocking(null)}
             onConfirm={handleBlock}
           />
@@ -412,7 +419,10 @@ function WeeklyAnswerCard({
             <IconButton label="Signaler cette réponse" onClick={() => setShowReportModal(true)}>
               <Flag className="h-[18px] w-[18px]" aria-hidden="true" />
             </IconButton>
-            <IconButton label="Bloquer l'auteur" onClick={onBlock}>
+            <IconButton
+              label={answer.is_anonymous ? "Masquer cette réponse" : "Bloquer l'auteur"}
+              onClick={onBlock}
+            >
               <UserX className="h-[18px] w-[18px]" aria-hidden="true" />
             </IconButton>
           </div>

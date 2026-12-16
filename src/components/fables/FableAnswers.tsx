@@ -283,21 +283,34 @@ export function BlockAuthorDialog({
   onCancel,
   onConfirm,
   hideOnly = false,
+  hiddenItem = "fable",
 }: {
   labelledBy: string;
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
+  /** Contenu anonyme : le serveur masque ce seul contenu, sans bloquer de compte. */
   hideOnly?: boolean;
+  hiddenItem?: "fable" | "answer";
 }) {
   const [busy, setBusy] = useState(false);
+  const hidden =
+    hiddenItem === "answer"
+      ? {
+          title: "Masquer cette réponse ?",
+          body: "Cette réponse disparaîtra de la question de la semaine. Vous pourrez la retrouver en levant les masquages dans les réglages.",
+        }
+      : {
+          title: "Masquer cette fable ?",
+          body: "Cette fable disparaîtra de vos lectures et de vos favoris. Vous pourrez la retrouver en levant les masquages dans les réglages.",
+        };
   return (
     <FableModal onClose={onCancel} labelledBy={labelledBy}>
       <h2 id={labelledBy} className="mb-2 type-headline-s text-m3-on-surface">
-        {hideOnly ? "Masquer cette fable ?" : "Bloquer cette personne ?"}
+        {hideOnly ? hidden.title : "Bloquer cette personne ?"}
       </h2>
       <p className="type-body-m text-m3-on-surface-variant">
         {hideOnly
-          ? "Cette fable disparaîtra de vos lectures et de vos favoris. Vous pourrez la retrouver en levant les masquages dans les réglages."
+          ? hidden.body
           : "Vous ne verrez plus ses fables signées, ses réponses ni ses demandes SOS. Elle n’en est pas avertie. Vous pourrez lever les blocages dans les réglages."}
       </p>
       <div className="mt-6 flex justify-end gap-2">

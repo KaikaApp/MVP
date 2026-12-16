@@ -32,7 +32,8 @@ import {
 // FABLES STORE
 // Tables communes avec le mobile : fables (author_id, body, theme, emotion,
 // reader_question), fable_chapters, fable_likes, fable_favorites,
-// weekly_questions (content), weekly_answers (owner_id, is_anonymous).
+// weekly_questions (content), weekly_answers (owner_id, is_anonymous) pour
+// les écritures et sa propre réponse, weekly_answers_for_reading pour le fil.
 // ============================================
 
 /** État d'une fable vu par l'utilisateur courant (lecteur). */
@@ -119,16 +120,21 @@ async function authorNames(
   return names;
 }
 
-/** Ligne weekly_answers → WeeklyAnswer (réactions regroupées). */
+/**
+ * Ligne weekly_answers (sa propre réponse) ou weekly_answers_for_reading (le
+ * fil) → WeeklyAnswer. La vue ne donne owner_id que pour une réponse signée ou
+ * pour la sienne, et remplace les colonnes de modération par is_mine.
+ */
 interface WeeklyAnswerRow {
   id: string;
   question_id: string;
   owner_id: string | null;
   user_id?: string | null;
+  is_mine?: boolean | null;
   content: string;
   is_anonymous: boolean | null;
-  is_hidden: boolean | null;
-  reports_count: number | null;
+  is_hidden?: boolean | null;
+  reports_count?: number | null;
   reactions_heart: number | null;
   reactions_sparkle: number | null;
   reactions_seedling: number | null;
@@ -136,13 +142,23 @@ interface WeeklyAnswerRow {
   updated_at: string;
 }
 
+/** Sa propre réponse, lue ou écrite dans la table (lisible par elle seule). */
 const WEEKLY_ANSWER_COLUMNS =
   "id, question_id, owner_id, user_id, content, is_anonymous, is_hidden, reports_count, reactions_heart, reactions_sparkle, reactions_seedling, created_at, updated_at";
 
-function toWeeklyAnswer(row: WeeklyAnswerRow, authorName?: string | null): WeeklyAnswer {
+/** Le fil communautaire, lu dans la vue qui masque l'autrice des réponses anonymes. */
+const WEEKLY_READING_COLUMNS =
+  "id, question_id, owner_id, is_mine, content, is_anonymous, reactions_heart, reactions_sparkle, reactions_seedling, created_at, updated_at";
+
+function toWeeklyAnswer(
+  row: WeeklyAnswerRow,
+  authorName?: string | null,
+  isMine = row.is_mine ?? false
+): WeeklyAnswer {
   return {
     id: row.id,
-    owner_id: row.owner_id ?? row.user_id ?? "",
+    owner_id: row.owner_id ?? row.user_id ?? null,
+    isMine,
     question_id: row.question_id,
     content: row.content,
     is_anonymous: row.is_anonymous ?? true,
@@ -925,7 +941,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       .eq("owner_id", user.id)
       .maybeSingle();
 
-    set({ myWeeklyAnswer: mine ? toWeeklyAnswer(mine as WeeklyAnswerRow) : null });
+    set({ myWeeklyAnswer: mine ? toWeeklyAnswer(mine as WeeklyAnswerRow, null, true) : null });
   },
 
   fetchWeeklyAnswers: async () => {
@@ -937,11 +953,12 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       data: { user },
     } = await supabase.auth.getUser();
 
+    // La vue écarte déjà les réponses masquées par la modération ou par le
+    // lecteur, et les réponses signées des comptes qu'il a bloqués.
     const answersRes = await supabase
-      .from("weekly_answers")
-      .select(WEEKLY_ANSWER_COLUMNS)
+      .from("weekly_answers_for_reading")
+      .select(WEEKLY_READING_COLUMNS)
       .eq("question_id", weeklyQuestion.id)
-      .eq("is_hidden", false)
       .order("created_at", { ascending: false })
       .limit(50);
 
@@ -954,7 +971,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
 
     const profiles = await fetchPublicProfiles(
       supabase,
-      rows.filter((r) => r.is_anonymous === false).map((r) => r.owner_id)
+      rows.flatMap((r) => (r.is_anonymous === false && r.owner_id ? [r.owner_id] : []))
     );
     const answers = rows.map((r) =>
       toWeeklyAnswer(r, r.owner_id ? profiles.get(r.owner_id)?.firstName : null)
@@ -1010,7 +1027,7 @@ export const useFablesStore = create<FablesState>((set, get) => ({
     }
 
     const profiles = isAnonymous ? new Map() : await fetchPublicProfiles(supabase, [user.id]);
-    const answer = toWeeklyAnswer(data as WeeklyAnswerRow, profiles.get(user.id)?.firstName);
+    const answer = toWeeklyAnswer(data as WeeklyAnswerRow, profiles.get(user.id)?.firstName, true);
     const others = get().weeklyAnswers.filter((a) => a.id !== answer.id);
     set({
       myWeeklyAnswer: answer,
@@ -1043,13 +1060,11 @@ export const useFablesStore = create<FablesState>((set, get) => ({
       return null;
     }
 
-    const profiles = anonymous
-      ? new Map()
-      : await fetchPublicProfiles(supabase, [myWeeklyAnswer.owner_id]);
-    const answer = toWeeklyAnswer(
-      data as WeeklyAnswerRow,
-      profiles.get(myWeeklyAnswer.owner_id)?.firstName
-    );
+    const row = data as WeeklyAnswerRow;
+    const ownerId = row.owner_id ?? myWeeklyAnswer.owner_id;
+    const profiles =
+      anonymous || !ownerId ? new Map() : await fetchPublicProfiles(supabase, [ownerId]);
+    const answer = toWeeklyAnswer(row, ownerId ? profiles.get(ownerId)?.firstName : null, true);
     set({
       myWeeklyAnswer: answer,
       weeklyAnswers: get().weeklyAnswers.map((a) => (a.id === answer.id ? answer : a)),
