@@ -451,7 +451,7 @@ const FAQ: { question: string; answer: string }[] = [
   {
     question: "Qu'est-ce que Kaika+ ?",
     answer:
-      "Kaika+ est l'abonnement premium : thèmes et papiers exclusifs, ambiances sonores supplémentaires, créatures du Kaidex et relecture du mois. Il se prend dans l'app mobile, et il est valable aussi sur le site.",
+      "C'est l'abonnement que Kaika pourra proposer plus tard. Il n'est pas encore en vente : pour l'instant, Kaika est entièrement gratuit. Quand il ouvrira, il se prendra dans l'app mobile et les conditions d'utilisation diront ce qu'il contient.",
   },
   {
     question: "Comment supprimer mon compte ?",
