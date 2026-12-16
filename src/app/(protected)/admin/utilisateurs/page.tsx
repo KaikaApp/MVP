@@ -47,6 +47,14 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "unconfirmed", label: "E-mail non confirmé" },
 ];
 
+/** created : inscription la plus récente d'abord. last_seen : dernière connexion. */
+type Sort = "created" | "last_seen";
+
+const SORTS: { id: Sort; label: string }[] = [
+  { id: "created", label: "Inscription" },
+  { id: "last_seen", label: "Dernière connexion" },
+];
+
 interface UserRow {
   id: string;
   email: string | null;
@@ -54,6 +62,8 @@ interface UserRow {
   avatar_url: string | null;
   created_at: string;
   last_sign_in_at: string | null;
+  /** Connexion ou session rafraîchie (account_last_seen). */
+  last_seen_at: string | null;
   email_confirmed: boolean;
   is_admin: boolean;
   is_suspended: boolean;
@@ -69,6 +79,7 @@ interface UserDetail {
   avatar_url: string | null;
   created_at: string;
   last_sign_in_at: string | null;
+  last_seen_at?: string | null;
   email_confirmed_at: string | null;
   providers: string[];
   is_admin: boolean;
@@ -222,6 +233,7 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("created");
   const [statsKey, setStatsKey] = useState(0);
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -246,9 +258,10 @@ export default function AdminUsersPage() {
         p_filter: filter,
         p_limit: PAGE_SIZE,
         p_offset: offset,
+        p_sort: sort,
       });
     },
-    [debouncedSearch, filter],
+    [debouncedSearch, filter, sort],
   );
 
   const load = useCallback(async () => {
@@ -430,6 +443,25 @@ export default function AdminUsersPage() {
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Trier les comptes">
+          <span className="type-label-l text-m3-on-surface-variant">Trier par</span>
+          {SORTS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={sort === s.id}
+              onClick={() => setSort(s.id)}
+              className={cn(
+                "state-layer inline-flex h-8 items-center rounded-full border px-3 type-label-l transition-colors",
+                sort === s.id
+                  ? "border-transparent bg-m3-primary-container text-m3-on-primary-container"
+                  : "border-m3-outline-variant text-m3-on-surface-variant",
+              )}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading && rows.length === 0 ? (
@@ -464,12 +496,15 @@ export default function AdminUsersPage() {
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       <UserTags row={row} />
                     </div>
+                    <p className="mt-1.5 type-label-s text-m3-on-surface-variant sm:hidden">
+                      {sort === "last_seen"
+                        ? `Vu le ${formatDate(row.last_seen_at)}`
+                        : `Inscrit le ${formatDate(row.created_at)}`}
+                    </p>
                   </div>
                   <div className="hidden shrink-0 text-right sm:block">
                     <p className="type-label-s text-m3-on-surface-variant">Inscrit le {formatDate(row.created_at)}</p>
-                    <p className="type-label-s text-m3-on-surface-variant">
-                      Vu le {formatDate(row.last_sign_in_at)}
-                    </p>
+                    <p className="type-label-s text-m3-on-surface-variant">Vu le {formatDate(row.last_seen_at)}</p>
                   </div>
                 </button>
               </li>
@@ -589,7 +624,7 @@ function UserDetailView({
         <dt className="text-m3-on-surface-variant">Inscription</dt>
         <dd className="text-m3-on-surface">{formatDate(detail.created_at)}</dd>
         <dt className="text-m3-on-surface-variant">Dernière connexion</dt>
-        <dd className="text-m3-on-surface">{formatDate(detail.last_sign_in_at)}</dd>
+        <dd className="text-m3-on-surface">{formatDate(detail.last_seen_at ?? detail.last_sign_in_at)}</dd>
         <dt className="text-m3-on-surface-variant">Connexion par</dt>
         <dd className="text-m3-on-surface">{detail.providers.length ? detail.providers.join(", ") : "—"}</dd>
         <dt className="text-m3-on-surface-variant">Kaika+</dt>
