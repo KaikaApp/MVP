@@ -66,7 +66,7 @@ export function WebApplicationJsonLd() {
       "Chapitres de vie",
       "Écriture collaborative à deux",
       "Synchronisation cloud multi-appareils",
-      "Export PDF et ePub",
+      "Export PDF",
     ],
     screenshot: "https://www.kaika.fr/screenshot.png",
     softwareVersion: "1.0",

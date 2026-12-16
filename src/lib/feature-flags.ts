@@ -16,6 +16,8 @@
  * - Profil utilisateur (settings)
  */
 
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
+
 // Mode de l'application
 export type AppMode = "mvp" | "full";
 
@@ -99,6 +101,8 @@ const FEATURE_CONFIG: Record<AppMode, Set<Feature>> = {
  * Vérifie si une fonctionnalité est activée
  */
 export function isFeatureEnabled(feature: Feature): boolean {
+  // Kaika+ n'apparaît que s'il est en vente (voir `KAIKA_PLUS_OFFERED`).
+  if (feature === "premium" && !KAIKA_PLUS_OFFERED) return false;
   return FEATURE_CONFIG[APP_MODE].has(feature);
 }
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LayoutGroup, motion } from "framer-motion";
 import { Palette, Sticker, Package, Crown, Check } from "lucide-react";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 import {
   Button,
   Card,
@@ -16,14 +17,16 @@ import {
   spatialSlow,
 } from "./m3";
 
+// Papiers de l'app (Kaika/lib/features/atelier/data/paper_theme.dart).
 const themes = [
-  { name: "Papier Crème", paper: "#fcfaf6", line: "rgba(61,48,40,0.18)" },
-  { name: "Rose Poudré", paper: "#ffebee", line: "rgba(143,77,96,0.22)" },
-  { name: "Lilas Doux", paper: "#f5edff", line: "rgba(110,85,150,0.22)" },
-  { name: "Nocturne", paper: "#1e293b", line: "rgba(255,255,255,0.28)" },
+  { name: "Crème", paper: "#ffffff", line: "rgba(61,48,40,0.18)" },
+  { name: "Rose poudré", paper: "#ffecf0", line: "rgba(143,77,96,0.22)" },
+  { name: "Lavande", paper: "#f7edff", line: "rgba(110,85,150,0.22)" },
+  { name: "Nuit", paper: "#261d1f", line: "rgba(255,255,255,0.28)" },
 ];
 
-const stickers = ["🌸", "🌷", "🦋", "🌙", "☕", "🌿", "🎀", "💕"];
+// Stickers de l'app (Kaika/lib/features/atelier/data/sticker_catalog.dart).
+const stickers = ["✨", "🌸", "💜", "🦋", "🌙", "🔮", "🌺", "🍃"];
 
 function StickerChip({ emoji, index }: { emoji: string; index: number }) {
   const [spins, setSpins] = useState(0);
@@ -173,7 +176,7 @@ export function AtelierSection() {
               </LayoutGroup>
 
               <p className="type-body-m mt-auto text-m3-on-surface-variant">
-                Parchemin, kraft, floral, ciel étoilé... Plus de 20 papiers disponibles.
+                9 papiers en 3 collections : L'essentiel, Saisons et Nuit étoilée.
               </p>
             </Card>
 
@@ -207,47 +210,49 @@ export function AtelierSection() {
               </div>
 
               <p className="type-body-m mb-4 text-m3-on-surface-variant">
-                Des centaines de stickers pour exprimer vos émotions et décorer vos pages.
+                Des stickers à glisser dans vos notes depuis le bouton « Ajouter » de l'éditeur.
               </p>
 
               <div className="mt-auto flex items-center gap-3 rounded-m3-l bg-m3-tertiary-container px-4 py-3 text-m3-on-tertiary-container">
                 <Package className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="type-label-l">Packs saisonniers exclusifs chaque mois</span>
+                <span className="type-label-l">Ambiances sonores : pluie, feu de cheminée, forêt…</span>
               </div>
             </Card>
           </div>
 
-          {/* Kaika+ */}
-          <motion.div
-            className="relative mx-auto mt-6 max-w-3xl overflow-hidden rounded-m3-xxl bg-m3-night p-6 text-m3-on-night sm:p-7"
-            initial={{ opacity: 0, y: 40, scale: 0.94 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={inViewOnce}
-            transition={{ ...spatialSlow, opacity: effectsSlow }}
-          >
-            <MorphShape
-              cycle={["verySunny", "burst", "sunny"]}
-              interval={2600}
-              spin={30}
-              className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 text-gold-400/15"
-            />
-            <div className="relative flex flex-wrap items-center justify-between gap-5">
-              <div className="flex items-center gap-4">
-                <MorphShape shape="sunny" className="h-14 w-14 shrink-0 text-gold-300" rotate={15}>
-                  <Crown className="h-6 w-6 text-[#5c4012]" aria-hidden="true" />
-                </MorphShape>
-                <div>
-                  <h3 className="type-headline-s">Kaika+</h3>
-                  <p className="type-body-m text-m3-night-variant">
-                    Débloquez tous les thèmes, stickers et objets totems
-                  </p>
+          {/* Kaika+, seulement quand l'abonnement est en vente */}
+          {KAIKA_PLUS_OFFERED && (
+            <motion.div
+              className="relative mx-auto mt-6 max-w-3xl overflow-hidden rounded-m3-xxl bg-m3-night p-6 text-m3-on-night sm:p-7"
+              initial={{ opacity: 0, y: 40, scale: 0.94 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={inViewOnce}
+              transition={{ ...spatialSlow, opacity: effectsSlow }}
+            >
+              <MorphShape
+                cycle={["verySunny", "burst", "sunny"]}
+                interval={2600}
+                spin={30}
+                className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 text-gold-400/15"
+              />
+              <div className="relative flex flex-wrap items-center justify-between gap-5">
+                <div className="flex items-center gap-4">
+                  <MorphShape shape="sunny" className="h-14 w-14 shrink-0 text-gold-300" rotate={15}>
+                    <Crown className="h-6 w-6 text-[#5c4012]" aria-hidden="true" />
+                  </MorphShape>
+                  <div>
+                    <h3 className="type-headline-s">Kaika+</h3>
+                    <p className="type-body-m text-m3-night-variant">
+                      Tous les papiers, stickers et ambiances sonores, et 4 créatures du Kaidex
+                    </p>
+                  </div>
                 </div>
+                <Button href="/auth/register" variant="inverse" size="m">
+                  Découvrir
+                </Button>
               </div>
-              <Button href="/auth/register" variant="inverse" size="m">
-                Découvrir
-              </Button>
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
         </div>
       </div>
     </section>

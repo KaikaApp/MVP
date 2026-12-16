@@ -1,8 +1,10 @@
 // ============================================
 // TYPES SOS - Kaika
 // Modèle commun web / mobile (sos_rooms, sos_messages, sos_listeners,
-// sos_reports, sos_suspensions, sos_room_ratings ; RPC claim_sos_room et
-// close_sos_room). Référence : lib/features/sos/data/sos_repository.dart.
+// sos_reports, sos_suspensions, sos_room_ratings ; RPC sos_my_room,
+// sos_waiting_requests, sos_room_messages, claim_sos_room et close_sos_room).
+// Référence : lib/features/sos/ (sos_repository.dart, sos_room.dart).
+// Aucun identifiant de personne : seulement des rôles dans le salon.
 // ============================================
 
 export type SOSIntent = "talk" | "listen" | "calm" | "company";
@@ -24,28 +26,121 @@ export function intentEmoji(intent: string | null | undefined): string {
 
 export type SOSRoomStatus = "waiting" | "active" | "closed";
 
+/**
+ * Place d'une personne dans un salon : c'est tout ce que le site sait d'elle.
+ * Le serveur ne transmet plus `owner_id` ni `listener_id`
+ * (migrations 20261217100000 et 20261217110000).
+ */
+export type SOSRole = "requester" | "listener";
+
 export interface SOSRoom {
   id: string;
-  owner_id: string;
-  listener_id: string | null;
   intent: SOSIntent | null;
   status: SOSRoomStatus;
   created_at: string;
   opened_at: string | null;
-  closed_at?: string | null;
+  closed_at: string | null;
+  /**
+   * Rôle de l'utilisateur dans ce salon (sos_my_room). `null` pour une
+   * demande en attente vue par un écoutant, et dans les mises à jour du
+   * temps réel (voir inheritRole).
+   */
+  my_role: SOSRole | null;
 }
 
-export const SOS_ROOM_COLUMNS = "id, owner_id, listener_id, intent, status, created_at, opened_at, closed_at";
+/**
+ * Seules colonnes de sos_rooms lisibles par un compte après le verrouillage.
+ * Jamais owner_id ni listener_id : le serveur répond 42501.
+ */
+export const SOS_ROOM_COLUMNS = "id, intent, status, created_at, opened_at, closed_at";
 
 export interface SOSMessage {
   id: string;
   room_id: string;
-  owner_id: string;
   content: string;
   created_at: string;
+  /** Rôle de l'auteur dans le salon, rempli par le serveur. */
+  author_role: SOSRole;
+  /** Écrit par l'utilisateur. */
+  is_mine: boolean;
 }
 
-export const SOS_MESSAGE_COLUMNS = "id, room_id, owner_id, content, created_at";
+/** Seules colonnes de sos_messages lisibles par un compte après le verrouillage. */
+export const SOS_MESSAGE_COLUMNS = "id, room_id, content, created_at, author_role";
+
+export function parseRole(value: unknown): SOSRole | null {
+  return value === "requester" || value === "listener" ? value : null;
+}
+
+function parseStatus(value: unknown): SOSRoomStatus {
+  return value === "active" || value === "closed" ? value : "waiting";
+}
+
+function parseIntent(value: unknown): SOSIntent | null {
+  return SOS_INTENTS.find((i) => i.key === value)?.key ?? null;
+}
+
+/**
+ * Ligne de salon (sos_my_room, sos_waiting_requests, insertion, temps réel)
+ * → SOSRoom. Ne garde que les champs connus : un identifiant reçu par erreur
+ * n'est jamais conservé. `null` si la ligne est illisible.
+ */
+export function toSOSRoom(row: unknown, role: SOSRole | null = null): SOSRoom | null {
+  if (!row || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  if (typeof r.id !== "string" || typeof r.created_at !== "string") return null;
+  return {
+    id: r.id,
+    intent: parseIntent(r.intent),
+    status: parseStatus(r.status),
+    created_at: r.created_at,
+    opened_at: typeof r.opened_at === "string" ? r.opened_at : null,
+    closed_at: typeof r.closed_at === "string" ? r.closed_at : null,
+    my_role: parseRole(r.my_role) ?? role,
+  };
+}
+
+/** Garde le rôle déjà connu : une ligne reçue par le temps réel ne le contient pas. */
+export function inheritRole(updated: SOSRoom, previous: SOSRoom | null): SOSRoom {
+  if (updated.my_role || !previous || previous.id !== updated.id) return updated;
+  return { ...updated, my_role: previous.my_role };
+}
+
+/**
+ * Ligne de message (sos_room_messages, insertion, temps réel) → SOSMessage.
+ * `is_mine` vient du serveur quand il le donne (sos_room_messages), sinon du
+ * rôle de l'auteur comparé à celui de l'utilisateur. `null` si la ligne est
+ * illisible (rôle de l'auteur inconnu).
+ */
+export function toSOSMessage(row: unknown, myRole: SOSRole | null): SOSMessage | null {
+  if (!row || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  const authorRole = parseRole(r.author_role);
+  if (!authorRole || typeof r.id !== "string" || typeof r.room_id !== "string") return null;
+  if (typeof r.created_at !== "string") return null;
+  return {
+    id: r.id,
+    room_id: r.room_id,
+    content: typeof r.content === "string" ? r.content : "",
+    created_at: r.created_at,
+    author_role: authorRole,
+    is_mine: typeof r.is_mine === "boolean" ? r.is_mine : myRole !== null && authorRole === myRole,
+  };
+}
+
+/** L'utilisateur est la personne qui a demandé du soutien. */
+export function iAmRequester(room: Pick<SOSRoom, "my_role">): boolean {
+  return room.my_role === "requester";
+}
+
+/**
+ * Un écoutant a pris le salon en charge : il y a quelqu'un à noter, signaler
+ * ou bloquer. Le serveur n'accepte un signalement que dans ce cas
+ * (sos_room_was_opened, migration 20261217100100).
+ */
+export function roomWasOpened(room: Pick<SOSRoom, "opened_at">): boolean {
+  return !!room.opened_at;
+}
 
 export interface SOSListener {
   charter_accepted_at: string;

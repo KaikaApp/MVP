@@ -167,11 +167,16 @@ export function DocLinks({ links }: { links: { href: string; label: string }[] }
   );
 }
 
-export function LastUpdated() {
+/**
+ * Date de dernière modification d'un texte légal. Passer la date réelle du
+ * changement : sans `date`, la page affiche la date du jour, ce qui ne dit
+ * pas quand le texte a changé.
+ */
+export function LastUpdated({ date }: { date?: string }) {
   return (
     <p className="mt-12 text-center type-body-s text-m3-on-surface-variant">
       Dernière mise à jour :{" "}
-      {new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+      {date ?? new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
     </p>
   );
 }

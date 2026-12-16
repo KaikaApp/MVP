@@ -35,6 +35,17 @@ test("catalogue : 23 créatures, mêmes slugs que le mobile, 4 Kaika+", () => {
   assert.ok(animals.every((a) => a.rules.length > 0));
 });
 
+test("catalogue : « available » lu, faux seulement pour les 4 Kaika+", () => {
+  assert.deepEqual(
+    animals.filter((a) => !a.available).map((a) => a.slug),
+    ["hibou-lunaire", "cerf-de-brume", "cygne-d-encre", "baleine-des-songes"]
+  );
+  const visible = animals.filter((a) => a.available);
+  assert.equal(visible.length, 19);
+  assert.ok(visible.every((a) => !a.premium));
+  assert.equal(parseKaidexCatalog([{ slug: "x", name: "X" }])[0].available, true);
+});
+
 test("stats : corbeille et archives exclues, affinités projetées", () => {
   const s = kaidexStatsFromNotes(
     [note(0, "good"), note(1, "sad"), note(2, null, { deletedAt: NOW.toISOString() }), note(3, "good", { isArchived: true })],

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 
 // La correspondance se fait par segment (`/u` protège `/u/…`, pas `/updates`).
 const protectedRoutes = [
@@ -14,6 +15,11 @@ export async function updateSession(request: NextRequest) {
   const { pathname, search, origin } = request.nextUrl;
   const matches = (route: string) => pathname === route || pathname.startsWith(`${route}/`);
   const isProtectedRoute = protectedRoutes.some(matches);
+
+  // Kaika+ pas encore en vente : sa page n'existe pas (comme sur le mobile).
+  if (!KAIKA_PLUS_OFFERED && matches("/kaika-plus")) {
+    return NextResponse.redirect(new URL("/dashboard", origin));
+  }
 
   let supabaseResponse = NextResponse.next({
     request,

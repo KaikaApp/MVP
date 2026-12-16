@@ -7,6 +7,13 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { spatialDefault, spatialFast, effectsDefault } from "@/components/m3";
 
+/**
+ * Formats acceptés par le bucket fable-covers (allowed_mime_types, migration
+ * 20261217100700_low_severity_fixes) : le serveur refuse tout le reste, GIF
+ * et SVG compris.
+ */
+const COVER_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+
 interface ImageUploadProps {
   value?: string;
   onChange: (url: string | undefined) => void;
@@ -21,8 +28,8 @@ export function ImageUpload({ value, onChange, className }: ImageUploadProps) {
 
   const handleUpload = useCallback(async (file: File) => {
     // Validation
-    if (!file.type.startsWith("image/")) {
-      setError("Le fichier doit être une image");
+    if (!COVER_MIME_TYPES.includes(file.type)) {
+      setError("L'image doit être au format JPG, PNG, WebP ou HEIC");
       return;
     }
 
@@ -130,7 +137,7 @@ export function ImageUpload({ value, onChange, className }: ImageUploadProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept={COVER_MIME_TYPES.join(",")}
         onChange={handleFileSelect}
         className="hidden"
         aria-hidden="true"

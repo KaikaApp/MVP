@@ -35,11 +35,13 @@ En créant un compte ou en utilisant Kaika, vous acceptez sans réserve les pré
     title: "Description du service",
     content: `Kaika est une application d'écriture émotionnelle qui permet aux utilisateurs de :
 
-• Tenir un journal personnel
-• Suivre leurs émotions et leur bien-être
-• Organiser leurs écrits en chapitres
-• Partager des moments d'écriture avec leurs proches (fonctionnalité "Écriture à deux")
-• Accéder à une bibliothèque de textes inspirants
+• Tenir un journal personnel et noter leur humeur
+• Ranger leurs écrits dans des classeurs
+• Raconter leur histoire, question par question (Mode Story)
+• Écrire chaque jour avec un proche (Complice)
+• Échanger avec Emma, une compagne d'écriture qui s'appuie sur l'intelligence artificielle
+• Lire et publier des fables, signées ou anonymes
+• Demander ou offrir un temps d'écoute entre utilisateurs (SOS)
 
 Le service est accessible via le web et les applications mobiles (iOS et Android).`
   },
@@ -86,24 +88,11 @@ L'utilisation de Kaika ne vous confère aucun droit de propriété intellectuell
     id: "abonnement",
     icon: RefreshCw,
     title: "Abonnements et paiements",
-    content: `Kaika propose une version gratuite et une version Premium payante.
+    content: `Kaika est gratuit. Aucun abonnement ni achat n'est vendu pour l'instant, ni dans l'application ni sur le site.
 
-**Version gratuite :**
-• Écriture illimitée
-• Journal personnel
-• Suivi d'humeur basique
-• Synchronisation cloud
+Un abonnement optionnel, Kaika+, pourra être proposé plus tard pour ouvrir des contenus en plus. Il ne sera vendu que dans l'application mobile, via l'App Store ou Google Play, qui géreront le paiement.
 
-**Version Premium (9€/mois) :**
-• Toutes les fonctionnalités gratuites
-• Chapitres de vie illimités
-• Écriture à deux
-• Statistiques émotionnelles avancées
-• Thèmes exclusifs
-• Export PDF & ePub
-• Support prioritaire
-
-Les abonnements sont renouvelés automatiquement. Vous pouvez annuler à tout moment depuis les paramètres de votre compte. L'annulation prend effet à la fin de la période en cours.`
+Avant son lancement, cette section sera mise à jour pour décrire ce que l'abonnement contient, son prix, sa durée, son renouvellement et la façon de le résilier. Rien ne vous sera facturé sans votre accord au moment de l'achat.`
   },
   {
     id: "limitation",
@@ -191,7 +180,7 @@ export default function TermsPage() {
           ]}
         />
 
-        <LastUpdated />
+        <LastUpdated date="16 décembre 2026" />
       </div>
     </SubpageShell>
   );

@@ -10,17 +10,16 @@ import {
   FileText,
   Download,
 } from "lucide-react";
-import { TreeOfLife } from "./illustrations/TreeOfLife";
-import { NotebookIllustration } from "./illustrations/NotebookIllustration";
+import { PhoneFrame } from "./AppPhone";
+import { PhoneWindow } from "./PhoneWindow";
+import { BindersScreen, StoryScreen } from "./PhoneScreens";
 import {
   Card,
-  MorphShape,
   SectionHeader,
   ShapeIcon,
   effectsDefault,
   inViewOnce,
   spatialDefault,
-  spatialSlow,
 } from "./m3";
 
 function FeatureRow({
@@ -87,28 +86,16 @@ export function WritingSection() {
                 </div>
               </div>
 
-              <div className="relative mb-6 flex h-44 items-center justify-center overflow-hidden rounded-m3-xl bg-m3-surface-container-lowest">
-                <MorphShape
-                  cycle={["cookie6", "pentagon", "cookie9"]}
-                  interval={3800}
-                  spin={30}
-                  className="absolute h-40 w-40 text-m3-primary-container"
-                />
-                <motion.div
-                  className="relative"
-                  initial={{ y: 30, rotate: -8, opacity: 0 }}
-                  whileInView={{ y: 0, rotate: 0, opacity: 1 }}
-                  viewport={inViewOnce}
-                  transition={{ ...spatialSlow, opacity: effectsDefault, delay: 0.2 }}
-                >
-                  <NotebookIllustration variant="stack" className="h-28 w-36" />
-                </motion.div>
-              </div>
+              <PhoneWindow shapes={["cookie6", "pentagon", "cookie9"]} shapeClassName="text-m3-primary-container">
+                <PhoneFrame tab={1}>
+                  <BindersScreen />
+                </PhoneFrame>
+              </PhoneWindow>
 
               <ul className="mt-auto space-y-2">
                 {[
                   { icon: BookOpen, text: "Livres personnalisés avec couvertures uniques" },
-                  { icon: FolderOpen, text: "Intercalaires pour structurer vos pensées" },
+                  { icon: FolderOpen, text: "Sous-classeurs pour ranger vos écrits par thème" },
                   { icon: Search, text: "Recherche puissante dans tous vos écrits" },
                 ].map((item, i) => (
                   <FeatureRow key={item.text} {...item} index={i} tint="text-m3-primary" />
@@ -137,34 +124,22 @@ export function WritingSection() {
                 </div>
               </div>
 
-              <div className="relative mb-6 flex h-44 items-center justify-center overflow-hidden rounded-m3-xl bg-m3-surface-container-lowest">
-                <MorphShape
-                  cycle={["puffy", "clover4", "softBoom"]}
-                  interval={4100}
-                  spin={-30}
-                  className="absolute h-40 w-40 text-m3-secondary-container"
-                />
-                <motion.div
-                  className="relative origin-bottom"
-                  initial={{ scaleY: 0.4, opacity: 0 }}
-                  whileInView={{ scaleY: 1, opacity: 1 }}
-                  viewport={inViewOnce}
-                  transition={{ ...spatialSlow, opacity: effectsDefault, delay: 0.25 }}
-                >
-                  <TreeOfLife className="h-40 w-28" animated={false} />
-                </motion.div>
-              </div>
+              <PhoneWindow shapes={["puffy", "clover4", "softBoom"]} shapeClassName="text-m3-secondary-container">
+                <PhoneFrame screenClassName="bg-m3-night px-2.5 pt-9 text-m3-on-night sm:px-3 sm:pt-10">
+                  <StoryScreen />
+                </PhoneFrame>
+              </PhoneWindow>
 
               <p className="type-body-m mb-5 text-m3-on-surface-variant">
-                Explorez votre histoire personnelle à travers un dialogue guidé. Construisez votre
-                arbre de vie, branche par branche, en revisitant vos souvenirs avec douceur.
+                Racontez votre vie en répondant à des questions, période par période : enfance,
+                adolescence, jeune adulte, aujourd&apos;hui. Chaque réponse fait grandir votre arbre de vie.
               </p>
 
               <ul className="mt-auto space-y-2">
                 {[
-                  { icon: MessageCircle, text: "Dialogue guidé bienveillant" },
-                  { icon: FileText, text: "Synthèse narrative de votre parcours" },
-                  { icon: Download, text: "Export en PDF ou ePub" },
+                  { icon: MessageCircle, text: "24 questions, de l'enfance à aujourd'hui" },
+                  { icon: FileText, text: "Des pistes d'Emma quand vous bloquez" },
+                  { icon: Download, text: "Export de votre récit en PDF" },
                 ].map((item, i) => (
                   <FeatureRow key={item.text} {...item} index={i} tint="text-m3-secondary" />
                 ))}

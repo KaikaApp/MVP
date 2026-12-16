@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Palette } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { AtelierNav, AtelierPaperPicker, KaikaPlusBanner, StickerGallery } from "@/components/atelier";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 import { AmbiancePicker } from "@/components/ambiance/ambiance-picker";
 import { PageHeader, enterUp } from "@/components/m3";
 import { STICKERS } from "@/lib/atelier/catalog";
@@ -23,13 +24,15 @@ export default function AtelierPage() {
         shape="cookie9"
         tone="tertiary"
         title="Personnalisez votre espace"
-        subtitle="Débloquez des thèmes, stickers et ambiances"
+        subtitle={KAIKA_PLUS_OFFERED ? "Débloquez des thèmes, stickers et ambiances" : "Thèmes, stickers et ambiances, pour tous"}
       />
 
       <div className="space-y-10">
-        <motion.div {...enterUp(0.08)}>
-          <KaikaPlusBanner />
-        </motion.div>
+        {KAIKA_PLUS_OFFERED && (
+          <motion.div {...enterUp(0.08)}>
+            <KaikaPlusBanner />
+          </motion.div>
+        )}
 
         <motion.section {...enterUp(0.14)} aria-labelledby="atelier-papers">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

@@ -6,12 +6,16 @@
 import raw from "./kaidex_animals.json";
 import { parseKaidexCatalog, type KaidexAnimalDef, type KaidexRarity } from "./unlock";
 
-export const KAIDEX_ANIMALS: KaidexAnimalDef[] = parseKaidexCatalog(raw);
+/** Tout le catalogue, créatures masquées comprises (export des données). */
+export const KAIDEX_ALL_ANIMALS: KaidexAnimalDef[] = parseKaidexCatalog(raw);
+
+/** Créatures affichées dans l'animalerie. */
+export const KAIDEX_ANIMALS: KaidexAnimalDef[] = KAIDEX_ALL_ANIMALS.filter((a) => a.available);
 
 /**
  * Portraits disponibles. Les 4 créatures Kaika+ n'ont pas encore d'image
- * dans le dépôt mobile (le JSON les référence, le fichier manque) : elles
- * s'affichent avec leur emoji, comme le repli `errorBuilder` du mobile.
+ * dans le dépôt mobile : elles sont masquées (`"available": false`) jusqu'à
+ * l'arrivée de leur portrait.
  */
 const PORTRAITS = new Set([
   "abeille", "tortue", "chats-complices", "poussin", "mouton", "dragon-lilas", "lapin",
