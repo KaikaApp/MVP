@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { KaikaLogo } from "@/components/app/kaika-logo";
+import { StoreButtons } from "./StoreButtons";
 
 // Liens absolus (`/#…`) : le footer est aussi affiché sur les pages légales et contact.
 const footerLinks = {
@@ -34,6 +35,7 @@ export function SiteFooter() {
                 L&apos;application d&apos;écriture émotionnelle pour explorer votre monde intérieur
                 avec douceur et bienveillance.
               </p>
+              <StoreButtons size="s" align="start" className="mt-6" />
             </div>
 
             <div className="flex gap-16">

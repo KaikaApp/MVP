@@ -217,7 +217,7 @@ export function SiteHeader({ sections = [], activeSection = null, onSectionClick
                           key={item.id}
                           href={`#${item.id}`}
                           onClick={(e) => onSectionLink(e, item.id)}
-                          className={`state-layer relative flex h-10 items-center rounded-full px-4 type-label-l transition-colors duration-200 ${
+                          className={`state-layer relative flex h-10 items-center whitespace-nowrap rounded-full px-3 type-label-l transition-colors xl:px-4 duration-200 ${
                             isActive
                               ? "font-semibold text-m3-on-secondary-container"
                               : "text-m3-on-surface-variant hover:text-m3-on-surface"

@@ -34,6 +34,7 @@ import {
 import type { ShapeName } from "./m3/shapes";
 import { PhoneFrame, phoneReveal } from "./AppPhone";
 import { useSessionStatus } from "./site/session";
+import { StoreButtons } from "./site/StoreButtons";
 
 interface HeroSectionProps {
   onScrollToSection: (id: string) => void;
@@ -159,6 +160,12 @@ export function HeroSection({ onScrollToSection }: HeroSectionProps) {
             >
               Découvrir Kaika
             </Button>
+          </div>
+
+          {/* Apps mobiles : « Bientôt sur… » tant que les liens ne sont pas configurés */}
+          <div className="m3-fade-up mt-8" style={{ animationDelay: "560ms" }}>
+            <p className="type-label-m mb-3 text-m3-on-surface-variant">Aussi sur iPhone et Android</p>
+            <StoreButtons size="s" />
           </div>
         </div>
 

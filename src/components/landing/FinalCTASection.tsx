@@ -13,6 +13,7 @@ import {
   spatialSlow,
 } from "./m3";
 import { useSessionStatus } from "./site/session";
+import { StoreButtons } from "./site/StoreButtons";
 
 export function FinalCTASection() {
   const session = useSessionStatus();
@@ -23,7 +24,7 @@ export function FinalCTASection() {
   const rotateB = useTransform(scrollYProgress, [0, 1], [30, reduce ? 30 : -90]);
 
   return (
-    <section className="relative px-2 py-6 sm:px-4">
+    <section id="telecharger" className="scroll-mt-nav relative px-2 py-6 sm:px-4">
       <motion.div
         ref={ref}
         className="relative overflow-hidden rounded-m3-xxl bg-m3-primary-container px-5 py-20 text-center text-m3-on-primary-container sm:px-8 md:py-28"
@@ -122,6 +123,17 @@ export function FinalCTASection() {
             <Button href="/contact" variant="text" size="l" icon={HelpCircle}>
               Une question ?
             </Button>
+          </motion.div>
+
+          <motion.div
+            className="mb-10"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={inViewOnce}
+            transition={{ y: { ...spatialSlow, delay: 0.5 }, opacity: { ...effectsSlow, delay: 0.5 } }}
+          >
+            <p className="type-title-s mb-4">Ou téléchargez l&apos;app sur votre téléphone</p>
+            <StoreButtons />
           </motion.div>
 
           <Chip tone="primary" className="bg-m3-surface-container-lowest/60">
