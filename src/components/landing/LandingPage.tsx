@@ -31,6 +31,7 @@ const navItems = [
   { id: "complice", label: "Complice" },
   { id: "support", label: "Soutien" },
   { id: "security", label: "Sécurité" },
+  { id: "telecharger", label: "L'app" },
 ];
 
 export function LandingPage() {
