@@ -5,8 +5,11 @@ import {
   SOS_CHARTER_VERSION,
   SOS_MESSAGE_COLUMNS,
   SOS_ROOM_COLUMNS,
+  inheritRole,
   secondsLeft,
   sosErrorMessage,
+  toSOSMessage,
+  toSOSRoom,
   type SOSIntent,
   type SOSListener,
   type SOSMessage,
@@ -19,7 +22,15 @@ import { blockAuthorOf, isUniqueViolation } from "@/lib/shared/moderation";
 // Même modèle que le mobile (sos_repository.dart) ; atouts du web conservés :
 // temps réel (sos_rooms, sos_messages), notation (sos_room_ratings),
 // signalement (sos_reports) et blocage (block_author_of 'sos_room').
+//
+// Anonymat : ce fichier ne lit ni n'envoie jamais owner_id ni listener_id
+// pour sos_rooms et sos_messages. Les salons et les messages passent par
+// sos_my_room, sos_waiting_requests et sos_room_messages, qui donnent le
+// rôle de l'utilisateur (my_role, is_mine) ; le serveur remplit owner_id et
+// author_role à l'insertion (migration 20261217100000).
 // ============================================
+
+type SupabaseBrowserClient = ReturnType<typeof createClient>;
 
 export type SOSView = "home" | "waiting" | "room" | "ended";
 
@@ -106,15 +117,9 @@ export const useSOSStore = create<SOSState>((set, get) => ({
       return;
     }
 
-    const [roomRes, listenerRes, suspensionRes] = await Promise.all([
-      supabase
-        .from("sos_rooms")
-        .select(SOS_ROOM_COLUMNS)
-        .or(`owner_id.eq.${user.id},listener_id.eq.${user.id}`)
-        .neq("status", "closed")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+    const [initialRoom, listenerRes, suspensionRes] = await Promise.all([
+      // Mon salon en cours, comme demandeur ou comme écoutant.
+      fetchMyRoom(supabase, null),
       supabase
         .from("sos_listeners")
         .select("charter_accepted_at, is_available, charter_version")
@@ -123,7 +128,7 @@ export const useSOSStore = create<SOSState>((set, get) => ({
       supabase.from("sos_suspensions").select("suspended_until").eq("user_id", user.id).maybeSingle(),
     ]);
 
-    let room = (roomRes.data as SOSRoom | null) ?? null;
+    let room = initialRoom;
     // Un échange actif dont les 30 minutes sont écoulées est fermé.
     if (room && room.status === "active" && secondsLeft(room) === 0) {
       await supabase.rpc("close_sos_room", { p_room: room.id });
@@ -149,16 +154,18 @@ export const useSOSStore = create<SOSState>((set, get) => ({
     const { userId } = get();
     if (!userId) return false;
     set({ busy: true, error: null });
+    // owner_id est rempli par le serveur (auth.uid()).
     const { data, error } = await createClient()
       .from("sos_rooms")
-      .insert({ owner_id: userId, intent, status: "waiting" })
+      .insert({ intent, status: "waiting" })
       .select(SOS_ROOM_COLUMNS)
       .single();
-    if (error || !data) {
+    const room = toSOSRoom(data, "requester");
+    if (error || !room) {
       set({ busy: false, error: sosErrorMessage(error) });
       return false;
     }
-    set({ busy: false, room: data as SOSRoom, view: "waiting", messages: [] });
+    set({ busy: false, room, view: "waiting", messages: [] });
     return true;
   },
 
@@ -175,16 +182,18 @@ export const useSOSStore = create<SOSState>((set, get) => ({
     const { room, userId } = get();
     const text = content.trim();
     if (!room || !userId || !text) return false;
+    // owner_id et author_role sont remplis par le serveur.
     const { data, error } = await createClient()
       .from("sos_messages")
-      .insert({ room_id: room.id, owner_id: userId, content: text })
+      .insert({ room_id: room.id, content: text })
       .select(SOS_MESSAGE_COLUMNS)
       .single();
     if (error || !data) {
       set({ error: sosErrorMessage(error) });
       return false;
     }
-    appendMessage(data as SOSMessage);
+    const message = toSOSMessage({ ...data, is_mine: true }, room.my_role);
+    if (message) appendMessage(message);
     return true;
   },
 
@@ -304,15 +313,12 @@ export const useSOSStore = create<SOSState>((set, get) => ({
   fetchWaitingRequests: async () => {
     const { userId } = get();
     if (!userId) return;
-    // La RLS ne montre les demandes en attente qu'aux écoutants engagés, et
-    // jamais celles d'une personne bloquée (dans un sens ou dans l'autre).
-    const { data } = await createClient()
-      .from("sos_rooms")
-      .select(SOS_ROOM_COLUMNS)
-      .eq("status", "waiting")
-      .neq("owner_id", userId)
-      .order("created_at", { ascending: true });
-    set({ waitingRequests: (data ?? []) as SOSRoom[] });
+    // Le serveur ne montre les demandes en attente qu'aux écoutants engagés,
+    // jamais les siennes ni celles d'une personne bloquée (dans un sens ou
+    // dans l'autre).
+    const { data, error } = await createClient().rpc("sos_waiting_requests");
+    if (error) return;
+    set({ waitingRequests: toSOSRooms(data) });
   },
 
   claimRoom: async (roomId) => {
@@ -324,8 +330,13 @@ export const useSOSStore = create<SOSState>((set, get) => ({
       await get().fetchWaitingRequests();
       return false;
     }
-    const { data } = await supabase.from("sos_rooms").select(SOS_ROOM_COLUMNS).eq("id", roomId).single();
-    set({ busy: false, room: data as SOSRoom, view: "room", messages: [], waitingRequests: [] });
+    const room = await fetchMyRoom(supabase, roomId);
+    if (!room) {
+      set({ busy: false, error: "Cette demande n'existe plus." });
+      await get().fetchWaitingRequests();
+      return false;
+    }
+    set({ busy: false, room, view: "room", messages: [], waitingRequests: [] });
     await loadMessages(roomId);
     return true;
   },
@@ -340,9 +351,11 @@ export const useSOSStore = create<SOSState>((set, get) => ({
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "sos_rooms", filter: `id=eq.${room.id}` },
         (payload) => {
-          const updated = payload.new as SOSRoom;
           const current = get().room;
-          if (!current || current.id !== updated.id) return;
+          const received = toSOSRoom(payload.new);
+          if (!current || !received || current.id !== received.id) return;
+          // La ligne du temps réel ne porte pas my_role : on garde le rôle connu.
+          const updated = inheritRole(received, current);
           if (updated.status === "closed") {
             set({ endedRoom: updated, room: null, view: "ended" });
           } else {
@@ -356,7 +369,10 @@ export const useSOSStore = create<SOSState>((set, get) => ({
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "sos_messages", filter: `room_id=eq.${room.id}` },
-        (payload) => appendMessage(payload.new as SOSMessage)
+        (payload) => {
+          const message = toSOSMessage(payload.new, get().room?.my_role ?? null);
+          if (message) appendMessage(message);
+        }
       )
       .subscribe();
     return () => {
@@ -389,12 +405,25 @@ function appendMessage(message: SOSMessage) {
 }
 
 async function loadMessages(roomId: string) {
-  const { data } = await createClient()
-    .from("sos_messages")
-    .select(SOS_MESSAGE_COLUMNS)
-    .eq("room_id", roomId)
-    .order("created_at", { ascending: true });
-  if (useSOSStore.getState().room?.id === roomId) {
-    useSOSStore.setState({ messages: (data ?? []) as SOSMessage[] });
-  }
+  const { data, error } = await createClient().rpc("sos_room_messages", { p_room: roomId });
+  if (error) return;
+  const room = useSOSStore.getState().room;
+  if (room?.id !== roomId) return;
+  const rows: unknown[] = Array.isArray(data) ? data : [];
+  const messages = rows
+    .map((row) => toSOSMessage(row, room.my_role))
+    .filter((m): m is SOSMessage => m !== null);
+  useSOSStore.setState({ messages });
+}
+
+/** Un salon dont je suis participant : le salon en cours (null) ou un salon précis, clos compris. */
+async function fetchMyRoom(supabase: SupabaseBrowserClient, roomId: string | null): Promise<SOSRoom | null> {
+  const { data, error } = await supabase.rpc("sos_my_room", { p_room: roomId });
+  if (error) return null;
+  return toSOSRooms(data)[0] ?? null;
+}
+
+function toSOSRooms(data: unknown): SOSRoom[] {
+  const rows: unknown[] = Array.isArray(data) ? data : [];
+  return rows.map((row) => toSOSRoom(row)).filter((r): r is SOSRoom => r !== null);
 }

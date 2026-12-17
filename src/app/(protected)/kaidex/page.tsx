@@ -38,6 +38,7 @@ import {
 import { useEscapeKey } from "@/lib/hooks/use-escape-key";
 import { normalizeSearch } from "@/lib/notes/search";
 import { AFFINITY_LABELS, KAIDEX_ANIMALS, RARITY_LABELS, RARITY_ORDER } from "@/lib/kaidex/catalog";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 import { useKaidex, useKaidexCompanions, useKaidexStats } from "@/lib/kaidex/use-kaidex";
 import { ruleProgress, type KaidexAnimalDef, type KaidexCreatureState, type KaidexRarity } from "@/lib/kaidex/unlock";
 
@@ -173,7 +174,7 @@ export default function KaidexPage() {
               </div>
               <WavyProgress value={view.progress.ratio} label={`${percent} % de l'animalerie découverte`} />
               <p className="mt-2 type-label-m text-m3-on-surface-variant">{percent} % complété</p>
-              {!view.isPremium && (
+              {!view.isPremium && PREMIUM_COUNT > 0 && (
                 <Link
                   href="/kaika-plus"
                   className="state-layer mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-m3-tertiary-container px-4 type-label-l text-m3-on-tertiary-container"
@@ -355,9 +356,11 @@ export default function KaidexPage() {
                   </motion.li>
                 ))}
               </ul>
-              <p className="type-body-s italic">
-                Les créatures Kaika+ s&apos;enregistrent pour tout le monde : l&apos;abonnement les révèle.
-              </p>
+              {KAIKA_PLUS_OFFERED && PREMIUM_COUNT > 0 && (
+                <p className="type-body-s italic">
+                  Les créatures Kaika+ s&apos;enregistrent pour tout le monde : l&apos;abonnement les révèle.
+                </p>
+              )}
             </div>
             <Button size="lg" onClick={() => setShowHelp(false)} className="mt-6 w-full">
               J&apos;ai compris

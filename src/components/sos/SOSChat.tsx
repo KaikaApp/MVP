@@ -2,7 +2,8 @@
 
 /**
  * Échange SOS de 30 minutes, en temps réel (sos_messages, sos_rooms).
- * Anonyme : aucun prénom n'est affiché.
+ * Anonyme : le site ne connaît que les rôles (my_role du salon, is_mine de
+ * chaque message), jamais l'identifiant de l'autre personne.
  */
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +16,7 @@ import { useSOSStore } from "@/lib/stores/sos";
 import {
   SOS_MESSAGE_MAX_LENGTH,
   formatCountdown,
+  iAmRequester,
   intentEmoji,
   intentLabel,
   secondsLeft,
@@ -26,7 +28,6 @@ import { SOSBreathingButton } from "./SOSSupport";
 export function SOSChat() {
   const {
     room,
-    userId,
     messages,
     busy,
     error,
@@ -71,7 +72,7 @@ export function SOSChat() {
   }, [error]);
 
   if (!room) return null;
-  const isOwner = room.owner_id === userId;
+  const isOwner = iAmRequester(room);
 
   const handleSend = async () => {
     if (!draft.trim()) return;
@@ -174,7 +175,7 @@ export function SOSChat() {
             : "Écoutez sans juger. En cas de danger, orientez vers le 3114 ou le 15."}
         </p>
         {messages.map((m) => {
-          const mine = m.owner_id === userId;
+          const mine = m.is_mine;
           return (
             <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
               <p

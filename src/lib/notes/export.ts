@@ -16,7 +16,7 @@ import {
   type NoteRow,
 } from "@/lib/notes/model";
 import { resolveRichContent } from "@/lib/notes/rich";
-import { KAIDEX_ANIMALS } from "@/lib/kaidex/catalog";
+import { KAIDEX_ALL_ANIMALS } from "@/lib/kaidex/catalog";
 import { fetchCompanions } from "@/lib/kaidex/repository";
 import { animalerieExport, buildCollection, kaidexStatsFromNotes, type KaidexCompanionRow } from "@/lib/kaidex/unlock";
 
@@ -283,7 +283,7 @@ export async function collectPortableExport(supabase: SupabaseClient, ownerId: s
     }))
   );
   // Le mérite s'exporte même pour une créature Kaika+ close à l'affichage.
-  const animalerie = animalerieExport(ownerId, buildCollection(KAIDEX_ANIMALS, kaidexStats, companions, { isPremium: true }));
+  const animalerie = animalerieExport(ownerId, buildCollection(KAIDEX_ALL_ANIMALS, kaidexStats, companions, { isPremium: true }));
 
   return {
     format: 1,

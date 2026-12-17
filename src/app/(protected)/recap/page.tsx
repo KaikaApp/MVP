@@ -14,6 +14,7 @@ import { Button } from "@/components/m3/ui/button";
 import { PageHeader, ShapeBadge, Skeleton, StatTile, enterUp } from "@/components/m3";
 import { useNotesStore } from "@/lib/stores/notes";
 import { usePremium } from "@/lib/shared/use-premium";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 import { createClient } from "@/lib/supabase/client";
 import { detectCrisis } from "@/lib/shared/crisis";
 import { emotionInfo } from "@/lib/notes/model";
@@ -178,13 +179,14 @@ type InsightsState = { phase: "idle" | "loading" | "done"; data: EmotionalInsigh
  * détectée avant tout appel, et le silence remplace un message d'erreur.
  */
 function MonthInsights() {
-  const { isPremium, loaded: premiumLoaded } = usePremium();
+  // Vrai abonnement : `emma-insights` le vérifie côté serveur.
+  const { hasKaikaPlus, loaded: premiumLoaded } = usePremium();
   const notes = useNotesStore((s) => s.notes);
   const loaded = useNotesStore((s) => s.loaded);
   const [state, setState] = useState<InsightsState>({ phase: "idle", data: EMPTY_INSIGHTS });
 
   useEffect(() => {
-    if (!premiumLoaded || !isPremium || !loaded || state.phase !== "idle") return;
+    if (!premiumLoaded || !hasKaikaPlus || !loaded || state.phase !== "idle") return;
     const excerpt = buildInsightsExcerpt(notes);
     let cancelled = false;
     const finish = (data: EmotionalInsights) => {
@@ -204,11 +206,13 @@ function MonthInsights() {
     return () => {
       cancelled = true;
     };
-  }, [premiumLoaded, isPremium, loaded, notes, state.phase]);
+  }, [premiumLoaded, hasKaikaPlus, loaded, notes, state.phase]);
 
   if (!premiumLoaded) return null;
 
-  if (!isPremium) {
+  if (!hasKaikaPlus) {
+    // Kaika+ pas encore en vente : pas de relecture, et rien à proposer.
+    if (!KAIKA_PLUS_OFFERED) return null;
     return (
       <motion.section {...enterUp(0.26)} className="flex items-start gap-4 rounded-[28px] bg-m3-surface-container p-5">
         <ShapeBadge shape="cookie9" tone="tertiary" className="h-12 w-12 shrink-0">

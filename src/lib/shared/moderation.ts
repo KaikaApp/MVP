@@ -221,7 +221,9 @@ export async function blockAuthorOf(
 export async function countCommunityBlocks(supabase: SupabaseClient): Promise<number> {
   const { data, error } = await supabase.rpc("community_block_counts");
   if (error) throw error;
-  return data.blocked_people + data.hidden_fables;
+  // hidden_answers : réponses anonymes masquées (absent avant la migration
+  // 20261216180000).
+  return data.blocked_people + data.hidden_fables + (data.hidden_answers ?? 0);
 }
 
 export async function clearCommunityBlocks(supabase: SupabaseClient): Promise<void> {

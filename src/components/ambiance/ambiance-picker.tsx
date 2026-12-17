@@ -14,6 +14,7 @@ import { FREE_AMBIANCES, PREMIUM_AMBIANCES, type SoundAmbiance } from "@/lib/amb
 import { canPlayAmbiance, useAmbiancePlayer } from "@/lib/ambiance/player";
 import { useAmbiancePrefs } from "@/lib/ambiance/prefs";
 import { usePremium } from "@/lib/shared/use-premium";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 import { SleepTimerChips } from "./now-playing-bar";
 
 export function AmbiancePicker() {
@@ -77,15 +78,22 @@ export function AmbiancePicker() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{FREE_AMBIANCES.map(card)}</div>
-      <div>
-        <p className="mb-2 flex items-center gap-2 type-title-s text-m3-on-surface">
-          <Crown className="h-4 w-4 text-m3-tertiary" aria-hidden="true" />
-          Kaika+
-          {!isPremium && <span className="type-body-s text-m3-on-surface-variant">· cinq ambiances de plus</span>}
-        </p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{PREMIUM_AMBIANCES.map(card)}</div>
-      </div>
+      {KAIKA_PLUS_OFFERED ? (
+        <>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{FREE_AMBIANCES.map(card)}</div>
+          <div>
+            <p className="mb-2 flex items-center gap-2 type-title-s text-m3-on-surface">
+              <Crown className="h-4 w-4 text-m3-tertiary" aria-hidden="true" />
+              Kaika+
+              {!isPremium && <span className="type-body-s text-m3-on-surface-variant">· cinq ambiances de plus</span>}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{PREMIUM_AMBIANCES.map(card)}</div>
+          </div>
+        </>
+      ) : (
+        // Kaika+ pas encore en vente : toutes les ambiances, sans groupe à part.
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{[...FREE_AMBIANCES, ...PREMIUM_AMBIANCES].map(card)}</div>
+      )}
 
       <div className="grid gap-3 rounded-[24px] bg-m3-surface-container-low p-4 sm:grid-cols-2">
         <div>

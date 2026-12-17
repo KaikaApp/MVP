@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LayoutGroup, motion } from "framer-motion";
 import { Palette, Sticker, Package, Crown, Check } from "lucide-react";
+import { KAIKA_PLUS_OFFERED } from "@/lib/shared/premium-status";
 import {
   Button,
   Card,
@@ -219,37 +220,39 @@ export function AtelierSection() {
             </Card>
           </div>
 
-          {/* Kaika+ */}
-          <motion.div
-            className="relative mx-auto mt-6 max-w-3xl overflow-hidden rounded-m3-xxl bg-m3-night p-6 text-m3-on-night sm:p-7"
-            initial={{ opacity: 0, y: 40, scale: 0.94 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={inViewOnce}
-            transition={{ ...spatialSlow, opacity: effectsSlow }}
-          >
-            <MorphShape
-              cycle={["verySunny", "burst", "sunny"]}
-              interval={2600}
-              spin={30}
-              className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 text-gold-400/15"
-            />
-            <div className="relative flex flex-wrap items-center justify-between gap-5">
-              <div className="flex items-center gap-4">
-                <MorphShape shape="sunny" className="h-14 w-14 shrink-0 text-gold-300" rotate={15}>
-                  <Crown className="h-6 w-6 text-[#5c4012]" aria-hidden="true" />
-                </MorphShape>
-                <div>
-                  <h3 className="type-headline-s">Kaika+</h3>
-                  <p className="type-body-m text-m3-night-variant">
-                    Tous les papiers, stickers et ambiances sonores, et 4 créatures du Kaidex
-                  </p>
+          {/* Kaika+, seulement quand l'abonnement est en vente */}
+          {KAIKA_PLUS_OFFERED && (
+            <motion.div
+              className="relative mx-auto mt-6 max-w-3xl overflow-hidden rounded-m3-xxl bg-m3-night p-6 text-m3-on-night sm:p-7"
+              initial={{ opacity: 0, y: 40, scale: 0.94 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={inViewOnce}
+              transition={{ ...spatialSlow, opacity: effectsSlow }}
+            >
+              <MorphShape
+                cycle={["verySunny", "burst", "sunny"]}
+                interval={2600}
+                spin={30}
+                className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 text-gold-400/15"
+              />
+              <div className="relative flex flex-wrap items-center justify-between gap-5">
+                <div className="flex items-center gap-4">
+                  <MorphShape shape="sunny" className="h-14 w-14 shrink-0 text-gold-300" rotate={15}>
+                    <Crown className="h-6 w-6 text-[#5c4012]" aria-hidden="true" />
+                  </MorphShape>
+                  <div>
+                    <h3 className="type-headline-s">Kaika+</h3>
+                    <p className="type-body-m text-m3-night-variant">
+                      Tous les papiers, stickers et ambiances sonores, et 4 créatures du Kaidex
+                    </p>
+                  </div>
                 </div>
+                <Button href="/auth/register" variant="inverse" size="m">
+                  Découvrir
+                </Button>
               </div>
-              <Button href="/auth/register" variant="inverse" size="m">
-                Découvrir
-              </Button>
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
         </div>
       </div>
     </section>

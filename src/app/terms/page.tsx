@@ -88,21 +88,11 @@ L'utilisation de Kaika ne vous confère aucun droit de propriété intellectuell
     id: "abonnement",
     icon: RefreshCw,
     title: "Abonnements et paiements",
-    content: `Kaika est gratuit. Un abonnement optionnel, Kaika+, ouvre des contenus en plus.
+    content: `Kaika est gratuit. Aucun abonnement ni achat n'est vendu pour l'instant, ni dans l'application ni sur le site.
 
-Version gratuite :
-• Toutes les fonctionnalités de Kaika, hors contenus réservés à Kaika+
+Un abonnement optionnel, Kaika+, pourra être proposé plus tard pour ouvrir des contenus en plus. Il ne sera vendu que dans l'application mobile, via l'App Store ou Google Play, qui géreront le paiement.
 
-Kaika+ :
-• Thèmes de papier premium (collections Saisons et Nuit étoilée)
-• Ambiances sonores supplémentaires
-• Stickers exclusifs
-• Quatre créatures rares dans le Kaidex
-• « Le mois écoulé » : Emma relit vos trente derniers jours
-
-Kaika+ s'achète dans l'application mobile, via l'App Store ou Google Play. Le prix et la durée de chaque offre sont affichés avant l'achat, et le paiement est géré par le store.
-
-L'abonnement se renouvelle automatiquement jusqu'à résiliation. Vous pouvez le résilier à tout moment depuis votre compte App Store ou Google Play. La résiliation prend effet à la fin de la période en cours.`
+Avant son lancement, cette section sera mise à jour pour décrire ce que l'abonnement contient, son prix, sa durée, son renouvellement et la façon de le résilier. Rien ne vous sera facturé sans votre accord au moment de l'achat.`
   },
   {
     id: "limitation",

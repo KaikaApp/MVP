@@ -47,7 +47,7 @@ const rarityStyle: Record<string, string> = {
 const steps = [
   { icon: "✍️", text: "Écrivez régulièrement pour progresser" },
   { icon: "🎁", text: "Débloquez des créatures à chaque palier" },
-  { icon: "✨", text: "4 créatures sont réservées à Kaika+" },
+  { icon: "✨", text: `${KAIDEX_ANIMALS.length} créatures à découvrir, de Commun à Légendaire` },
   { icon: "🏆", text: "Chaque créature symbolise une émotion explorée" },
 ];
 
