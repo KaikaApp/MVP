@@ -34,13 +34,13 @@ import {
   Share,
   SlidersHorizontal,
   Smile,
-  Sparkles,
   Type,
   User,
   Users,
   Wind,
   Baby,
   type LucideIcon,
+  Feather,
 } from "lucide-react";
 import { MorphShape, effectsDefault, spatialDefault, spatialSlow, inViewOnce } from "./m3";
 import { phoneReveal } from "./AppPhone";
@@ -355,7 +355,7 @@ export function StoryScreen() {
               </p>
               <p className="mt-0.5 text-[5.5px] text-m3-on-night/60">142 mots</p>
             </div>
-            <Sparkles className="h-2.5 w-2.5 shrink-0" style={{ color: GOLD }} />
+            <Feather className="h-2.5 w-2.5 shrink-0" style={{ color: GOLD }} />
           </div>
           <div className="flex items-center gap-1.5 rounded-xl bg-m3-on-night/[0.07] p-2">
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-m3-on-night/10">

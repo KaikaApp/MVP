@@ -27,7 +27,7 @@ import {
   FileText,
   Loader2,
   PenLine,
-  Sparkles,
+  MessageCircleQuestion,
 } from "lucide-react";
 import { MorphShape, enterUp, spatialFast, type ShapeName } from "@/components/m3";
 import { Button } from "@/components/m3/ui/button";
@@ -553,12 +553,12 @@ function QuestionCard({
                     disabled={asking}
                     className="border-m3-on-night/20 text-m3-on-night hover:bg-m3-on-night/5"
                   >
-                    {asking ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+                    {asking ? <Loader2 className="animate-spin" aria-hidden="true" /> : <MessageCircleQuestion aria-hidden="true" />}
                     Une question pour aller plus loin
                   </Button>
                   {suggestion && (
                     <div className="flex items-start gap-2 rounded-[16px] bg-m3-on-night/[0.08] p-3 type-body-m text-m3-on-night">
-                      <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <MessageCircleQuestion className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                       <p className="flex-1">{suggestion}</p>
                       <button
                         type="button"
