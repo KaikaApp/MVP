@@ -31,7 +31,7 @@ import {
   CalendarDays,
   FolderOpen,
   BarChart3,
-  Sparkles,
+  Quote,
 } from "lucide-react";
 import { isFeatureEnabled, Feature } from "@/lib/feature-flags";
 import { effectsSlow, spatialSlow } from "@/components/m3";
@@ -112,7 +112,7 @@ const allQuickActions: QuickAction[] = [
   },
   {
     href: "/mot-du-jour",
-    icon: <Sparkles className="w-5 h-5" />,
+    icon: <Quote className="w-5 h-5" />,
     title: "Le mot du jour",
     description: "Un mot à glisser",
     color: "gold",

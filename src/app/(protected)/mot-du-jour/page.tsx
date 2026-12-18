@@ -8,7 +8,7 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Check, Flame, PenLine, Sparkles } from "lucide-react";
+import { Check, Flame, PenLine, Quote } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { Button } from "@/components/m3/ui/button";
 import { MorphShape, PageHeader, ShapeBadge, Skeleton, enterUp, spatialDefault } from "@/components/m3";
@@ -33,7 +33,7 @@ export default function MotDuJourPage() {
   return (
     <AnimatedPage>
       <PageHeader
-        icon={<Sparkles className="h-7 w-7" aria-hidden="true" />}
+        icon={<Quote className="h-7 w-7" aria-hidden="true" />}
         shape="cookie6"
         tone="tertiary"
         title="Le mot du jour"
