@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { CalendarDays, Clock, Flame, Heart, Images, LifeBuoy, PenLine, Sparkles, TrendingUp, Type } from "lucide-react";
+import { CalendarDays, Clock, Flame, Heart, Images, LifeBuoy, PenLine, TrendingUp, Type, Feather, CalendarRange } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { Button } from "@/components/m3/ui/button";
 import { PageHeader, ShapeBadge, Skeleton, StatTile, enterUp } from "@/components/m3";
@@ -77,7 +77,7 @@ export default function RecapPage() {
             <motion.section {...enterUp(0.05)} className="rounded-[28px] bg-m3-surface-container-low p-8 text-center">
               <div className="mx-auto mb-4 w-fit">
                 <ShapeBadge shape="cookie9" tone="secondary" className="h-16 w-16">
-                  <Sparkles className="h-7 w-7" aria-hidden="true" />
+                  <Feather className="h-7 w-7" aria-hidden="true" />
                 </ShapeBadge>
               </div>
               <h2 className="mb-2 type-headline-s text-m3-on-surface">Une semaine silencieuse</h2>
@@ -216,7 +216,7 @@ function MonthInsights() {
     return (
       <motion.section {...enterUp(0.26)} className="flex items-start gap-4 rounded-[28px] bg-m3-surface-container p-5">
         <ShapeBadge shape="cookie9" tone="tertiary" className="h-12 w-12 shrink-0">
-          <Sparkles className="h-5 w-5" aria-hidden="true" />
+          <CalendarRange className="h-5 w-5" aria-hidden="true" />
         </ShapeBadge>
         <div>
           <h2 className="type-title-m text-m3-on-surface">Le mois écoulé</h2>

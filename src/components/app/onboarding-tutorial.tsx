@@ -10,7 +10,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Sparkles,
   PenLine,
   Sun,
   Layers3,
@@ -19,6 +18,7 @@ import {
   ChevronRight,
   ChevronLeft,
   X,
+  ArrowRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { KaikaLogo } from "@/components/app/kaika-logo";
@@ -369,8 +369,8 @@ export function OnboardingTutorial({ open, onClose }: OnboardingTutorialProps) {
                 >
                   {isLastStep ? (
                     <>
-                      <Sparkles className="w-4 h-4" />
                       Commencer
+                      <ArrowRight className="w-4 h-4" />
                     </>
                   ) : (
                     <>

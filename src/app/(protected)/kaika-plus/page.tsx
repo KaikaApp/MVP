@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { AudioLines, Cat, CheckCircle2, Crown, Palette, Smartphone, Sparkles, Wand2 } from "lucide-react";
+import { AudioLines, Cat, CheckCircle2, Crown, Palette, Smartphone, Sticker, CalendarRange } from "lucide-react";
 import { AnimatedPage } from "@/components/app/animated-page";
 import { Button } from "@/components/m3/ui/button";
 import { MorphShape, ShapeBadge, Skeleton, enterUp, type ShapeTone } from "@/components/m3";
@@ -18,9 +18,9 @@ import { storeLabel } from "@/lib/shared/premium-status";
 const BENEFITS: { icon: typeof Palette; title: string; subtitle: string; tone: ShapeTone; shape: ShapeName; href: string }[] = [
   { icon: Palette, title: "Thèmes premium", subtitle: "Personnalisez votre espace d'écriture", tone: "primary", shape: "cookie9", href: "/atelier/themes" },
   { icon: AudioLines, title: "Ambiances sonores", subtitle: "Cinq atmosphères pour accompagner vos pages", tone: "secondary", shape: "clover4", href: "/atelier" },
-  { icon: Wand2, title: "Stickers exclusifs", subtitle: "De quoi habiller vos notes", tone: "tertiary", shape: "cookie6", href: "/atelier/stickers" },
+  { icon: Sticker, title: "Stickers exclusifs", subtitle: "De quoi habiller vos notes", tone: "tertiary", shape: "cookie6", href: "/atelier/stickers" },
   { icon: Cat, title: "Créatures rares", subtitle: "Quatre compagnons de plus dans l'animalerie", tone: "success", shape: "circle", href: "/kaidex" },
-  { icon: Sparkles, title: "Le mois écoulé", subtitle: "Emma relit vos trente derniers jours", tone: "primary", shape: "cookie6", href: "/recap" },
+  { icon: CalendarRange, title: "Le mois écoulé", subtitle: "Emma relit vos trente derniers jours", tone: "primary", shape: "cookie6", href: "/recap" },
 ];
 
 export default function KaikaPlusPage() {
