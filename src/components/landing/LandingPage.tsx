@@ -22,6 +22,7 @@ import {
 import { SiteFooter } from "@/components/landing/site/SiteFooter";
 import { BackToTopFab } from "@/components/landing/site/BackToTopFab";
 import { SiteHeader } from "@/components/landing/site/SiteHeader";
+import { STORE_BUTTONS_VISIBLE } from "@/lib/shared/app-stores";
 import { Button, MorphShape, effectsDefault, spatialDefault } from "@/components/landing/m3";
 
 // Navigation items
@@ -31,7 +32,8 @@ const navItems = [
   { id: "complice", label: "Complice" },
   { id: "support", label: "Soutien" },
   { id: "security", label: "Sécurité" },
-  { id: "telecharger", label: "L'app" },
+  // Bloc « téléchargez l'app » : absent en production tant que l'app n'est pas sortie.
+  ...(STORE_BUTTONS_VISIBLE ? [{ id: "telecharger", label: "L'app" }] : []),
 ];
 
 export function LandingPage() {

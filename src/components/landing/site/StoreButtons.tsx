@@ -1,4 +1,6 @@
-import { STORE_URLS, type AppStore } from "@/lib/shared/app-stores";
+import { STORE_BUTTONS_VISIBLE, STORE_URLS, type AppStore } from "@/lib/shared/app-stores";
+
+export { STORE_BUTTONS_VISIBLE } from "@/lib/shared/app-stores";
 
 /**
  * Boutons de téléchargement App Store / Google Play.
@@ -26,6 +28,7 @@ const sizeClass: Record<Size, { box: string; icon: string; over: string; name: s
 };
 
 export function StoreButtons({ size = "m", align = "center", className = "" }: StoreButtonsProps) {
+  if (!STORE_BUTTONS_VISIBLE) return null;
   const s = sizeClass[size];
   return (
     <ul
