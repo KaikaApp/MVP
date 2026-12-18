@@ -13,7 +13,7 @@ import {
   spatialSlow,
 } from "./m3";
 import { useSessionStatus } from "./site/session";
-import { StoreButtons } from "./site/StoreButtons";
+import { STORE_BUTTONS_VISIBLE, StoreButtons } from "./site/StoreButtons";
 
 export function FinalCTASection() {
   const session = useSessionStatus();
@@ -125,16 +125,18 @@ export function FinalCTASection() {
             </Button>
           </motion.div>
 
-          <motion.div
-            className="mb-10"
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={inViewOnce}
-            transition={{ y: { ...spatialSlow, delay: 0.5 }, opacity: { ...effectsSlow, delay: 0.5 } }}
-          >
-            <p className="type-title-s mb-4">Ou téléchargez l&apos;app sur votre téléphone</p>
-            <StoreButtons />
-          </motion.div>
+          {STORE_BUTTONS_VISIBLE && (
+            <motion.div
+              className="mb-10"
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={inViewOnce}
+              transition={{ y: { ...spatialSlow, delay: 0.5 }, opacity: { ...effectsSlow, delay: 0.5 } }}
+            >
+              <p className="type-title-s mb-4">Ou téléchargez l&apos;app sur votre téléphone</p>
+              <StoreButtons />
+            </motion.div>
+          )}
 
           <Chip tone="primary" className="bg-m3-surface-container-lowest/60">
             Gratuit • Sans engagement • Sans pression

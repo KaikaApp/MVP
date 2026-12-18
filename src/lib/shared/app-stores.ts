@@ -42,3 +42,22 @@ export const STORE_URLS: Record<AppStore, string | null> = {
   apple: APP_STORE_URL,
   google: PLAY_STORE_URL,
 };
+
+/**
+ * Les boutons (et leurs textes, l'entrée « L'app » du menu) sont-ils affichés ?
+ * Pas en production (www.kaika.fr) tant que l'app n'est pas sortie : seulement
+ * sur les déploiements de preview, dont v1.kaika.fr, et en local.
+ * `NEXT_PUBLIC_STORE_BUTTONS=true` les affiche aussi en production,
+ * `false` les masque partout.
+ */
+export function parseStoreButtonsVisible(vercelEnv: string | undefined, override: string | undefined): boolean {
+  if (override === "true") return true;
+  if (override === "false") return false;
+  return vercelEnv !== "production";
+}
+
+// NEXT_PUBLIC_VERCEL_ENV vaut « production » sur www.kaika.fr, « preview » sur v1.kaika.fr.
+export const STORE_BUTTONS_VISIBLE = parseStoreButtonsVisible(
+  process.env.NEXT_PUBLIC_VERCEL_ENV,
+  process.env.NEXT_PUBLIC_STORE_BUTTONS,
+);
