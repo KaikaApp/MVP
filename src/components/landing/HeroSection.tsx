@@ -17,11 +17,11 @@ import {
   Folder,
   Heart,
   PenLine,
-  Sparkles,
   Timer,
   Trophy,
   Users,
   type LucideIcon,
+  ChartColumn,
 } from "lucide-react";
 import {
   Button,
@@ -317,7 +317,7 @@ const PHONE_QUICK: { icon: LucideIcon; shape: ShapeName; bg: string; ink: string
   { icon: CalendarDays, shape: "cookie9", bg: "text-m3-primary-container", ink: "text-m3-on-primary-container", label: "Journal" },
   { icon: Folder, shape: "clover4", bg: "text-m3-success-container", ink: "text-m3-on-success-container", label: "Classeurs" },
   { icon: Users, shape: "flower", bg: "text-m3-secondary-container", ink: "text-m3-on-secondary-container", label: "Complice" },
-  { icon: Sparkles, shape: "sunny", bg: "text-m3-tertiary-container", ink: "text-m3-on-tertiary-container", label: "Ma semaine" },
+  { icon: ChartColumn, shape: "sunny", bg: "text-m3-tertiary-container", ink: "text-m3-on-tertiary-container", label: "Ma semaine" },
 ];
 
 function PhoneHomeScreen() {

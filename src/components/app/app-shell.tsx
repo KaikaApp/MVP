@@ -25,10 +25,10 @@ import {
   Palette,
   NotebookPen,
   Lightbulb,
-  Sparkles,
   BarChart3,
   Crown,
   ShieldCheck,
+  MessageCircleHeart,
 } from "lucide-react";
 import { KaikaLogo } from "@/components/app/kaika-logo";
 import { isFeatureEnabled, Feature } from "@/lib/feature-flags";
@@ -92,7 +92,7 @@ const allNavGroups: NavGroup[] = [
       { href: "/coedition", icon: Users, label: "Co-édition", color: "text-indigo-500", feature: "coedition" },
       { href: "/complice", icon: Heart, label: "Complice", color: "text-dusty", feature: "complice" },
       { href: "/sos", icon: HeartHandshake, label: "Entraide", color: "text-rose-500", feature: "sos" },
-      { href: "/emma", icon: Sparkles, label: "Emma", color: "text-plum-500", feature: "emma" },
+      { href: "/emma", icon: MessageCircleHeart, label: "Emma", color: "text-plum-500", feature: "emma" },
     ],
   },
   {
