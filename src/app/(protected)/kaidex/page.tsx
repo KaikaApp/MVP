@@ -17,9 +17,9 @@ import {
   Heart,
   Link2,
   Trophy,
-  Sparkles,
   Crown,
   ArrowRight,
+  PawPrint,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DiscoveryAnimation, KaidexPortrait, LinkToNoteModal, RarityPill } from "@/components/kaidex";
@@ -390,7 +390,7 @@ function TotemBanner({ totem, onOpen }: { totem: KaidexCreatureState | null; onO
         className="flex items-center gap-4 rounded-[28px] bg-m3-surface-container p-5 text-m3-on-surface"
       >
         <ShapeBadge shape="cookie9" tone="secondary" className="h-14 w-14 shrink-0">
-          <Sparkles className="h-6 w-6" aria-hidden="true" />
+          <PawPrint className="h-6 w-6" aria-hidden="true" />
         </ShapeBadge>
         <div>
           <h2 className="type-title-m">Votre totem vous attend</h2>
