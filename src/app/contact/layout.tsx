@@ -1,19 +1,15 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/site";
 import "@/components/landing/m3/tokens.css";
 import { M3Root } from "@/components/landing/m3/M3Root";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
-  description: "Contactez l'équipe Kaika pour toute question, suggestion ou demande de partenariat. Nous sommes là pour vous aider dans votre voyage d'écriture.",
-  openGraph: {
-    title: "Contactez Kaika",
-    description: "Une question, une suggestion ? L'équipe Kaika est là pour vous aider.",
-    type: "website",
-  },
-  alternates: {
-    canonical: "/contact",
-  },
-};
+  description:
+    "Une question sur Kaika, une idée ou un problème ? Écrivez à l'équipe à contact@kaika.fr. Retrouvez aussi les réponses aux questions fréquentes.",
+  path: "/contact",
+  shareTitle: "Contacter Kaika",
+});
 
 export default function ContactLayout({
   children,

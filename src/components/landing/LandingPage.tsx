@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { X, Cookie } from "lucide-react";
-import { LandingPageJsonLd } from "@/components/seo/landing-page-json-ld";
 
 import {
   HeroSection,
@@ -99,7 +98,6 @@ export function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
       <div id="top">
-        <LandingPageJsonLd />
 
         {/* ===== NAVIGATION (barre flottante M3, partagée avec les pages publiques) ===== */}
         <SiteHeader

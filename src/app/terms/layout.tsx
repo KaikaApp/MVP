@@ -1,23 +1,14 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/site";
 import "@/components/landing/m3/tokens.css";
 import { M3Root } from "@/components/landing/m3/M3Root";
 
-export const metadata: Metadata = {
-  title: "Conditions Générales d'Utilisation",
-  description: "Conditions Générales d'Utilisation de Kaika. Règles d'utilisation de l'application d'écriture émotionnelle pour garantir une expérience agréable et sécurisée.",
-  openGraph: {
-    title: "CGU - Kaika",
-    description: "Conditions d'utilisation de l'application Kaika.",
-    type: "website",
-  },
-  alternates: {
-    canonical: "/terms",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Conditions générales d'utilisation",
+  description:
+    "Les règles d'utilisation de Kaika : création de compte, contenus, propriété intellectuelle, gratuité du service et résiliation.",
+  path: "/terms",
+});
 
 export default function TermsLayout({
   children,

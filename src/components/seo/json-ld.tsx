@@ -1,168 +1,87 @@
-export function OrganizationJsonLd() {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Kaika",
-    description: "Application d'écriture émotionnelle pour mieux se comprendre et raconter son histoire",
-    url: "https://www.kaika.fr",
-    logo: "https://www.kaika.fr/logo.png",
-    sameAs: [
-      "https://twitter.com/kaika_app",
-      "https://instagram.com/kaika_app",
-      "https://linkedin.com/company/kaika-app",
-    ],
-    contactPoint: {
-      "@type": "ContactPoint",
-      email: "contact@kaika.fr",
-      contactType: "customer service",
-      availableLanguage: ["French"],
-    },
-  };
+import { SITE_NAME, SITE_URL } from "@/lib/seo/site";
 
+/**
+ * Données structurées (schema.org) de la page d'accueil.
+ *
+ * Tout ce qui est écrit ici doit être vrai et visible sur le site : Google
+ * pénalise les notes, avis ou prix inventés. Pas de note moyenne tant qu'il
+ * n'y a pas d'avis réels, pas d'offre payante tant que Kaika+ n'est pas en vente
+ * (voir les CGU), pas de réseaux sociaux tant qu'ils ne sont pas confirmés.
+ */
+function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      // Échapper « < » évite qu'un texte ferme la balise script.
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
     />
   );
 }
 
-export function WebApplicationJsonLd() {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: "Kaika",
-    description: "Journal d'écriture émotionnelle - Écrivez, ressentez, explorez votre monde intérieur",
-    url: "https://www.kaika.fr",
-    applicationCategory: "LifestyleApplication",
-    operatingSystem: "Web, iOS, Android",
-    offers: [
-      {
-        "@type": "Offer",
-        name: "Gratuit",
-        price: "0",
-        priceCurrency: "EUR",
-        description: "Écriture illimitée, journal personnel, suivi d'humeur basique",
-      },
-      {
-        "@type": "Offer",
-        name: "Premium",
-        price: "9",
-        priceCurrency: "EUR",
-        priceValidUntil: "2025-12-31",
-        description: "Toutes les fonctionnalités premium : chapitres, écriture à deux, statistiques avancées",
-      },
-    ],
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.8",
-      ratingCount: "150",
-      bestRating: "5",
-      worstRating: "1",
-    },
-    featureList: [
-      "Journal émotionnel personnel",
-      "Suivi d'humeur quotidien",
-      "Chapitres de vie",
-      "Écriture collaborative à deux",
-      "Synchronisation cloud multi-appareils",
-      "Export PDF",
-    ],
-    screenshot: "https://www.kaika.fr/screenshot.png",
-    softwareVersion: "1.0",
-    author: {
-      "@type": "Organization",
-      name: "Kaika",
-    },
-  };
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+const WEBSITE_ID = `${SITE_URL}/#website`;
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-    />
-  );
-}
-
-export function FAQJsonLd() {
-  const jsonLd = {
+export function HomeJsonLd() {
+  const data = {
     "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: [
+    "@graph": [
       {
-        "@type": "Question",
-        name: "Kaika est-il gratuit ?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Oui, Kaika propose une version gratuite avec l'écriture illimitée, le journal personnel, le suivi d'humeur basique et la synchronisation cloud. Une version Premium à 9€/mois est disponible avec des fonctionnalités avancées.",
+        "@type": "Organization",
+        "@id": ORGANIZATION_ID,
+        name: SITE_NAME,
+        url: SITE_URL,
+        logo: {
+          "@type": "ImageObject",
+          url: `${SITE_URL}/logo.png`,
+          width: 512,
+          height: 512,
+        },
+        email: "contact@kaika.fr",
+        contactPoint: {
+          "@type": "ContactPoint",
+          email: "contact@kaika.fr",
+          contactType: "customer support",
+          availableLanguage: ["French"],
+          url: `${SITE_URL}/contact`,
         },
       },
       {
-        "@type": "Question",
-        name: "Mes données sont-elles protégées ?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Absolument. Vos données sont chiffrées de bout en bout. Nous ne vendons jamais vos données, n'affichons pas de publicité, et vous donnez le contrôle total sur vos informations. Vos données vous appartiennent toujours.",
-        },
+        "@type": "WebSite",
+        "@id": WEBSITE_ID,
+        name: SITE_NAME,
+        url: SITE_URL,
+        inLanguage: "fr-FR",
+        publisher: { "@id": ORGANIZATION_ID },
       },
       {
-        "@type": "Question",
-        name: "Puis-je utiliser Kaika sur plusieurs appareils ?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Oui, Kaika est disponible sur le web, iOS et Android avec une synchronisation automatique entre tous vos appareils en temps réel.",
+        "@type": "WebApplication",
+        name: SITE_NAME,
+        url: SITE_URL,
+        description:
+          "Journal intime et écriture émotionnelle : notes, classeurs, mode Story, écriture à deux avec Complice, fables et soutien de la communauté.",
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Web",
+        browserRequirements: "Nécessite un navigateur récent avec JavaScript.",
+        inLanguage: "fr-FR",
+        isAccessibleForFree: true,
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "EUR",
         },
-      },
-      {
-        "@type": "Question",
-        name: "Qu'est-ce que l'écriture à deux ?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "L'écriture à deux est une fonctionnalité Premium qui vous permet d'écrire avec un ami, un partenaire ou un parent. Vous pouvez partager des brouillons, répondre-vous et construire un récit commun.",
-        },
+        featureList: [
+          "Journal et classeurs",
+          "Mode Story : un récit de vie guidé",
+          "Complice : écrire à deux",
+          "Coédition de documents",
+          "Fables et question de la semaine",
+          "SOS communautaire",
+          "Export des notes en PDF, texte ou JSON",
+        ],
+        publisher: { "@id": ORGANIZATION_ID },
       },
     ],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-    />
-  );
+  return <JsonLd data={data} />;
 }
-
-export function BreadcrumbJsonLd({ items }: { items: { name: string; url: string }[] }) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: item.name,
-      item: item.url,
-    })),
-  };
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-    />
-  );
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
