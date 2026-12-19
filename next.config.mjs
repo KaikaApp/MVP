@@ -1,5 +1,10 @@
 const isProd = process.env.NODE_ENV === "production";
 
+// Même règle que src/lib/seo/site.ts : seule la production est indexée.
+// Sans valeur (hors Vercel), on indexe, pour ne jamais retirer la prod de Google.
+const vercelEnv = (process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.VERCEL_ENV || "").trim();
+const siteIndexable = !vercelEnv || vercelEnv === "production";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // IMPORTANT (DEV): éviter de mettre en cache agressivement les chunks Next,
@@ -95,6 +100,8 @@ const nextConfig = {
         key: 'X-DNS-Prefetch-Control',
         value: 'on',
       },
+      // Préprod (v1.kaika.fr) : hors des moteurs, fichiers compris.
+      ...(siteIndexable ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
     ];
 
     // En dev, on force le no-store sur les chunks Next pour éviter les erreurs de cache.
@@ -160,7 +167,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/og-image.svg',
+        source: '/og-image.png',
         headers: [
           {
             key: 'Cache-Control',

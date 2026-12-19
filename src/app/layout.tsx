@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { OrganizationJsonLd, WebApplicationJsonLd, FAQJsonLd } from "@/components/seo/json-ld";
+import { OG_IMAGE, SITE_INDEXABLE, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import { serifDisplay, outfit } from "@/lib/fonts";
 import { NavigationLoadingWrapper } from "@/components/app/navigation-loading-wrapper";
 import { Toaster } from "sonner";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kaika.fr";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -18,75 +16,55 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Kaika - Journal d'écriture émotionnelle",
+    default: "Kaika : journal intime et écriture émotionnelle",
     template: "%s | Kaika",
   },
-  description: "Kaika est l'application d'écriture émotionnelle qui vous aide à mieux vous comprendre, raconter votre histoire et partager des moments qui comptent. Écrivez. Ressentez. Explorez votre monde intérieur.",
-  keywords: [
-    "journal intime",
-    "écriture émotionnelle",
-    "bien-être mental",
-    "mindfulness",
-    "journal de gratitude",
-    "développement personnel",
-    "suivi d'humeur",
-    "écriture thérapeutique",
-    "journal quotidien",
-    "application journal",
-    "écriture créative",
-    "introspection",
-  ],
-  authors: [{ name: "Kaika", url: siteUrl }],
-  creator: "Kaika",
-  publisher: "Kaika",
+  description:
+    "Kaika est un journal intime en ligne pour écrire ce que vous ressentez, ranger vos notes et raconter votre histoire. Gratuit, sans publicité.",
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
   },
-  alternates: {
-    canonical: siteUrl,
-    languages: {
-      "fr-FR": siteUrl,
-    },
-  },
+  // Pas d'adresse canonique ici : chaque page publique donne la sienne
+  // (sinon toutes les pages sans canonique pointeraient vers l'accueil).
   openGraph: {
     type: "website",
     locale: "fr_FR",
-    url: siteUrl,
-    siteName: "Kaika",
-    title: "Kaika - Journal d'écriture émotionnelle",
-    description: "L'application d'écriture émotionnelle qui vous aide à mieux vous comprendre, raconter votre histoire et partager des moments qui comptent.",
-    images: [
-      {
-        url: "/og-image.svg",
-        width: 1200,
-        height: 630,
-        alt: "Kaika - Écrire pour se révéler",
-        type: "image/svg+xml",
-      },
-    ],
+    siteName: SITE_NAME,
+    title: "Kaika : journal intime et écriture émotionnelle",
+    description:
+      "Un journal intime en ligne pour écrire ce que vous ressentez, ranger vos notes et raconter votre histoire.",
+    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Kaika - Journal d'écriture émotionnelle",
-    description: "Écrivez. Ressentez. Explorez votre monde intérieur avec Kaika.",
-    images: ["/og-image.svg"],
-    creator: "@kaika_app",
+    title: "Kaika : journal intime et écriture émotionnelle",
+    description:
+      "Un journal intime en ligne pour écrire ce que vous ressentez, ranger vos notes et raconter votre histoire.",
+    images: [OG_IMAGE.url],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  // Seule la production est indexée : v1.kaika.fr (préprod) ne doit pas
+  // apparaître dans Google en doublon de www.kaika.fr.
+  robots: SITE_INDEXABLE
+    ? {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-video-preview": -1,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+        },
+      }
+    : { index: false, follow: false },
   icons: {
     icon: [
       { url: "/icon-butterfly.svg", type: "image/svg+xml" },
@@ -114,11 +92,6 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-        
-        {/* Structured Data */}
-        <OrganizationJsonLd />
-        <WebApplicationJsonLd />
-        <FAQJsonLd />
       </head>
       <body className={`${outfit.className} antialiased`}>
         <NavigationLoadingWrapper />
